@@ -118,6 +118,7 @@ export const ALL_CATEGORIES: CategoryDef[] = [
   { key: 'clinic_with_beds', label: '有床診療所', group: 'basic', accent: 'slate', match: (f) => f.type === '有床診療所' },
   { key: 'major_clinic', label: '主要機能診療所', group: 'basic', accent: 'slate', match: (f) => f.type !== '病院' && f.tags.includes('major_clinic') },
   { key: 'clinic_all', label: '全診療所', group: 'basic', accent: 'slate', match: (f) => f.type !== '病院' },
+  { key: 'suspended', label: '休止医療機関', group: 'basic', accent: 'slate', match: (f) => f.status === '休止' },
 
   // Emergency & Disaster
   { key: 'disaster_base', label: '災害拠点病院', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('disaster_base') },

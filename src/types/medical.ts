@@ -9,6 +9,10 @@ export type FacilityTier =
   | 'major_clinic'
   | 'general_clinic';
 
+export type StatusFilter = 'all' | 'active' | 'suspended';
+export type PageOrientation = 'landscape' | 'portrait';
+export type ExportPreset = 'full' | 'map_only' | 'stats_only' | 'list_only' | 'custom';
+
 export interface Facility {
   code: string;
   name: string;
@@ -79,7 +83,7 @@ export interface FilterState {
   selectedDeptGroups: string[];
   deptMatchMode: 'OR' | 'AND';
   searchQuery: string;
-  includeSuspended: boolean;
+  statusFilter: StatusFilter;
 }
 
 export type ActiveTab = 'map' | 'list' | 'analytics';

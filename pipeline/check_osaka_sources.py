@@ -65,12 +65,23 @@ def main() -> None:
                 print(f"  [ERROR] {url}: {exc}")
 
     STATE_PATH.write_text(json.dumps(next_state, ensure_ascii=False, indent=2), encoding="utf-8")
+    report_path = Path("/tmp/osaka_updates.md")
     if changed:
+        lines = [
+            "以下の大阪府公式資料（HTML/PDF）で更新が検知されました。",
+            "",
+            *[f"- {c}" for c in changed],
+            "",
+            "内容を確認し、堺市内の指定医療機関に変更がある場合は `config/osaka_designations.yaml` を更新してください。",
+        ]
+        report_path.write_text("\n".join(lines), encoding="utf-8")
         print("\n★ 更新が検出された大阪府資料:")
         for c in changed:
             print("  -", c)
         print("必要に応じて config/osaka_designations.yaml を更新してください。")
     else:
+        if report_path.exists():
+            report_path.unlink()
         print("\n大阪府公式資料にハッシュ変更は検出されませんでした。")
 
 

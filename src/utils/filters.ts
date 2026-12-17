@@ -1,8 +1,18 @@
-import type { Facility, FilterState } from '../types/medical';
+import type { Facility, FilterState, StatusFilter } from '../types/medical';
 import { DEPT_GROUP_MAP, getCategoryDef, WARD_ORDER } from '../constants/categories';
 
+export function matchesStatus(f: Facility, statusFilter: StatusFilter, categoryKey?: string): boolean {
+  // If the user explicitly picked the 'suspended' category chip, always match suspended
+  if (categoryKey === 'suspended') {
+    return f.status === '休止';
+  }
+  if (statusFilter === 'active') return f.status !== '休止';
+  if (statusFilter === 'suspended') return f.status === '休止';
+  return true;
+}
+
 export function matchesWithoutWard(f: Facility, filter: FilterState): boolean {
-  if (!filter.includeSuspended && f.status === '休止') {
+  if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) {
     return false;
   }
 
@@ -33,6 +43,8 @@ export function matchesWithoutWard(f: Facility, filter: FilterState): boolean {
       f.ward,
       f.tel,
       f.code,
+      f.status,
+      f.status === '休止' ? '休止中 休止医療機関' : '現存 稼働中',
       ...(f.departments || []),
       ...(f.labels || []),
       ...(f.highlight_stds || []),
@@ -65,10 +77,22 @@ export function computeWardCounts(facilities: Facility[], filter: FilterState): 
   return counts;
 }
 
+export function formatDateJp(isoDate?: string): string {
+  if (!isoDate) return '';
+  const m = isoDate.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return isoDate;
+  return `${m[1]}年${Number(m[2])}月${Number(m[3])}日`;
+}
+
 export function describeFilterSummary(filter: FilterState): string {
   const parts: string[] = [];
   parts.push(filter.selectedWard === 'all' ? '堺市全域（全7区）' : `堺市 ${filter.selectedWard}`);
   parts.push(getCategoryDef(filter.categoryKey).label);
+  if (filter.categoryKey !== 'suspended') {
+    if (filter.statusFilter === 'active') parts.push('現存のみ');
+    else if (filter.statusFilter === 'suspended') parts.push('休止のみ');
+    else parts.push('現存・休止すべて');
+  }
   if (filter.selectedDeptGroups.length > 0) {
     const names = filter.selectedDeptGroups.map((k) => DEPT_GROUP_MAP[k]?.shortLabel || k);
     parts.push(`診療科: ${names.join(filter.deptMatchMode === 'AND' ? ' かつ ' : '・')}`);

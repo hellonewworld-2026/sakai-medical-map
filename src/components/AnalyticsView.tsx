@@ -1,6 +1,7 @@
-import { ExternalLink, FileDown, Building2, Stethoscope, Activity, Bed } from 'lucide-react';
+import { ExternalLink, FileDown, Building2, Stethoscope, Activity, Bed, CalendarClock } from 'lucide-react';
 import type { DatasetMeta, Facility, FilterState } from '../types/medical';
 import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
+import { formatDateJp, matchesStatus } from '../utils/filters';
 
 interface AnalyticsViewProps {
   allFacilities: Facility[];
@@ -21,11 +22,13 @@ export function AnalyticsView({
   onJumpWard,
   onOpenExport,
 }: AnalyticsViewProps) {
-  const activeAll = allFacilities.filter((f) => filter.includeSuspended || f.status !== '休止');
+  const activeAll = allFacilities.filter((f) => matchesStatus(f, filter.statusFilter));
+  const suspendedTotal = allFacilities.filter((f) => f.status === '休止').length;
   const hospCount = activeAll.filter((f) => f.type === '病院').length;
   const bedClinicCount = activeAll.filter((f) => f.type === '有床診療所').length;
   const clinicCount = activeAll.length - hospCount;
   const totalBeds = activeAll.reduce((s, f) => s + (f.total_beds || 0), 0);
+  const updatedJp = formatDateJp(meta.updatedAt);
 
   const deptRanking = DEPT_GROUPS.map((g) => ({
     ...g,
@@ -43,9 +46,19 @@ export function AnalyticsView({
         {/* Top Action Banner */}
         <div className="bg-gradient-to-r from-slate-900 to-blue-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
           <div>
-            <div className="text-xs font-bold text-blue-300">堺市 二次医療圏 医療資源ダッシュボード</div>
-            <h2 className="text-xl font-extrabold mt-0.5">堺市 全医科医療機関 集計・分析（{meta.versionLabel}）</h2>
-            <p className="text-xs text-slate-300 mt-1">{meta.sourceNote}</p>
+            <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-blue-300">
+              <span>堺市 二次医療圏 医療資源ダッシュボード</span>
+              {updatedJp && (
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-blue-100 border border-white/20 text-[11px]">
+                  <CalendarClock className="w-3 h-3" />
+                  最終更新日: {updatedJp}
+                </span>
+              )}
+            </div>
+            <h2 className="text-xl font-extrabold mt-1">堺市 全医科医療機関 集計・分析（{meta.versionLabel}）</h2>
+            <p className="text-xs text-slate-300 mt-1">
+              {meta.sourceNote}（うち休止医療機関 {suspendedTotal}施設）
+            </p>
           </div>
           <button
             type="button"

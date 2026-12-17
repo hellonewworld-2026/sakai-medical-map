@@ -2,7 +2,7 @@ name: Update Medical Data (Kinki Bureau & MHLW Navi)
 
 on:
   schedule:
-    # 毎月5日 09:00 JST (00:00 UTC) に近畿厚生局の最新届出データを自動取得・更新
+    # 毎月5日 09:00 JST (00:00 UTC) に近畿厚生局・厚労省の最新データを完全自動更新＆再公開
     - cron: "0 0 5 * *"
   workflow_dispatch:
     inputs:
@@ -19,10 +19,15 @@ on:
 
 permissions:
   contents: write
+  issues: write
+  pages: write
+  id-token: write
 
 jobs:
   update-data:
     runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.commit.outputs.changed }}
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
@@ -47,15 +52,57 @@ jobs:
         if: ${{ inputs.check_osaka != false }}
         run: python3 pipeline/check_osaka_sources.py || true
 
+      - name: Notify via GitHub Issue if Osaka Prefecture official PDFs changed
+        if: ${{ inputs.check_osaka != false }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [ -s /tmp/osaka_updates.md ]; then
+            DATE=$(date +'%Y-%m-%d')
+            gh issue create \
+              --title "大阪府公式資料の更新検知 (${DATE})" \
+              --body-file /tmp/osaka_updates.md || true
+          fi
+
       - name: Commit and push updated dataset
+        id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add public/data/sakai_facilities.json public/data/metadata.json pipeline/geocode_cache.json pipeline/osaka_sources_state.json
           if git diff --staged --quiet; then
             echo "データに差分はありませんでした。"
+            echo "changed=false" >> "$GITHUB_OUTPUT"
           else
             DATE=$(date +'%Y-%m-%d')
             git commit -m "data: 近畿厚生局・公式データ自動更新 (${DATE})"
             git push
+            echo "changed=true" >> "$GITHUB_OUTPUT"
           fi
+
+  build-and-deploy:
+    needs: update-data
+    if: needs.update-data.outputs.changed == 'true'
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout updated main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Install dependencies & build
+        run: npm ci && npm run build
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: ./dist
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4

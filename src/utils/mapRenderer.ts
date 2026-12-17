@@ -222,19 +222,22 @@ export async function renderMapSnapshotDataUrl(
     (a, b) => (tierPriority[computeTier(a)] || 0) - (tierPriority[computeTier(b)] || 0)
   );
 
+  const hasSuspended = sorted.some((f) => f.status === '休止');
+
   for (const f of sorted) {
     const tier = computeTier(f);
     const style = TIER_STYLE_MAP[tier];
     const [x, y] = project(f.lat, f.lng);
     if (x < -20 || x > width + 20 || y < -20 || y > height + 20) continue;
 
-    const r = style.radius * 1.35;
+    const isSusp = f.status === '休止';
+    const r = (isSusp ? Math.max(style.radius, 5.2) : style.radius) * 1.35;
     ctx.beginPath();
     ctx.arc(x, y, r, 0, Math.PI * 2);
-    ctx.fillStyle = style.fill;
+    ctx.fillStyle = isSusp ? '#94a3b8' : style.fill;
     ctx.fill();
-    ctx.lineWidth = tier === 'general_clinic' ? 1.5 : 2.2;
-    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = isSusp ? 2.6 : tier === 'general_clinic' ? 1.5 : 2.2;
+    ctx.strokeStyle = isSusp ? '#d97706' : '#ffffff';
     ctx.stroke();
   }
 
@@ -316,8 +319,9 @@ export async function renderMapSnapshotDataUrl(
   }
 
   // 6. Floating Legend Box (bottom-right)
+  const legendRowsCount = TIER_LEGEND.length + (hasSuspended ? 1 : 0);
   const legW = 285;
-  const legH = 44 + TIER_LEGEND.length * 26;
+  const legH = 44 + legendRowsCount * 26;
   const legX = width - legW - 20;
   const legY = height - legH - 22;
 
@@ -348,6 +352,19 @@ export async function renderMapSnapshotDataUrl(
     ctx.fillStyle = '#334155';
     ctx.fillText(item.label, legX + 40, cy);
   });
+
+  if (hasSuspended) {
+    const cy = legY + 46 + TIER_LEGEND.length * 26;
+    ctx.beginPath();
+    ctx.arc(legX + 24, cy + 7, 6.5, 0, Math.PI * 2);
+    ctx.fillStyle = '#94a3b8';
+    ctx.fill();
+    ctx.strokeStyle = '#d97706';
+    ctx.lineWidth = 2.2;
+    ctx.stroke();
+    ctx.fillStyle = '#92400e';
+    ctx.fillText('休止中医療機関', legX + 40, cy);
+  }
 
   // 7. Attribution bar (bottom-left)
   ctx.fillStyle = 'rgba(255,255,255,0.88)';

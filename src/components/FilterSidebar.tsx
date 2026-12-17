@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, RotateCcw, Search, Stethoscope, X } from 'lucide-react';
-import type { Facility, FilterState } from '../types/medical';
+import { ChevronDown, ChevronUp, PauseCircle, RotateCcw, Search, Stethoscope, X } from 'lucide-react';
+import type { Facility, FilterState, StatusFilter } from '../types/medical';
 import {
   ALL_CATEGORIES,
   badgeColorClasses,
@@ -11,6 +11,7 @@ import {
   TIER_STYLE_MAP,
   WARD_ORDER,
 } from '../constants/categories';
+import { matchesStatus } from '../utils/filters';
 
 interface FilterSidebarProps {
   allFacilities: Facility[];
@@ -51,13 +52,24 @@ export function FilterSidebar({
   const [showFuncCats, setShowFuncCats] = useState(true);
   const [visibleLimit, setVisibleLimit] = useState(80);
 
-  // Base set matching current ward + active/suspended + category (for department chip counts)
+  // Status counts in current ward
+  const statusCounts = useMemo(() => {
+    const inWard = allFacilities.filter((f) => filter.selectedWard === 'all' || f.ward === filter.selectedWard);
+    const suspended = inWard.filter((f) => f.status === '休止').length;
+    return {
+      all: inWard.length,
+      active: inWard.length - suspended,
+      suspended,
+    };
+  }, [allFacilities, filter.selectedWard]);
+
+  // Base set matching current ward + status + category (for department chip counts)
   const deptCounts = useMemo(() => {
     const cat = getCategoryDef(filter.categoryKey);
     const counts: Record<string, number> = {};
     for (const g of DEPT_GROUPS) counts[g.key] = 0;
     for (const f of allFacilities) {
-      if (!filter.includeSuspended && f.status === '休止') continue;
+      if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
       if (cat && !cat.match(f)) continue;
       for (const dg of f.dept_groups || []) {
@@ -65,12 +77,11 @@ export function FilterSidebar({
       }
     }
     return counts;
-  }, [allFacilities, filter.selectedWard, filter.categoryKey, filter.includeSuspended]);
+  }, [allFacilities, filter.selectedWard, filter.categoryKey, filter.statusFilter]);
 
-  // Base set matching current ward + active/suspended + dept filter (for category chip counts)
+  // Base set matching current ward + status + dept filter (for category chip counts)
   const catCounts = useMemo(() => {
-    const base = allFacilities.filter((f) => {
-      if (!filter.includeSuspended && f.status === '休止') return false;
+    const baseAllStatus = allFacilities.filter((f) => {
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) return false;
       if (filter.selectedDeptGroups.length > 0) {
         const gs = f.dept_groups || [];
@@ -80,12 +91,13 @@ export function FilterSidebar({
       }
       return true;
     });
+    const baseWithStatus = baseAllStatus.filter((f) => matchesStatus(f, filter.statusFilter));
     const map: Record<string, number> = {};
     for (const c of ALL_CATEGORIES) {
-      map[c.key] = base.filter(c.match).length;
+      map[c.key] = c.key === 'suspended' ? baseAllStatus.filter(c.match).length : baseWithStatus.filter(c.match).length;
     }
     return map;
-  }, [allFacilities, filter.selectedWard, filter.selectedDeptGroups, filter.deptMatchMode, filter.includeSuspended]);
+  }, [allFacilities, filter.selectedWard, filter.selectedDeptGroups, filter.deptMatchMode, filter.statusFilter]);
 
   const toggleDept = (key: string) => {
     const cur = filter.selectedDeptGroups;
@@ -94,11 +106,21 @@ export function FilterSidebar({
     setVisibleLimit(80);
   };
 
+  const handleStatusChange = (st: StatusFilter) => {
+    const patch: Partial<FilterState> = { statusFilter: st };
+    if (st === 'active' && filter.categoryKey === 'suspended') {
+      patch.categoryKey = 'all';
+    }
+    onChangeFilter(patch);
+    setVisibleLimit(80);
+  };
+
   const totalWardMatched = Object.values(wardCounts).reduce((a, b) => a + b, 0);
   const displayedDepts = showAllDepts ? DEPT_GROUPS : DEPT_GROUPS.slice(0, 14);
   const hasActiveFilter =
     filter.selectedWard !== 'all' ||
     filter.categoryKey !== 'all' ||
+    filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
     filter.searchQuery.trim() !== '';
 
@@ -116,13 +138,13 @@ export function FilterSidebar({
       )}
 
       <aside
-        className={`no-print fixed lg:static left-0 right-0 bottom-14 lg:bottom-auto h-[80dvh] lg:h-full lg:w-[390px] xl:w-[410px] bg-white lg:border-r border-slate-200 rounded-t-2xl lg:rounded-none shadow-2xl lg:shadow-none flex flex-col z-50 lg:z-10 transition-transform duration-200 ${
+        className={`no-print fixed lg:static left-0 right-0 bottom-14 lg:bottom-auto h-[80dvh] lg:h-full lg:w-[395px] xl:w-[415px] bg-white lg:border-r border-slate-200 rounded-t-2xl lg:rounded-none shadow-2xl lg:shadow-none flex flex-col z-50 lg:z-10 transition-transform duration-200 ${
           mobileOpen ? 'translate-y-0' : 'translate-y-[115%] lg:translate-y-0'
         }`}
       >
         {/* Mobile Sheet Header */}
         <div className="lg:hidden flex items-center justify-between px-4 py-2.5 border-b border-slate-100 shrink-0">
-          <div className="text-sm font-extrabold text-slate-900">診療科・機能・行政区で絞り込み</div>
+          <div className="text-sm font-extrabold text-slate-900">診療科・稼働状況・行政区で絞り込み</div>
           <button
             type="button"
             onClick={onCloseMobile}
@@ -133,7 +155,7 @@ export function FilterSidebar({
         </div>
 
         {/* Scrollable Filter Controls */}
-        <div className="p-3 border-b border-slate-200 bg-slate-50/90 max-h-[56%] overflow-y-auto shrink-0 space-y-3">
+        <div className="p-3 border-b border-slate-200 bg-slate-50/90 max-h-[58%] overflow-y-auto shrink-0 space-y-2.5">
           {/* Free-text search */}
           <div className="relative">
             <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -144,7 +166,7 @@ export function FilterSidebar({
                 onChangeFilter({ searchQuery: e.target.value });
                 setVisibleLimit(80);
               }}
-              placeholder="施設名・診療科（例: 糖尿病）・住所・施設基準..."
+              placeholder="施設名・診療科・休止・住所・施設基準で検索..."
               className="w-full pl-9 pr-8 py-2 text-xs lg:text-[13px] bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
             {filter.searchQuery && (
@@ -159,37 +181,58 @@ export function FilterSidebar({
             )}
           </div>
 
-          {/* Active summary & reset */}
-          <div className="flex items-center justify-between text-[11px]">
-            <div className="flex items-center gap-2">
+          {/* Result Count & 3-Way Status Filter (All / Active / Suspended) */}
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
               <span className="font-extrabold text-blue-700 text-xs">
                 {filteredFacilities.length.toLocaleString()}件 表示中
               </span>
-              <label className="inline-flex items-center gap-1 text-slate-500 cursor-pointer select-none">
-                <input
-                  type="checkbox"
-                  checked={filter.includeSuspended}
-                  onChange={(e) => onChangeFilter({ includeSuspended: e.target.checked })}
-                  className="rounded border-slate-300"
-                />
-                <span>休止含</span>
-              </label>
+              {hasActiveFilter && (
+                <button
+                  type="button"
+                  onClick={onResetFilters}
+                  className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-700 font-bold cursor-pointer"
+                >
+                  <RotateCcw className="w-3 h-3" />
+                  条件リセット
+                </button>
+              )}
             </div>
-            {hasActiveFilter && (
-              <button
-                type="button"
-                onClick={onResetFilters}
-                className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-700 font-bold cursor-pointer"
-              >
-                <RotateCcw className="w-3 h-3" />
-                条件リセット
-              </button>
-            )}
+
+            <div className="grid grid-cols-3 gap-1 bg-slate-200/70 p-0.5 rounded-xl" role="group" aria-label="稼働状況フィルター">
+              {(
+                [
+                  { id: 'all', label: 'すべて(休止含)', count: statusCounts.all },
+                  { id: 'active', label: '現存のみ', count: statusCounts.active },
+                  { id: 'suspended', label: '休止のみ', count: statusCounts.suspended },
+                ] as const
+              ).map((item) => {
+                const active = filter.statusFilter === item.id;
+                return (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => handleStatusChange(item.id)}
+                    className={`py-1.5 px-1.5 rounded-lg text-[10.5px] font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
+                      active
+                        ? item.id === 'suspended'
+                          ? 'bg-amber-600 text-white shadow-xs'
+                          : 'bg-white text-slate-900 shadow-xs'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    {item.id === 'suspended' && <PauseCircle className="w-3 h-3 shrink-0" />}
+                    <span className="truncate">{item.label}</span>
+                    <span className="opacity-75 text-[9.5px]">{item.count}</span>
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Ward Filter */}
           <div>
-            <div className="text-[11px] font-bold text-slate-500 mb-1.5">行政区（堺市全7区）</div>
+            <div className="text-[11px] font-bold text-slate-500 mb-1">行政区（堺市全7区）</div>
             <div className="flex flex-wrap gap-1">
               {(['all', ...WARD_ORDER] as const).map((w) => {
                 const cnt = w === 'all' ? totalWardMatched : wardCounts[w] ?? 0;
@@ -216,7 +259,7 @@ export function FilterSidebar({
             </div>
           </div>
 
-          {/* Medical Departments Filter (NEW!) */}
+          {/* Medical Departments Filter */}
           <div className="bg-white border border-blue-100 rounded-xl p-2.5 shadow-2xs">
             <div className="flex items-center justify-between gap-2 mb-1.5">
               <div className="flex items-center gap-1 text-[11px] font-extrabold text-blue-900">
@@ -314,12 +357,20 @@ export function FilterSidebar({
                               key={def.key}
                               type="button"
                               onClick={() => {
-                                onChangeFilter({ categoryKey: def.key });
+                                const patch: Partial<FilterState> = { categoryKey: def.key };
+                                if (def.key === 'suspended') {
+                                  patch.statusFilter = 'suspended';
+                                } else if (filter.categoryKey === 'suspended' && filter.statusFilter === 'suspended') {
+                                  patch.statusFilter = 'all';
+                                }
+                                onChangeFilter(patch);
                                 setVisibleLimit(80);
                               }}
                               className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                                 active
-                                  ? ACCENT_ACTIVE[grp.accent]
+                                  ? def.key === 'suspended'
+                                    ? 'bg-amber-600 border-amber-600 text-white'
+                                    : ACCENT_ACTIVE[grp.accent]
                                   : cnt === 0
                                   ? 'bg-white/60 border-slate-200 text-slate-400'
                                   : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
@@ -350,6 +401,7 @@ export function FilterSidebar({
               {shownRows.map((f) => {
                 const st = TIER_STYLE_MAP[computeTier(f)];
                 const isSel = selectedCode === f.code;
+                const isSusp = f.status === '休止';
                 return (
                   <button
                     key={f.code}
@@ -361,21 +413,26 @@ export function FilterSidebar({
                     className={`w-full text-left px-3.5 py-2.5 transition cursor-pointer block ${
                       isSel
                         ? 'bg-blue-50 border-l-4 border-l-blue-700 pl-2.5'
+                        : isSusp
+                        ? 'bg-amber-50/40 hover:bg-amber-50'
                         : 'bg-white hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-start gap-2.5">
                       <span
                         className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
-                        style={{ backgroundColor: st.fill }}
+                        style={{
+                          backgroundColor: isSusp ? '#94a3b8' : st.fill,
+                          outline: isSusp ? '2px solid #d97706' : undefined,
+                        }}
                       />
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center justify-between gap-2">
                           <span className="text-[13px] font-bold text-slate-900 truncate">
                             {f.name}
-                            {f.status === '休止' && (
-                              <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
-                                休止
+                            {isSusp && (
+                              <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-extrabold">
+                                休止中
                               </span>
                             )}
                           </span>

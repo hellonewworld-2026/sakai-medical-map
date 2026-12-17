@@ -248,20 +248,21 @@ export function MapView({
       const tier = computeTier(f);
       const st = TIER_STYLE_MAP[tier];
       const isSel = selectedCode === f.code;
+      const isSusp = f.status === '休止';
       const r = (isMobile ? st.radius + 1.5 : st.radius) + (isSel ? 3 : 0);
 
       const m = L.circleMarker([f.lat, f.lng], {
         renderer,
-        radius: r,
-        fillColor: st.fill,
-        color: isSel ? '#0f172a' : '#ffffff',
-        weight: isSel ? 3 : tier === 'general_clinic' ? 1.2 : 1.8,
-        fillOpacity: f.status === '休止' ? 0.45 : 0.92,
+        radius: isSusp ? Math.max(r, 5.5) : r,
+        fillColor: isSusp ? '#94a3b8' : st.fill,
+        color: isSel ? '#0f172a' : isSusp ? '#d97706' : '#ffffff',
+        weight: isSel ? 3 : isSusp ? 2.4 : tier === 'general_clinic' ? 1.2 : 1.8,
+        fillOpacity: isSusp ? 0.78 : 0.92,
       });
 
       const deptPreview = (f.departments || []).slice(0, 3).join('・');
       m.bindTooltip(
-        `<div style="font-weight:700">${f.name}（${f.ward}）</div>${
+        `<div style="font-weight:700">${isSusp ? '<span style="color:#b45309">【休止】</span>' : ''}${f.name}（${f.ward}）</div>${
           deptPreview ? `<div style="font-size:11px;color:#475569">${deptPreview}</div>` : ''
         }`,
         { direction: 'top', offset: [0, -6] }
@@ -388,6 +389,10 @@ export function MapView({
               <span>{item.label}</span>
             </div>
           ))}
+          <div className="flex items-center gap-2 text-amber-800 font-semibold pt-0.5 border-t border-slate-100">
+            <span className="w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-amber-600 shrink-0" />
+            <span>休止中医療機関</span>
+          </div>
         </div>
       </div>
     </div>

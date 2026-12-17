@@ -21,7 +21,7 @@ const DEFAULT_FILTER: FilterState = {
   selectedDeptGroups: [],
   deptMatchMode: 'OR',
   searchQuery: '',
-  includeSuspended: false,
+  statusFilter: 'all',
 };
 
 const EMPTY_META: DatasetMeta = {
@@ -157,14 +157,9 @@ export function App() {
     [facilities, selectedCode]
   );
 
-  const activeTotalCount = useMemo(
-    () => facilities.filter((f) => filter.includeSuspended || f.status !== '休止').length,
-    [facilities, filter.includeSuspended]
-  );
-  const hospCount = useMemo(
-    () => facilities.filter((f) => (filter.includeSuspended || f.status !== '休止') && f.type === '病院').length,
-    [facilities, filter.includeSuspended]
-  );
+  const activeTotalCount = facilities.length;
+  const hospCount = useMemo(() => facilities.filter((f) => f.type === '病院').length, [facilities]);
+  const suspendedCount = useMemo(() => facilities.filter((f) => f.status === '休止').length, [facilities]);
 
   const patchFilter = useCallback((patch: Partial<FilterState>) => {
     setFilter((prev) => ({ ...prev, ...patch }));
@@ -310,6 +305,7 @@ export function App() {
         totalCount={activeTotalCount}
         hospCount={hospCount}
         clinicCount={activeTotalCount - hospCount}
+        suspendedCount={suspendedCount}
         activeTab={activeTab}
         onTabChange={(t) => {
           setActiveTab(t);
