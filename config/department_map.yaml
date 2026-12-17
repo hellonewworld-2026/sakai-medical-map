@@ -1,0 +1,137 @@
+# 近畿厚生局「診療科名の略称一覧」公式対応表 & 検索用標準診療科カテゴリ定義
+abbreviations:
+  内: 内科
+  精: 精神科
+  神: 神経科
+  神内: 脳神経内科
+  脳内: 脳神経内科
+  呼: 呼吸器科
+  呼内: 呼吸器内科
+  胃: 胃腸科
+  消: 消化器科
+  消胃: 消化器・胃腸科
+  循: 循環器科
+  小: 小児科
+  外: 外科
+  整外: 整形外科
+  形外: 形成外科
+  美外: 美容外科
+  脳外: 脳神経外科
+  呼外: 呼吸器外科
+  心外: 心臓血管外科
+  小外: 小児外科
+  皮ひ: 皮膚泌尿器科
+  皮: 皮膚科
+  ひ: 泌尿器科
+  性: 性病科
+  こう: 肛門科
+  産婦: 産婦人科
+  産: 産科
+  婦: 婦人科
+  眼: 眼科
+  耳い: 耳鼻いんこう科
+  耳: 耳鼻いんこう科
+  気食: 気管食道科
+  リハ: リハビリテーション科
+  放: 放射線科
+  麻: 麻酔科
+  心内: 心療内科
+  リウ: リウマチ科
+  アレ: アレルギー科
+  病理: 病理診断科
+  臨床: 臨床検査科
+  救命: 救急科
+  歯: 歯科
+  矯歯: 矯正歯科
+  小歯: 小児歯科
+  歯外: 歯科口腔外科
+  透析: 人工透析内科
+  和漢: 漢方内科
+  胸外: 胸部外科
+
+# 画面上の「診療科で探す」標準グループ（表示順）と判定キーワード
+groups:
+  - key: naika
+    label: 内科
+    keywords: ["内科", "総合診療", "老年内科", "感染症内科", "血液内科", "腫瘍内科", "睡眠障害内科", "漢方内科"]
+    exact_or_contains: "contains"
+    exclude_if_only: ["心療内科", "脳神経内科", "神経内科", "呼吸器内科", "消化器内科", "循環器内科", "糖尿病", "内分泌", "代謝", "腎臓内科", "人工透析内科", "緩和ケア内科", "ペインクリニック内科"]
+  - key: shokaki
+    label: 消化器・胃腸科
+    keywords: ["消化器", "胃腸", "内視鏡", "肝臓", "肝胆膵"]
+  - key: junkanki
+    label: 循環器科
+    keywords: ["循環器", "心臓リハビリ"]
+  - key: kokyuki
+    label: 呼吸器科
+    keywords: ["呼吸器", "気管食道"]
+  - key: tonyobyo
+    label: 糖尿病・内分泌・代謝
+    keywords: ["糖尿病", "内分泌", "代謝"]
+  - key: jinzo
+    label: 腎臓・透析
+    keywords: ["腎臓", "透析"]
+  - key: shinkei_naika
+    label: 脳神経内科
+    keywords: ["脳神経内科", "神経内科"]
+  - key: shonika
+    label: 小児科
+    keywords: ["小児科", "小児外科", "小児耳鼻", "小児精神", "児童精神"]
+  - key: geka
+    label: 外科・乳腺・胸部
+    keywords: ["外科"]
+    exclude_if_only: ["整形外科", "形成外科", "美容外科", "脳神経外科", "心臓血管外科", "呼吸器外科", "小児外科", "歯科口腔外科", "肛門外科", "頭頸部外科", "頭頚部外科", "緩和ケア外科"]
+  - key: seikei
+    label: 整形外科
+    keywords: ["整形外科"]
+  - key: noge
+    label: 脳神経外科
+    keywords: ["脳神経外科"]
+  - key: keisei
+    label: 形成・美容外科
+    keywords: ["形成外科", "美容外科"]
+  - key: shinzou_kokyu_geka
+    label: 心臓血管・呼吸器外科
+    keywords: ["心臓血管外科", "血管外科", "呼吸器外科", "胸部外科"]
+  - key: sanfujinka
+    label: 産婦人科・産科・婦人科
+    keywords: ["産婦人科", "産科", "婦人科"]
+  - key: ganka
+    label: 眼科
+    keywords: ["眼科"]
+  - key: jibika
+    label: 耳鼻いんこう科
+    keywords: ["耳鼻いんこう", "耳鼻咽喉", "頭頸部", "頭頚部"]
+  - key: hifuka
+    label: 皮膚科
+    keywords: ["皮膚"]
+  - key: hinyoki
+    label: 泌尿器科
+    keywords: ["泌尿器", "性病科"]
+  - key: seishin
+    label: 精神科・心療内科
+    keywords: ["精神科", "心療内科", "神経科"]
+  - key: riha
+    label: リハビリテーション科
+    keywords: ["リハビリテーション"]
+  - key: allergy_rheum
+    label: アレルギー・リウマチ科
+    keywords: ["アレルギー", "リウマチ", "膠原病"]
+  - key: houshasen
+    label: 放射線科
+    keywords: ["放射線"]
+  - key: masui
+    label: 麻酔科・ペイン
+    keywords: ["麻酔科", "ペインクリニック"]
+  - key: kanwa
+    label: 緩和ケア
+    keywords: ["緩和ケア"]
+  - key: kyukyu
+    label: 救急科
+    keywords: ["救急科"]
+  - key: koumon
+    label: 肛門科
+    keywords: ["肛門"]
+  - key: other_dept
+    label: 病理・検査・漢方・他
+    keywords: ["病理", "臨床検査", "漢方", "歯科"]

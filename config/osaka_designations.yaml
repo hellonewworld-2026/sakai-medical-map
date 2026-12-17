@@ -1,0 +1,339 @@
+meta:
+  updated_at: '2026-12-17'
+  note: 大阪府公表資料（救急告示・災害拠点・地域医療支援病院［清恵会病院R8.2.25承認済］・がん拠点・紹介受診重点・周産期・小児・認知症・第8次医療計画）
+sources:
+  emergency:
+    title: 令和8年度大阪府堺市保健医療協議会 救急告示医療機関リスト
+    as_of: 令和8年10月14日
+    urls:
+    - https://www.pref.osaka.lg.jp/o100020/iryo/keikaku/r8sakaishi-kyogikai.html
+    - https://www.pref.osaka.lg.jp/documents/140103/04shiryou2.pdf
+    - https://www.pref.osaka.lg.jp/documents/140103/08shiryou3-2.pdf
+  emergency_3:
+    title: 大阪府内の三次救急医療機関一覧
+    as_of: 令和8年現在
+    urls:
+    - https://www.pref.osaka.lg.jp/o100030/iryo/qq/kyukyu_3ji_taisei.html
+  disaster:
+    title: 大阪府内災害医療機関一覧
+    as_of: 令和8年1月1日現在
+    urls:
+    - https://www.pref.osaka.lg.jp/documents/105964/b4-03saigaiiryokikan.pdf
+  regional_support:
+    title: 大阪府 地域医療支援病院 一覧および業務報告
+    as_of: 令和8年2月25日承認反映済
+    urls:
+    - https://www.pref.osaka.lg.jp/o100020/iryo/byouin/chiikiiryousienn.html
+  cancer:
+    title: 大阪府内のがん診療拠点病院等一覧
+    as_of: 令和8年4月1日現在
+    urls:
+    - https://www.pref.osaka.lg.jp/o100070/kenkozukuri/osaka_gan-portal/kyotenlist.html
+  referral_focused:
+    title: 大阪府 紹介受診重点医療機関リスト
+    as_of: 令和8年3月1日現在
+    urls:
+    - https://www.pref.osaka.lg.jp/documents/4361/szzir80301.pdf
+  perinatal:
+    title: 大阪府 地域周産期母子医療センター認定一覧
+    as_of: 令和8年4月現在
+    urls:
+    - https://www.pref.osaka.lg.jp/o100040/iryo/syusankiiryo/syusankiiryo_chiiki.html
+  pediatric:
+    title: 大阪府小児中核病院・小児地域医療センター指定病院一覧
+    as_of: 最新版
+    urls:
+    - https://www.pref.osaka.lg.jp/documents/23049/ichirannhyou.pdf
+  dementia:
+    title: 大阪府 認知症疾患医療センター関連資料
+    as_of: 令和8年4月現在
+    urls:
+    - https://www.pref.osaka.lg.jp/documents/5463/r8shokishuchu.pdf
+  medical_plan:
+    title: 第8次大阪府医療計画 第10章第6節 堺市二次医療圏
+    as_of: 第8次医療計画
+    urls:
+    - https://www.pref.osaka.lg.jp/documents/61693/1006.pdf
+designations:
+  disaster_base:
+    label: 地域災害拠点病院
+    source: disaster
+    facilities:
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '6400813'
+      name: 近畿大学病院
+  municipal_disaster:
+    label: 市町村災害医療センター
+    source: disaster
+    facilities:
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+  disaster_coop:
+    label: 災害医療協力病院
+    source: disaster
+    facilities:
+    - code: 0100187
+      name: 医療法人慈友会 堺山口病院
+    - code: 0101813
+      name: 社会医療法人杏和会 阪南病院
+    - code: 0101896
+      name: 公益財団法人 浅香山病院
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+    - code: '0104742'
+      name: 医療法人以和貴会 金岡中央病院
+    - code: 0108313
+      name: 医療法人錦秀会 阪和第二泉北病院
+    - code: 0109758
+      name: 社会医療法人頌徳会 日野病院
+    - code: 0116795
+      name: 医療法人恒進會 泉北陣内病院
+    - code: 0116811
+      name: 医療法人藤田好生会 堺フジタ病院
+    - code: 0118403
+      name: 医療法人いずみ会 阪堺病院
+    - code: 0118783
+      name: 社会医療法人ペガサス 馬場記念病院
+    - code: 0119971
+      name: 医療法人方佑会 植木病院
+    - code: '0123361'
+      name: 医療法人好寿会 美原病院
+    - code: 0123379
+      name: 医療法人暁美会 田中病院
+    - code: '6000613'
+      name: 耳原総合病院
+    - code: '6000662'
+      name: 社会医療法人清恵会 清恵会病院
+    - code: '6100207'
+      name: 南堺病院
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '6100330'
+      name: 医療法人邦徳会 邦和病院
+    - code: '6100512'
+      name: 堺平成病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '6400482'
+      name: 社会医療法人啓仁会 堺咲花病院
+    - code: '6400813'
+      name: 近畿大学病院
+    - code: '6500331'
+      name: 吉川病院
+    - code: '6500596'
+      name: 堺若葉会病院
+    - code: '9900116'
+      name: 独立行政法人国立病院機構 近畿中央呼吸器センター
+  emergency_3:
+    label: 救命救急センター（三次救急）
+    source: emergency_3
+    facilities:
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '6400813'
+      name: 近畿大学病院
+  emergency_general:
+    label: 救急告示病院（一般）
+    source: emergency
+    facilities:
+    - code: 0100187
+      name: 医療法人慈友会 堺山口病院
+    - code: 0101896
+      name: 公益財団法人 浅香山病院
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+    - code: 0108313
+      name: 医療法人錦秀会 阪和第二泉北病院
+    - code: 0109758
+      name: 社会医療法人頌徳会 日野病院
+    - code: 0116795
+      name: 医療法人恒進會 泉北陣内病院
+    - code: 0116811
+      name: 医療法人藤田好生会 堺フジタ病院
+    - code: 0118403
+      name: 医療法人いずみ会 阪堺病院
+    - code: 0118783
+      name: 社会医療法人ペガサス 馬場記念病院
+    - code: 0119971
+      name: 医療法人方佑会 植木病院
+    - code: 0123379
+      name: 医療法人暁美会 田中病院
+    - code: '6000613'
+      name: 耳原総合病院
+    - code: '6000662'
+      name: 社会医療法人清恵会 清恵会病院
+    - code: '6100207'
+      name: 南堺病院
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '6100330'
+      name: 医療法人邦徳会 邦和病院
+    - code: '6100512'
+      name: 堺平成病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '6400482'
+      name: 社会医療法人啓仁会 堺咲花病院
+    - code: '6400813'
+      name: 近畿大学病院
+    - code: '6500331'
+      name: 吉川病院
+    - code: '6500596'
+      name: 堺若葉会病院
+    - code: '9900116'
+      name: 独立行政法人国立病院機構 近畿中央呼吸器センター
+  emergency_psych:
+    label: 精神科救急告示病院
+    source: emergency
+    facilities:
+    - code: 0101813
+      name: 社会医療法人杏和会 阪南病院
+    - code: '0104742'
+      name: 医療法人以和貴会 金岡中央病院
+    - code: '0123361'
+      name: 医療法人好寿会 美原病院
+  emergency_dialysis:
+    label: 緊急透析対応
+    source: emergency
+    facilities:
+    - code: '6000613'
+      name: 耳原総合病院
+    - code: '6000662'
+      name: 社会医療法人清恵会 清恵会病院
+    - code: '6100330'
+      name: 医療法人邦徳会 邦和病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+  non_emerg_coop:
+    label: 初期救急協力診療所（非告示）
+    source: emergency
+    facilities:
+    - code: '0116126'
+      name: 医療法人 俊仁会 きららファミリークリニック
+    - code: '6100579'
+      name: 医療法人健祥会 山本整形外科
+    - code: '6200643'
+      name: 医療法人貴仁会 ばば脳神経外科・救急科・健診クリニック
+    - code: '6200650'
+      name: 医療法人勇美会 中村まさし内科クリニック
+    - code: '6301003'
+      name: 医療法人勇愛会 なかいホームケアクリニック
+  advanced_treatment:
+    label: 特定機能病院
+    source: medical_plan
+    facilities:
+    - code: '6400813'
+      name: 近畿大学病院
+  regional_support:
+    label: 地域医療支援病院
+    source: regional_support
+    facilities:
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+    - code: 0118783
+      name: 社会医療法人ペガサス 馬場記念病院
+    - code: '6000613'
+      name: 耳原総合病院
+    - code: '6000662'
+      name: 社会医療法人清恵会 清恵会病院
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+  cancer_national:
+    label: 地域がん診療連携拠点病院（国指定）
+    source: cancer
+    facilities:
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '6400813'
+      name: 近畿大学病院
+  cancer_pref:
+    label: 大阪府がん診療拠点病院
+    source: cancer
+    facilities:
+    - code: '6000613'
+      name: 耳原総合病院
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '9900116'
+      name: 独立行政法人国立病院機構 近畿中央呼吸器センター
+  referral_focused:
+    label: 紹介受診重点医療機関
+    source: referral_focused
+    facilities:
+    - code: 0101896
+      name: 公益財団法人 浅香山病院
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+    - code: 0118783
+      name: 社会医療法人ペガサス 馬場記念病院
+    - code: '6000613'
+      name: 耳原総合病院
+    - code: '6000662'
+      name: 社会医療法人清恵会 清恵会病院
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '6400813'
+      name: 近畿大学病院
+    - code: '9900116'
+      name: 独立行政法人国立病院機構 近畿中央呼吸器センター
+  perinatal:
+    label: 地域周産期母子医療センター
+    source: perinatal
+    facilities:
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '6400813'
+      name: 近畿大学病院
+  pediatric_core:
+    label: 小児中核病院
+    source: pediatric
+    facilities:
+    - code: '6400813'
+      name: 近畿大学病院
+  pediatric_regional:
+    label: 小児地域医療センター
+    source: pediatric
+    facilities:
+    - code: '6100314'
+      name: ベルランド総合病院
+    - code: '6300583'
+      name: 堺市立総合医療センター
+  dementia:
+    label: 認知症疾患医療センター
+    source: dementia
+    facilities:
+    - code: 0101813
+      name: 社会医療法人杏和会 阪南病院
+    - code: 0101896
+      name: 公益財団法人 浅香山病院
+  infectious:
+    label: 感染症指定医療機関（第二種）
+    source: medical_plan
+    facilities:
+    - code: '6300583'
+      name: 堺市立総合医療センター
+  tuberculosis:
+    label: 結核病床を有する病院
+    source: medical_plan
+    facilities:
+    - code: '9900116'
+      name: 独立行政法人国立病院機構 近畿中央呼吸器センター
+  public_hospital:
+    label: 公的医療機関
+    source: medical_plan
+    facilities:
+    - code: '0103462'
+      name: 独立行政法人労働者健康安全機構 大阪労災病院
+    - code: '6000407'
+      name: 堺市立重症心身障害者（児）支援センター
+    - code: '6300583'
+      name: 堺市立総合医療センター
+    - code: '9900116'
+      name: 独立行政法人国立病院機構 近畿中央呼吸器センター

@@ -1,0 +1,62 @@
+{
+  "https://www.pref.osaka.lg.jp/o100020/iryo/keikaku/r8sakaishi-kyogikai.html": {
+    "sha256": "325d574c5c5e33f0",
+    "bytes": 38711,
+    "sakai_mentions": 30
+  },
+  "https://www.pref.osaka.lg.jp/documents/140103/04shiryou2.pdf": {
+    "sha256": "d4a8308d7ea321df",
+    "bytes": 258160,
+    "sakai_mentions": 4
+  },
+  "https://www.pref.osaka.lg.jp/documents/140103/08shiryou3-2.pdf": {
+    "sha256": "58d32be9bde6f5e8",
+    "bytes": 337867,
+    "sakai_mentions": 30
+  },
+  "https://www.pref.osaka.lg.jp/o100030/iryo/qq/kyukyu_3ji_taisei.html": {
+    "sha256": "3c5c0c16ac10874c",
+    "bytes": 24322,
+    "sakai_mentions": 4
+  },
+  "https://www.pref.osaka.lg.jp/documents/105964/b4-03saigaiiryokikan.pdf": {
+    "sha256": "b4d6910f2d805251",
+    "bytes": 181665,
+    "sakai_mentions": 29
+  },
+  "https://www.pref.osaka.lg.jp/o100020/iryo/byouin/chiikiiryousienn.html": {
+    "sha256": "e057e4fdd000aa74",
+    "bytes": 43823,
+    "sakai_mentions": 7
+  },
+  "https://www.pref.osaka.lg.jp/o100070/kenkozukuri/osaka_gan-portal/kyotenlist.html": {
+    "sha256": "e9019cda3b3a195a",
+    "bytes": 32209,
+    "sakai_mentions": 5
+  },
+  "https://www.pref.osaka.lg.jp/documents/4361/szzir80301.pdf": {
+    "sha256": "fbfab8924b1df866",
+    "bytes": 449454,
+    "sakai_mentions": 9
+  },
+  "https://www.pref.osaka.lg.jp/o100040/iryo/syusankiiryo/syusankiiryo_chiiki.html": {
+    "sha256": "7e40dcea332184a0",
+    "bytes": 19018,
+    "sakai_mentions": 2
+  },
+  "https://www.pref.osaka.lg.jp/documents/23049/ichirannhyou.pdf": {
+    "sha256": "121c582f1203bc72",
+    "bytes": 198099,
+    "sakai_mentions": 11
+  },
+  "https://www.pref.osaka.lg.jp/documents/5463/r8shokishuchu.pdf": {
+    "sha256": "c8a996e68f189f20",
+    "bytes": 548075,
+    "sakai_mentions": 4
+  },
+  "https://www.pref.osaka.lg.jp/documents/61693/1006.pdf": {
+    "sha256": "5bbbb9a62245092c",
+    "bytes": 934197,
+    "sakai_mentions": 30
+  }
+}

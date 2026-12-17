@@ -1,0 +1,61 @@
+name: Update Medical Data (Kinki Bureau & MHLW Navi)
+
+on:
+  schedule:
+    # 毎月5日 09:00 JST (00:00 UTC) に近畿厚生局の最新届出データを自動取得・更新
+    - cron: "0 0 5 * *"
+  workflow_dispatch:
+    inputs:
+      skip_navi:
+        description: "医療情報ネット（ナビイ）の取得をスキップする"
+        required: false
+        default: false
+        type: boolean
+      check_osaka:
+        description: "大阪府公式資料の更新チェックも実行する"
+        required: false
+        default: true
+        type: boolean
+
+permissions:
+  contents: write
+
+jobs:
+  update-data:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install pipeline dependencies
+        run: pip install -r pipeline/requirements.txt
+
+      - name: Run Kinki Bureau & MHLW data update pipeline
+        run: |
+          ARGS="--force-download"
+          if [ "${{ inputs.skip_navi }}" = "true" ]; then
+            ARGS="$ARGS --skip-navi"
+          fi
+          python3 pipeline/update_data.py $ARGS
+
+      - name: Check Osaka Prefecture official sources
+        if: ${{ inputs.check_osaka != false }}
+        run: python3 pipeline/check_osaka_sources.py || true
+
+      - name: Commit and push updated dataset
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/data/sakai_facilities.json public/data/metadata.json pipeline/geocode_cache.json pipeline/osaka_sources_state.json
+          if git diff --staged --quiet; then
+            echo "データに差分はありませんでした。"
+          else
+            DATE=$(date +'%Y-%m-%d')
+            git commit -m "data: 近畿厚生局・公式データ自動更新 (${DATE})"
+            git push
+          fi

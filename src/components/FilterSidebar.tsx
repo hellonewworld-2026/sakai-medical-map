@@ -1,0 +1,434 @@
+import { useMemo, useState } from 'react';
+import { ChevronDown, ChevronUp, RotateCcw, Search, Stethoscope, X } from 'lucide-react';
+import type { Facility, FilterState } from '../types/medical';
+import {
+  ALL_CATEGORIES,
+  badgeColorClasses,
+  CATEGORY_GROUPS,
+  computeTier,
+  DEPT_GROUPS,
+  getCategoryDef,
+  TIER_STYLE_MAP,
+  WARD_ORDER,
+} from '../constants/categories';
+
+interface FilterSidebarProps {
+  allFacilities: Facility[];
+  filteredFacilities: Facility[];
+  filter: FilterState;
+  wardCounts: Record<string, number>;
+  selectedCode: string | null;
+  mobileOpen: boolean;
+  onCloseMobile: () => void;
+  onChangeFilter: (patch: Partial<FilterState>) => void;
+  onSelectWard: (ward: string) => void;
+  onResetFilters: () => void;
+  onSelectFacility: (code: string) => void;
+}
+
+const ACCENT_ACTIVE: Record<string, string> = {
+  slate: 'bg-slate-800 border-slate-800 text-white',
+  red: 'bg-red-600 border-red-600 text-white',
+  indigo: 'bg-indigo-600 border-indigo-600 text-white',
+  blue: 'bg-blue-700 border-blue-700 text-white',
+  teal: 'bg-teal-600 border-teal-600 text-white',
+};
+
+export function FilterSidebar({
+  allFacilities,
+  filteredFacilities,
+  filter,
+  wardCounts,
+  selectedCode,
+  mobileOpen,
+  onCloseMobile,
+  onChangeFilter,
+  onSelectWard,
+  onResetFilters,
+  onSelectFacility,
+}: FilterSidebarProps) {
+  const [showAllDepts, setShowAllDepts] = useState(false);
+  const [showFuncCats, setShowFuncCats] = useState(true);
+  const [visibleLimit, setVisibleLimit] = useState(80);
+
+  // Base set matching current ward + active/suspended + category (for department chip counts)
+  const deptCounts = useMemo(() => {
+    const cat = getCategoryDef(filter.categoryKey);
+    const counts: Record<string, number> = {};
+    for (const g of DEPT_GROUPS) counts[g.key] = 0;
+    for (const f of allFacilities) {
+      if (!filter.includeSuspended && f.status === '休止') continue;
+      if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
+      if (cat && !cat.match(f)) continue;
+      for (const dg of f.dept_groups || []) {
+        if (counts[dg] !== undefined) counts[dg]++;
+      }
+    }
+    return counts;
+  }, [allFacilities, filter.selectedWard, filter.categoryKey, filter.includeSuspended]);
+
+  // Base set matching current ward + active/suspended + dept filter (for category chip counts)
+  const catCounts = useMemo(() => {
+    const base = allFacilities.filter((f) => {
+      if (!filter.includeSuspended && f.status === '休止') return false;
+      if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) return false;
+      if (filter.selectedDeptGroups.length > 0) {
+        const gs = f.dept_groups || [];
+        return filter.deptMatchMode === 'AND'
+          ? filter.selectedDeptGroups.every((g) => gs.includes(g))
+          : filter.selectedDeptGroups.some((g) => gs.includes(g));
+      }
+      return true;
+    });
+    const map: Record<string, number> = {};
+    for (const c of ALL_CATEGORIES) {
+      map[c.key] = base.filter(c.match).length;
+    }
+    return map;
+  }, [allFacilities, filter.selectedWard, filter.selectedDeptGroups, filter.deptMatchMode, filter.includeSuspended]);
+
+  const toggleDept = (key: string) => {
+    const cur = filter.selectedDeptGroups;
+    const next = cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key];
+    onChangeFilter({ selectedDeptGroups: next });
+    setVisibleLimit(80);
+  };
+
+  const totalWardMatched = Object.values(wardCounts).reduce((a, b) => a + b, 0);
+  const displayedDepts = showAllDepts ? DEPT_GROUPS : DEPT_GROUPS.slice(0, 14);
+  const hasActiveFilter =
+    filter.selectedWard !== 'all' ||
+    filter.categoryKey !== 'all' ||
+    filter.selectedDeptGroups.length > 0 ||
+    filter.searchQuery.trim() !== '';
+
+  const shownRows = filteredFacilities.slice(0, visibleLimit);
+
+  return (
+    <>
+      {/* Mobile Backdrop */}
+      {mobileOpen && (
+        <div
+          className="lg:hidden fixed inset-0 bg-slate-900/40 z-40"
+          onClick={onCloseMobile}
+          aria-hidden="true"
+        />
+      )}
+
+      <aside
+        className={`no-print fixed lg:static left-0 right-0 bottom-14 lg:bottom-auto h-[80dvh] lg:h-full lg:w-[390px] xl:w-[410px] bg-white lg:border-r border-slate-200 rounded-t-2xl lg:rounded-none shadow-2xl lg:shadow-none flex flex-col z-50 lg:z-10 transition-transform duration-200 ${
+          mobileOpen ? 'translate-y-0' : 'translate-y-[115%] lg:translate-y-0'
+        }`}
+      >
+        {/* Mobile Sheet Header */}
+        <div className="lg:hidden flex items-center justify-between px-4 py-2.5 border-b border-slate-100 shrink-0">
+          <div className="text-sm font-extrabold text-slate-900">診療科・機能・行政区で絞り込み</div>
+          <button
+            type="button"
+            onClick={onCloseMobile}
+            className="px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold cursor-pointer"
+          >
+            地図を見る ({filteredFacilities.length})
+          </button>
+        </div>
+
+        {/* Scrollable Filter Controls */}
+        <div className="p-3 border-b border-slate-200 bg-slate-50/90 max-h-[56%] overflow-y-auto shrink-0 space-y-3">
+          {/* Free-text search */}
+          <div className="relative">
+            <Search className="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={filter.searchQuery}
+              onChange={(e) => {
+                onChangeFilter({ searchQuery: e.target.value });
+                setVisibleLimit(80);
+              }}
+              placeholder="施設名・診療科（例: 糖尿病）・住所・施設基準..."
+              className="w-full pl-9 pr-8 py-2 text-xs lg:text-[13px] bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
+            />
+            {filter.searchQuery && (
+              <button
+                type="button"
+                onClick={() => onChangeFilter({ searchQuery: '' })}
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1 cursor-pointer"
+                aria-label="検索語をクリア"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+
+          {/* Active summary & reset */}
+          <div className="flex items-center justify-between text-[11px]">
+            <div className="flex items-center gap-2">
+              <span className="font-extrabold text-blue-700 text-xs">
+                {filteredFacilities.length.toLocaleString()}件 表示中
+              </span>
+              <label className="inline-flex items-center gap-1 text-slate-500 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={filter.includeSuspended}
+                  onChange={(e) => onChangeFilter({ includeSuspended: e.target.checked })}
+                  className="rounded border-slate-300"
+                />
+                <span>休止含</span>
+              </label>
+            </div>
+            {hasActiveFilter && (
+              <button
+                type="button"
+                onClick={onResetFilters}
+                className="inline-flex items-center gap-1 text-slate-600 hover:text-blue-700 font-bold cursor-pointer"
+              >
+                <RotateCcw className="w-3 h-3" />
+                条件リセット
+              </button>
+            )}
+          </div>
+
+          {/* Ward Filter */}
+          <div>
+            <div className="text-[11px] font-bold text-slate-500 mb-1.5">行政区（堺市全7区）</div>
+            <div className="flex flex-wrap gap-1">
+              {(['all', ...WARD_ORDER] as const).map((w) => {
+                const cnt = w === 'all' ? totalWardMatched : wardCounts[w] ?? 0;
+                const active = filter.selectedWard === w;
+                return (
+                  <button
+                    key={w}
+                    type="button"
+                    onClick={() => {
+                      onSelectWard(w);
+                      setVisibleLimit(80);
+                    }}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                      active
+                        ? 'bg-blue-700 border-blue-700 text-white'
+                        : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                    }`}
+                  >
+                    {w === 'all' ? '全体' : w}
+                    <span className="ml-1 opacity-75 text-[10px]">{cnt}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Medical Departments Filter (NEW!) */}
+          <div className="bg-white border border-blue-100 rounded-xl p-2.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-1 text-[11px] font-extrabold text-blue-900">
+                <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
+                <span>診療科で探す（複数選択可）</span>
+              </div>
+              <div className="flex items-center gap-1">
+                {filter.selectedDeptGroups.length >= 2 && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onChangeFilter({ deptMatchMode: filter.deptMatchMode === 'OR' ? 'AND' : 'OR' })
+                    }
+                    className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold cursor-pointer"
+                    title="複数診療科の一致条件を切替"
+                  >
+                    {filter.deptMatchMode === 'AND' ? 'すべて含む (AND)' : 'いずれか (OR)'}
+                  </button>
+                )}
+                {filter.selectedDeptGroups.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeFilter({ selectedDeptGroups: [] })}
+                    className="text-[10px] font-bold text-slate-500 hover:text-red-600 cursor-pointer"
+                  >
+                    解除
+                  </button>
+                )}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {displayedDepts.map((g) => {
+                const active = filter.selectedDeptGroups.includes(g.key);
+                const cnt = deptCounts[g.key] ?? 0;
+                return (
+                  <button
+                    key={g.key}
+                    type="button"
+                    onClick={() => toggleDept(g.key)}
+                    className={`px-2 py-1 rounded-lg text-[11px] font-bold border transition cursor-pointer ${
+                      active
+                        ? 'bg-blue-600 border-blue-600 text-white shadow-2xs'
+                        : cnt === 0
+                        ? 'bg-slate-50 border-slate-200 text-slate-400'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-blue-50 hover:border-blue-200'
+                    }`}
+                  >
+                    {g.shortLabel}
+                    <span className="ml-1 opacity-75 text-[10px]">{cnt}</span>
+                  </button>
+                );
+              })}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowAllDepts((v) => !v)}
+              className="mt-1.5 inline-flex items-center gap-1 text-[10.5px] font-bold text-blue-700 hover:underline cursor-pointer"
+            >
+              {showAllDepts ? (
+                <>
+                  <ChevronUp className="w-3 h-3" /> 主要診療科のみ表示
+                </>
+              ) : (
+                <>
+                  <ChevronDown className="w-3 h-3" /> すべての診療科を表示（全{DEPT_GROUPS.length}区分）
+                </>
+              )}
+            </button>
+          </div>
+
+          {/* Functional / Designation Categories */}
+          <div>
+            <button
+              type="button"
+              onClick={() => setShowFuncCats((v) => !v)}
+              className="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 mb-1 cursor-pointer"
+            >
+              <span>施設区分・指定機能（現在: {getCategoryDef(filter.categoryKey).label}）</span>
+              {showFuncCats ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            </button>
+
+            {showFuncCats && (
+              <div className="space-y-2 mt-1">
+                {CATEGORY_GROUPS.map((grp) => {
+                  const defs = ALL_CATEGORIES.filter((c) => c.group === grp.key);
+                  return (
+                    <div key={grp.key}>
+                      <div className="text-[10px] font-bold text-slate-400 mb-1">{grp.title}</div>
+                      <div className="flex flex-wrap gap-1">
+                        {defs.map((def) => {
+                          const cnt = catCounts[def.key] ?? 0;
+                          const active = filter.categoryKey === def.key;
+                          return (
+                            <button
+                              key={def.key}
+                              type="button"
+                              onClick={() => {
+                                onChangeFilter({ categoryKey: def.key });
+                                setVisibleLimit(80);
+                              }}
+                              className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
+                                active
+                                  ? ACCENT_ACTIVE[grp.accent]
+                                  : cnt === 0
+                                  ? 'bg-white/60 border-slate-200 text-slate-400'
+                                  : 'bg-white border-slate-200 text-slate-700 hover:bg-slate-100'
+                              }`}
+                            >
+                              {def.label}
+                              <span className="ml-1 opacity-75 text-[10px]">{cnt}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Scrollable Facility List */}
+        <div className="flex-1 overflow-y-auto divide-y divide-slate-100">
+          {shownRows.length === 0 ? (
+            <div className="p-8 text-center text-xs text-slate-400">
+              該当する医療機関がありません。絞り込み条件を緩めてお試しください。
+            </div>
+          ) : (
+            <>
+              {shownRows.map((f) => {
+                const st = TIER_STYLE_MAP[computeTier(f)];
+                const isSel = selectedCode === f.code;
+                return (
+                  <button
+                    key={f.code}
+                    type="button"
+                    onClick={() => {
+                      onCloseMobile();
+                      onSelectFacility(f.code);
+                    }}
+                    className={`w-full text-left px-3.5 py-2.5 transition cursor-pointer block ${
+                      isSel
+                        ? 'bg-blue-50 border-l-4 border-l-blue-700 pl-2.5'
+                        : 'bg-white hover:bg-slate-50'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2.5">
+                      <span
+                        className="w-2.5 h-2.5 rounded-full mt-1.5 shrink-0"
+                        style={{ backgroundColor: st.fill }}
+                      />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-[13px] font-bold text-slate-900 truncate">
+                            {f.name}
+                            {f.status === '休止' && (
+                              <span className="ml-1.5 text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800">
+                                休止
+                              </span>
+                            )}
+                          </span>
+                          <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded shrink-0">
+                            {f.ward}
+                          </span>
+                        </div>
+                        <div className="text-[11px] text-slate-500 truncate mt-0.5">
+                          {f.address}
+                          {f.total_beds > 0 ? ` ・ ${f.total_beds}床` : ''}
+                        </div>
+                        {f.departments.length > 0 && (
+                          <div className="text-[10.5px] text-blue-700/90 font-medium truncate mt-0.5">
+                            {f.departments.slice(0, 5).join('・')}
+                            {f.departments.length > 5 ? ` 他${f.departments.length - 5}科` : ''}
+                          </div>
+                        )}
+                        {f.labels.length > 0 && (
+                          <div className="flex flex-wrap gap-1 mt-1">
+                            {f.labels.slice(0, 3).map((l) => (
+                              <span
+                                key={l}
+                                className={`text-[10px] font-bold px-1.5 py-0.5 rounded border ${badgeColorClasses(l)}`}
+                              >
+                                {l}
+                              </span>
+                            ))}
+                            {f.labels.length > 3 && (
+                              <span className="text-[10px] text-slate-400">+{f.labels.length - 3}</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  </button>
+                );
+              })}
+
+              {filteredFacilities.length > visibleLimit && (
+                <div className="p-3 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleLimit((n) => n + 100)}
+                    className="px-4 py-2 rounded-lg bg-slate-100 hover:bg-slate-200 text-xs font-bold text-slate-700 cursor-pointer"
+                  >
+                    さらに表示する（残り {filteredFacilities.length - visibleLimit}件）
+                  </button>
+                </div>
+              )}
+            </>
+          )}
+        </div>
+      </aside>
+    </>
+  );
+}

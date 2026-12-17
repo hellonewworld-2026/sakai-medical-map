@@ -1,0 +1,190 @@
+{
+  "versionLabel": "令和8年12月1日現在",
+  "updatedAt": "2026-12-18",
+  "updatedAtIso": "2026-12-18T01:07:36+09:00",
+  "sourceNote": "近畿厚生局 全医科一覧・施設基準（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋大阪府公式指定一覧",
+  "counts": {
+    "total": 755,
+    "active": 750,
+    "suspended": 5,
+    "hospitals": 43,
+    "clinicsWithBeds": 18,
+    "clinicsNoBeds": 694,
+    "clinicsTotal": 712,
+    "naviMatched": 613,
+    "fallbackCentroids": 0
+  },
+  "wardSummary": {
+    "堺区": {
+      "total": 177,
+      "hospitals": 10,
+      "clinics_with_beds": 2,
+      "clinics": 167,
+      "emergency_general": 5,
+      "dialysis": 8,
+      "home_support_clinic": 40
+    },
+    "北区": {
+      "total": 160,
+      "hospitals": 11,
+      "clinics_with_beds": 3,
+      "clinics": 149,
+      "emergency_general": 5,
+      "dialysis": 7,
+      "home_support_clinic": 37
+    },
+    "西区": {
+      "total": 126,
+      "hospitals": 6,
+      "clinics_with_beds": 3,
+      "clinics": 120,
+      "emergency_general": 2,
+      "dialysis": 6,
+      "home_support_clinic": 33
+    },
+    "中区": {
+      "total": 81,
+      "hospitals": 7,
+      "clinics_with_beds": 0,
+      "clinics": 74,
+      "emergency_general": 6,
+      "dialysis": 5,
+      "home_support_clinic": 29
+    },
+    "東区": {
+      "total": 73,
+      "hospitals": 2,
+      "clinics_with_beds": 2,
+      "clinics": 71,
+      "emergency_general": 1,
+      "dialysis": 1,
+      "home_support_clinic": 20
+    },
+    "美原区": {
+      "total": 19,
+      "hospitals": 2,
+      "clinics_with_beds": 1,
+      "clinics": 17,
+      "emergency_general": 1,
+      "dialysis": 0,
+      "home_support_clinic": 5
+    },
+    "南区": {
+      "total": 119,
+      "hospitals": 5,
+      "clinics_with_beds": 7,
+      "clinics": 114,
+      "emergency_general": 3,
+      "dialysis": 6,
+      "home_support_clinic": 18
+    }
+  },
+  "deptGroupCounts": {
+    "naika": 452,
+    "shokaki": 153,
+    "junkanki": 103,
+    "kokyuki": 49,
+    "tonyobyo": 40,
+    "jinzo": 35,
+    "shinkei_naika": 35,
+    "geka": 120,
+    "seikei": 130,
+    "keisei": 29,
+    "sanfujinka": 42,
+    "ganka": 85,
+    "jibika": 48,
+    "hifuka": 94,
+    "hinyoki": 43,
+    "seishin": 110,
+    "riha": 163,
+    "houshasen": 64,
+    "masui": 38,
+    "kanwa": 13,
+    "other_dept": 27,
+    "shonika": 121,
+    "noge": 25,
+    "shinzou_kokyu_geka": 11,
+    "allergy_rheum": 122,
+    "kyukyu": 9,
+    "koumon": 31
+  },
+  "sources": {
+    "kinkiListPage": "https://kouseikyoku.mhlw.go.jp/kinki/tyousa/shinkishitei.html",
+    "kinkiStdPage": "https://kouseikyoku.mhlw.go.jp/kinki/gyomu/gyomu/hoken_kikan/shitei_jokyo_00004.html",
+    "mhlwNaviPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/newpage_43373.html",
+    "osakaSources": {
+      "emergency": {
+        "title": "令和8年度大阪府堺市保健医療協議会 救急告示医療機関リスト",
+        "as_of": "令和8年10月14日",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/o100020/iryo/keikaku/r8sakaishi-kyogikai.html",
+          "https://www.pref.osaka.lg.jp/documents/140103/04shiryou2.pdf",
+          "https://www.pref.osaka.lg.jp/documents/140103/08shiryou3-2.pdf"
+        ]
+      },
+      "emergency_3": {
+        "title": "大阪府内の三次救急医療機関一覧",
+        "as_of": "令和8年現在",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/o100030/iryo/qq/kyukyu_3ji_taisei.html"
+        ]
+      },
+      "disaster": {
+        "title": "大阪府内災害医療機関一覧",
+        "as_of": "令和8年1月1日現在",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/documents/105964/b4-03saigaiiryokikan.pdf"
+        ]
+      },
+      "regional_support": {
+        "title": "大阪府 地域医療支援病院 一覧および業務報告",
+        "as_of": "令和8年2月25日承認反映済",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/o100020/iryo/byouin/chiikiiryousienn.html"
+        ]
+      },
+      "cancer": {
+        "title": "大阪府内のがん診療拠点病院等一覧",
+        "as_of": "令和8年4月1日現在",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/o100070/kenkozukuri/osaka_gan-portal/kyotenlist.html"
+        ]
+      },
+      "referral_focused": {
+        "title": "大阪府 紹介受診重点医療機関リスト",
+        "as_of": "令和8年3月1日現在",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/documents/4361/szzir80301.pdf"
+        ]
+      },
+      "perinatal": {
+        "title": "大阪府 地域周産期母子医療センター認定一覧",
+        "as_of": "令和8年4月現在",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/o100040/iryo/syusankiiryo/syusankiiryo_chiiki.html"
+        ]
+      },
+      "pediatric": {
+        "title": "大阪府小児中核病院・小児地域医療センター指定病院一覧",
+        "as_of": "最新版",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/documents/23049/ichirannhyou.pdf"
+        ]
+      },
+      "dementia": {
+        "title": "大阪府 認知症疾患医療センター関連資料",
+        "as_of": "令和8年4月現在",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/documents/5463/r8shokishuchu.pdf"
+        ]
+      },
+      "medical_plan": {
+        "title": "第8次大阪府医療計画 第10章第6節 堺市二次医療圏",
+        "as_of": "第8次医療計画",
+        "urls": [
+          "https://www.pref.osaka.lg.jp/documents/61693/1006.pdf"
+        ]
+      }
+    }
+  }
+}
