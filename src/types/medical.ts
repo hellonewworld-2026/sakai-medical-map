@@ -77,6 +77,20 @@ export interface DatasetMeta {
   };
 }
 
+export interface MapBounds {
+  south: number;
+  west: number;
+  north: number;
+  east: number;
+}
+
+export interface RadiusFilter {
+  lat: number;
+  lng: number;
+  radiusMeters: number;
+  label?: string;
+}
+
 export interface FilterState {
   selectedWard: string; // 'all' | ward name
   categoryKey: string;
@@ -84,6 +98,8 @@ export interface FilterState {
   deptMatchMode: 'OR' | 'AND';
   searchQuery: string;
   statusFilter: StatusFilter;
+  boundsFilter: MapBounds | null;
+  radiusFilter: RadiusFilter | null;
 }
 
 export type ActiveTab = 'map' | 'list' | 'analytics';

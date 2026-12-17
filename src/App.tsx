@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, FileDown, List, Map as MapIcon, Search } from 'lucide-react';
 import type { ActiveTab, DatasetMeta, Facility, FilterState } from './types/medical';
-import { computeWardCounts, matchesAllFilters } from './utils/filters';
+import { computeWardCounts, haversineMeters, matchesAllFilters } from './utils/filters';
 import type { WardsGeoJson } from './utils/mapRenderer';
 import { Header } from './components/Header';
 import { MapView } from './components/MapView';
@@ -22,6 +22,8 @@ const DEFAULT_FILTER: FilterState = {
   deptMatchMode: 'OR',
   searchQuery: '',
   statusFilter: 'all',
+  boundsFilter: null,
+  radiusFilter: null,
 };
 
 const EMPTY_META: DatasetMeta = {
@@ -145,10 +147,14 @@ export function App() {
     };
   }, [showToast]);
 
-  const filteredFacilities = useMemo(
-    () => facilities.filter((f) => matchesAllFilters(f, filter)),
-    [facilities, filter]
-  );
+  const filteredFacilities = useMemo(() => {
+    const matched = facilities.filter((f) => matchesAllFilters(f, filter));
+    if (filter.radiusFilter) {
+      const { lat, lng } = filter.radiusFilter;
+      return [...matched].sort((a, b) => haversineMeters(lat, lng, a.lat, a.lng) - haversineMeters(lat, lng, b.lat, b.lng));
+    }
+    return matched;
+  }, [facilities, filter]);
 
   const wardCounts = useMemo(() => computeWardCounts(facilities, filter), [facilities, filter]);
 
@@ -343,6 +349,8 @@ export function App() {
               flyTarget={flyTarget}
               onSelectWard={handleSelectWard}
               onSelectFacility={(code) => handleSelectFacility(code, false)}
+              onChangeFilter={patchFilter}
+              onResetFilters={handleResetFilters}
               onOpenMobileFilter={() => {
                 setSelectedCode(null);
                 setMobileFilterOpen(true);

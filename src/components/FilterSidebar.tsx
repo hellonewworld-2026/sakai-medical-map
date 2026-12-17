@@ -11,7 +11,7 @@ import {
   TIER_STYLE_MAP,
   WARD_ORDER,
 } from '../constants/categories';
-import { matchesStatus } from '../utils/filters';
+import { formatDistanceJp, haversineMeters, matchesSpatialFilters, matchesStatus } from '../utils/filters';
 
 interface FilterSidebarProps {
   allFacilities: Facility[];
@@ -52,24 +52,27 @@ export function FilterSidebar({
   const [showFuncCats, setShowFuncCats] = useState(true);
   const [visibleLimit, setVisibleLimit] = useState(80);
 
-  // Status counts in current ward
+  // Status counts in current ward + spatial filter
   const statusCounts = useMemo(() => {
-    const inWard = allFacilities.filter((f) => filter.selectedWard === 'all' || f.ward === filter.selectedWard);
+    const inWard = allFacilities.filter(
+      (f) => (filter.selectedWard === 'all' || f.ward === filter.selectedWard) && matchesSpatialFilters(f, filter)
+    );
     const suspended = inWard.filter((f) => f.status === '休止').length;
     return {
       all: inWard.length,
       active: inWard.length - suspended,
       suspended,
     };
-  }, [allFacilities, filter.selectedWard]);
+  }, [allFacilities, filter]);
 
-  // Base set matching current ward + status + category (for department chip counts)
+  // Base set matching current ward + status + spatial + category (for department chip counts)
   const deptCounts = useMemo(() => {
     const cat = getCategoryDef(filter.categoryKey);
     const counts: Record<string, number> = {};
     for (const g of DEPT_GROUPS) counts[g.key] = 0;
     for (const f of allFacilities) {
       if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
+      if (!matchesSpatialFilters(f, filter)) continue;
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
       if (cat && !cat.match(f)) continue;
       for (const dg of f.dept_groups || []) {
@@ -77,11 +80,12 @@ export function FilterSidebar({
       }
     }
     return counts;
-  }, [allFacilities, filter.selectedWard, filter.categoryKey, filter.statusFilter]);
+  }, [allFacilities, filter]);
 
-  // Base set matching current ward + status + dept filter (for category chip counts)
+  // Base set matching current ward + status + spatial + dept filter (for category chip counts)
   const catCounts = useMemo(() => {
     const baseAllStatus = allFacilities.filter((f) => {
+      if (!matchesSpatialFilters(f, filter)) return false;
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) return false;
       if (filter.selectedDeptGroups.length > 0) {
         const gs = f.dept_groups || [];
@@ -97,7 +101,7 @@ export function FilterSidebar({
       map[c.key] = c.key === 'suspended' ? baseAllStatus.filter(c.match).length : baseWithStatus.filter(c.match).length;
     }
     return map;
-  }, [allFacilities, filter.selectedWard, filter.selectedDeptGroups, filter.deptMatchMode, filter.statusFilter]);
+  }, [allFacilities, filter]);
 
   const toggleDept = (key: string) => {
     const cur = filter.selectedDeptGroups;
@@ -122,7 +126,9 @@ export function FilterSidebar({
     filter.categoryKey !== 'all' ||
     filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
-    filter.searchQuery.trim() !== '';
+    filter.searchQuery.trim() !== '' ||
+    Boolean(filter.boundsFilter) ||
+    Boolean(filter.radiusFilter);
 
   const shownRows = filteredFacilities.slice(0, visibleLimit);
 
@@ -436,8 +442,22 @@ export function FilterSidebar({
                               </span>
                             )}
                           </span>
-                          <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded shrink-0">
-                            {f.ward}
+                          <span className="flex items-center gap-1 shrink-0">
+                            {filter.radiusFilter && (
+                              <span className="text-[10px] font-extrabold bg-blue-100 text-blue-800 px-1.5 py-0.5 rounded">
+                                {formatDistanceJp(
+                                  haversineMeters(
+                                    filter.radiusFilter.lat,
+                                    filter.radiusFilter.lng,
+                                    f.lat,
+                                    f.lng
+                                  )
+                                )}
+                              </span>
+                            )}
+                            <span className="text-[10px] font-bold bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
+                              {f.ward}
+                            </span>
                           </span>
                         </div>
                         <div className="text-[11px] text-slate-500 truncate mt-0.5">
