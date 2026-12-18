@@ -41,6 +41,69 @@ export interface OutpatientReport {
   ambulance: number | null;
 }
 
+export type LegendTierKey = FacilityTier | 'suspended';
+export type CommunityLayerId = 'pharmacy' | 'visiting_nurse' | 'dental';
+export type RouteMode = 'walk' | 'bicycle' | 'car' | 'transit';
+
+export interface HazardRisk {
+  flood: string | null;
+  tsunami: string | null;
+  landslide: boolean;
+}
+
+export interface DpcReport {
+  year: string;
+  total: number;
+  surgery: number;
+  neuro: number;
+  resp: number;
+  cardio: number;
+  digest: number;
+  ortho: number;
+  obgyn_ped: number;
+  trauma: number;
+  mdc: Record<string, number>;
+}
+
+export interface CommunityCareFacility {
+  kind: CommunityLayerId;
+  code: string;
+  name: string;
+  ward: string;
+  address: string;
+  tel: string;
+  lat: number;
+  lng: number;
+  tags: string[];
+}
+
+export interface FuturePopulationMeta {
+  source: string;
+  sourceUrl: string;
+  years: number[];
+  wards: Record<string, Record<string, PopulationCounts>>;
+}
+
+export interface CommunityCareSummary {
+  total: {
+    pharmacy: number;
+    home_pharmacy: number;
+    dental: number;
+    home_dental: number;
+    visiting_nurse: number;
+  };
+  wards: Record<
+    string,
+    {
+      pharmacy: number;
+      home_pharmacy: number;
+      dental: number;
+      home_dental: number;
+      visiting_nurse: number;
+    }
+  >;
+}
+
 export interface Facility {
   code: string;
   name: string;
@@ -68,6 +131,8 @@ export interface Facility {
   doctors_pt?: number;
   bed_func?: BedFuncReport;
   outpatient?: OutpatientReport;
+  hazard?: HazardRisk;
+  dpc?: DpcReport;
   tier: FacilityTier;
   lat: number;
   lng: number;
@@ -162,6 +227,10 @@ export interface DatasetMeta {
     naviMatched?: number;
     bfrMatched?: number;
     outpatientMatched?: number;
+    dpcMatched?: number;
+    hazardFlood?: number;
+    hazardTsunami?: number;
+    hazardLandslide?: number;
     onlineCare?: number;
     nightCare?: number;
     satPmCare?: number;
@@ -171,13 +240,18 @@ export interface DatasetMeta {
   wardSummary?: Record<string, WardSummaryItem>;
   deptGroupCounts?: Record<string, number>;
   population?: PopulationMeta;
+  futurePopulation?: FuturePopulationMeta;
   bfrSummary?: BfrRegionSummary;
+  communityCareSummary?: CommunityCareSummary;
   sources?: {
     kinkiListPage?: string;
     kinkiStdPage?: string;
     mhlwNaviPage?: string;
     mhlwVisionPage?: string;
     mhlwOutpatientPage?: string;
+    mhlwDpcPage?: string;
+    mhlwKaigoPage?: string;
+    ipssFuturePopPage?: string;
     sakaiPopPage?: string;
     osakaSources?: Record<string, { title: string; as_of: string; urls: string[] }>;
   };
@@ -200,6 +274,7 @@ export interface RadiusFilter {
 export interface FilterState {
   selectedWard: string; // 'all' | ward name
   categoryKey: string;
+  selectedTiers: LegendTierKey[]; // strict legend multi-select (empty = all)
   selectedDeptGroups: string[];
   deptMatchMode: 'OR' | 'AND';
   searchQuery: string;
@@ -211,4 +286,4 @@ export interface FilterState {
 }
 
 export type ActiveTab = 'map' | 'list' | 'analytics';
-export type BasemapId = 'gsi_pale' | 'gsi_std' | 'esri_street' | 'blank';
+export type BasemapId = 'gsi_pale' | 'gsi_std' | 'osm_std' | 'opnv_transit' | 'blank';

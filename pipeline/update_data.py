@@ -1418,8 +1418,31 @@ def main() -> None:
 
     geo_cache_path.write_text(json.dumps(geo_cache, ensure_ascii=False, indent=2), encoding="utf-8")
 
+    # 5.5 Enrich with Policy Databases (Hazard BCP, DPC MDC, IPSS 2040, Community Care)
+    print("[6/8] 医療政策DB（ハザード判定・DPC実績・2040年将来推計・薬局/歯科/訪問看護）を統合中...")
+    from enrich_policy_data import (
+        assess_facility_hazards,
+        attach_dpc_data,
+        build_community_care_data,
+        fetch_ipss_future_population,
+    )
+
+    raw_dir = Path("/tmp/sakai_pipeline_raw")
+    hazard_counts = assess_facility_hazards(facilities, raw_dir)
+    dpc_matched = attach_dpc_data(facilities, raw_dir)
+    future_pop = fetch_ipss_future_population(raw_dir)
+    community_items, community_summary = build_community_care_data(
+        KINKI_LIST_PAGE, KINKI_STD_PAGE, raw_dir, PIPELINE_DIR / "community_geocode_cache.json"
+    )
+    print(
+        f"  ハザード該当: 洪水 {hazard_counts['flood']} / 津波 {hazard_counts['tsunami']} / 土砂 {hazard_counts['landslide']}件"
+    )
+    print(
+        f"  DPC突合: {dpc_matched}病院 / 地域包括ケア: 薬局 {community_summary['total']['pharmacy']}・歯科 {community_summary['total']['dental']}・訪問看護 {community_summary['total']['visiting_nurse']}件"
+    )
+
     # 6. Build metadata & update monthly diff history
-    print("[6/7] メタデータ・施設基準カタログ・月次差分履歴を書き出し中...")
+    print("[7/8] メタデータ・施設基準カタログ・地域包括ケア・月次差分履歴を書き出し中...")
     now_jst = datetime.now(JST)
     version_label = kinki_as_of or now_jst.strftime("%Y年%m月現在")
     updated_at = now_jst.strftime("%Y-%m-%d")
@@ -1452,7 +1475,7 @@ def main() -> None:
         "versionLabel": version_label,
         "updatedAt": updated_at,
         "updatedAtIso": now_jst.isoformat(timespec="seconds"),
-        "sourceNote": f"近畿厚生局（{version_label}）＋医療情報ネット（{navi_urls.get('as_of', '')}）＋病床/外来機能報告（{report_urls.get('bfr_year', '')}）＋堺市人口（{population_data.get('asOf', '')}）＋大阪府指定",
+        "sourceNote": f"近畿厚生局（{version_label}）＋医療情報ネット（{navi_urls.get('as_of', '')}）＋病床/外来機能報告（{report_urls.get('bfr_year', '')}）＋DPC実績＋社人研2040推計＋堺市人口（{population_data.get('asOf', '')}）＋大阪府指定",
         "counts": {
             "total": len(facilities),
             "active": active_cnt,
@@ -1464,6 +1487,10 @@ def main() -> None:
             "naviMatched": navi_matched,
             "bfrMatched": bfr_matched,
             "outpatientMatched": op_matched,
+            "dpcMatched": dpc_matched,
+            "hazardFlood": hazard_counts["flood"],
+            "hazardTsunami": hazard_counts["tsunami"],
+            "hazardLandslide": hazard_counts["landslide"],
             "onlineCare": sum(1 for f in facilities if "online_care" in f["tags"]),
             "nightCare": sum(1 for f in facilities if "night" in f["hours_flags"]),
             "satPmCare": sum(1 for f in facilities if "sat_pm" in f["hours_flags"]),
@@ -1473,13 +1500,18 @@ def main() -> None:
         "wardSummary": ward_summary,
         "deptGroupCounts": dept_group_counts,
         "population": population_data,
+        "futurePopulation": future_pop,
         "bfrSummary": bfr_summary,
+        "communityCareSummary": community_summary,
         "sources": {
             "kinkiListPage": KINKI_LIST_PAGE,
             "kinkiStdPage": KINKI_STD_PAGE,
             "mhlwNaviPage": MHLW_NAVI_PAGE,
             "mhlwVisionPage": MHLW_VISION_PAGE,
             "mhlwOutpatientPage": MHLW_OUTPATIENT_INDEX,
+            "mhlwDpcPage": "https://www.mhlw.go.jp/stf/shingi2/newpage_00137.html",
+            "mhlwKaigoPage": "https://www.mhlw.go.jp/stf/kaigo-kouhyou_opendata.html",
+            "ipssFuturePopPage": "https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/Municipalities.asp",
             "sakaiPopPage": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
             "osakaSources": osaka_cfg.get("sources", {}),
         },
@@ -1492,12 +1524,15 @@ def main() -> None:
     (DATA_DIR / "standards_catalog.json").write_text(
         json.dumps(standards_catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
+    (DATA_DIR / "community_care.json").write_text(
+        json.dumps(community_items, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
     update_monthly_history(prev_facilities, facilities, version_label, updated_at)
 
-    print("[7/7] 完了!")
+    print("[8/8] 完了!")
     print(f"  全医科施設: {len(facilities)}件（病院 {hosp_cnt}・有床診 {bed_clinic_cnt}・無床診 {clinic_cnt}／休止 {suspended_cnt}）")
     print(
-        f"  突合実績: 医療情報ネット {navi_matched}件 / 病床機能報告 {bfr_matched}件 / 外来機能報告 {op_matched}件 / オンライン診療 {meta['counts']['onlineCare']}件"
+        f"  突合実績: 医療情報ネット {navi_matched}件 / 病床機能報告 {bfr_matched}件 / 外来機能報告 {op_matched}件 / DPC {dpc_matched}病院 / オンライン診療 {meta['counts']['onlineCare']}件"
     )
     print(
         f"  診療時間: 夜間(18時以降) {meta['counts']['nightCare']}件 / 土曜午後 {meta['counts']['satPmCare']}件 / 日祝 {meta['counts']['sunHolCare']}件"

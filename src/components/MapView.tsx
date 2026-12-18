@@ -1,8 +1,12 @@
 import { useEffect, useRef, useState } from 'react';
 import L from 'leaflet';
 import {
+  ChevronDown,
+  ChevronUp,
+  Compass,
   Crosshair,
   Layers,
+  Loader2,
   LocateFixed,
   PanelLeftClose,
   PanelLeftOpen,
@@ -15,11 +19,13 @@ import {
 } from 'lucide-react';
 import type {
   BasemapId,
-  ChoroplethMode,
+  CommunityCareFacility,
+  CommunityLayerId,
   Facility,
-  FacilityTier,
   FilterState,
   HazardLayerId,
+  LegendTierKey,
+  RouteMode,
   StatusFilter,
 } from '../types/medical';
 import {
@@ -36,10 +42,13 @@ import {
   WARD_ORDER,
 } from '../constants/categories';
 import { formatDistanceJp } from '../utils/filters';
-import { choroplethColor, HAZARD_LAYERS, type WardsGeoJson } from '../utils/mapRenderer';
+import { HAZARD_LAYERS, type WardsGeoJson } from '../utils/mapRenderer';
+import { fetchValhallaIsochrone, type RouteResult } from '../utils/routing';
+import type { RouteOrigin } from './RoutePanel';
 
 interface MapViewProps {
   facilities: Facility[];
+  communityCare: CommunityCareFacility[];
   wardsGeo: WardsGeoJson | null;
   filter: FilterState;
   wardCounts: Record<string, number>;
@@ -47,11 +56,22 @@ interface MapViewProps {
   zoomTrigger: { ward: string; seq: number };
   flyTarget: { lat: number; lng: number; seq: number } | null;
   hazards: HazardLayerId[];
-  choroplethMode: ChoroplethMode;
-  wardChoroplethValues: Record<string, number>;
+  hazardOpacity: number;
+  hazardHighContrast: boolean;
+  wardColorFill: boolean;
+  communityLayers: CommunityLayerId[];
   sidebarCollapsed: boolean;
+  routeOrigin: RouteOrigin | null;
+  routeDest: Facility | null;
+  routeMode: RouteMode;
+  routeResult: RouteResult | null;
+  pickingRouteOrigin: boolean;
+  onPickRouteOrigin: (lat: number, lng: number) => void;
   onToggleHazard: (id: HazardLayerId) => void;
-  onChangeChoroplethMode: (mode: ChoroplethMode) => void;
+  onChangeHazardOpacity: (v: number) => void;
+  onToggleHazardContrast: () => void;
+  onToggleWardColorFill: () => void;
+  onToggleCommunityLayer: (id: CommunityLayerId) => void;
   onToggleSidebar: () => void;
   onSelectWard: (ward: string) => void;
   onSelectFacility: (code: string) => void;
@@ -61,24 +81,34 @@ interface MapViewProps {
   onToast: (msg: string) => void;
 }
 
-const BASEMAP_ORDER: { id: BasemapId; name: string; url?: string; attribution?: string }[] = [
+const BASEMAP_ORDER: { id: BasemapId; name: string; url?: string; attribution?: string; maxZoom?: number }[] = [
   {
     id: 'gsi_pale',
     name: '淡色地図',
     url: 'https://cyberjapandata.gsi.go.jp/xyz/pale/{z}/{x}/{y}.png',
     attribution: '&copy; 国土地理院（淡色地図）',
+    maxZoom: 18,
   },
   {
     id: 'gsi_std',
     name: '標準地図',
     url: 'https://cyberjapandata.gsi.go.jp/xyz/std/{z}/{x}/{y}.png',
     attribution: '&copy; 国土地理院（標準地図）',
+    maxZoom: 18,
   },
   {
-    id: 'esri_street',
-    name: 'Esri地図',
-    url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
-    attribution: 'Tiles &copy; Esri',
+    id: 'osm_std',
+    name: '交通・道路地図',
+    url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap contributors',
+    maxZoom: 19,
+  },
+  {
+    id: 'opnv_transit',
+    name: '公共交通路線',
+    url: 'https://tileserver.memomaps.de/tilegen/{z}/{x}/{y}.png',
+    attribution: '&copy; OpenStreetMap &amp; ÖPNVKarte',
+    maxZoom: 18,
   },
   {
     id: 'blank',
@@ -88,18 +118,23 @@ const BASEMAP_ORDER: { id: BasemapId; name: string; url?: string; attribution?: 
 
 const RADIUS_PRESETS = [500, 1000, 2000, 3000, 5000] as const;
 
-const TIER_TO_CAT: Record<FacilityTier, string> = {
-  disaster_tertiary: 'disaster_base',
-  emergency_general: 'emergency_general',
-  emergency_psych: 'emergency_all',
-  other_hospital: 'hospital',
-  dialysis_clinic: 'dialysis',
-  major_clinic: 'major_clinic',
-  general_clinic: 'clinic_all',
+const COMMUNITY_STYLE: Record<CommunityLayerId, { label: string; color: string }> = {
+  pharmacy: { label: '調剤薬局', color: '#16a34a' },
+  visiting_nurse: { label: '訪問看護', color: '#db2777' },
+  dental: { label: '歯科診療所', color: '#ca8a04' },
 };
+
+const DEPTH_LEGEND_ITEMS = [
+  { label: '0.5m未満', color: '#f7f5a9' },
+  { label: '0.5〜3m', color: '#ffd8c0' },
+  { label: '3〜5m', color: '#ffb7b7' },
+  { label: '5〜10m', color: '#ff9191' },
+  { label: '10m以上', color: '#dc7adc' },
+];
 
 export function MapView({
   facilities,
+  communityCare,
   wardsGeo,
   filter,
   wardCounts,
@@ -107,11 +142,22 @@ export function MapView({
   zoomTrigger,
   flyTarget,
   hazards,
-  choroplethMode,
-  wardChoroplethValues,
+  hazardOpacity,
+  hazardHighContrast,
+  wardColorFill,
+  communityLayers,
   sidebarCollapsed,
+  routeOrigin,
+  routeDest,
+  routeMode,
+  routeResult,
+  pickingRouteOrigin,
+  onPickRouteOrigin,
   onToggleHazard,
-  onChangeChoroplethMode,
+  onChangeHazardOpacity,
+  onToggleHazardContrast,
+  onToggleWardColorFill,
+  onToggleCommunityLayer,
   onToggleSidebar,
   onSelectWard,
   onSelectFacility,
@@ -127,45 +173,78 @@ export function MapView({
   const wardGeoLayerRef = useRef<L.GeoJSON | null>(null);
   const wardLayerMapRef = useRef<Record<string, L.Layer>>({});
   const wardLabelsLayerRef = useRef<L.LayerGroup | null>(null);
+  const communityLayerRef = useRef<L.LayerGroup | null>(null);
+  const isochroneLayerRef = useRef<L.LayerGroup | null>(null);
+  const routeLayerRef = useRef<L.LayerGroup | null>(null);
   const markersLayerRef = useRef<L.LayerGroup | null>(null);
   const radiusLayerRef = useRef<L.LayerGroup | null>(null);
   const userMarkerRef = useRef<L.CircleMarker | null>(null);
   const canvasRendererRef = useRef<L.Canvas | null>(null);
   const sakaiBoundsRef = useRef<L.LatLngBounds | null>(null);
+  const savedBasemapIdxRef = useRef<number | null>(null);
 
   const [basemapIdx, setBasemapIdx] = useState(0);
   const [radiusPickMode, setRadiusPickMode] = useState(false);
+  const [isoPickMode, setIsoPickMode] = useState(false);
+  const [isoMode, setIsoMode] = useState<'auto' | 'pedestrian' | 'bicycle'>('auto');
+  const [isoLoading, setIsoLoading] = useState(false);
+  const [isoActiveInfo, setIsoActiveInfo] = useState<{ lat: number; lng: number; mode: string } | null>(null);
   const [viewportLock, setViewportLock] = useState(false);
   const [layerMenuOpen, setLayerMenuOpen] = useState(false);
+  const [mobileLegendOpen, setMobileLegendOpen] = useState(false);
 
   const onSelectWardRef = useRef(onSelectWard);
   const onSelectFacilityRef = useRef(onSelectFacility);
   const onChangeFilterRef = useRef(onChangeFilter);
+  const onPickRouteOriginRef = useRef(onPickRouteOrigin);
   const selectedWardRef = useRef(filter.selectedWard);
   const radiusPickModeRef = useRef(radiusPickMode);
+  const isoPickModeRef = useRef(isoPickMode);
+  const isoModeRef = useRef(isoMode);
+  const pickingRouteOriginRef = useRef(pickingRouteOrigin);
   const radiusMetersRef = useRef(filter.radiusFilter?.radiusMeters || 1000);
   const viewportLockRef = useRef(viewportLock);
 
   onSelectWardRef.current = onSelectWard;
   onSelectFacilityRef.current = onSelectFacility;
   onChangeFilterRef.current = onChangeFilter;
+  onPickRouteOriginRef.current = onPickRouteOrigin;
   selectedWardRef.current = filter.selectedWard;
   radiusPickModeRef.current = radiusPickMode;
+  isoPickModeRef.current = isoPickMode;
+  isoModeRef.current = isoMode;
+  pickingRouteOriginRef.current = pickingRouteOrigin;
   radiusMetersRef.current = filter.radiusFilter?.radiusMeters || 1000;
   viewportLockRef.current = viewportLock;
 
-  // Sync local viewportLock off if boundsFilter is cleared externally (e.g., reset button)
   useEffect(() => {
     if (!filter.boundsFilter && viewportLock) {
       setViewportLock(false);
     }
   }, [filter.boundsFilter, viewportLock]);
 
-  // Invalidate map size when sidebar collapses/expands
   useEffect(() => {
     const t = window.setTimeout(() => mapRef.current?.invalidateSize(), 120);
     return () => window.clearTimeout(t);
   }, [sidebarCollapsed]);
+
+  // Auto-switch basemap when route mode is active, restore when route closes
+  useEffect(() => {
+    if (routeDest) {
+      if (savedBasemapIdxRef.current === null) {
+        savedBasemapIdxRef.current = basemapIdx;
+      }
+      const targetId: BasemapId = routeMode === 'transit' ? 'opnv_transit' : 'osm_std';
+      const idx = BASEMAP_ORDER.findIndex((b) => b.id === targetId);
+      if (idx >= 0 && idx !== basemapIdx) {
+        setBasemapIdx(idx);
+      }
+    } else if (savedBasemapIdxRef.current !== null) {
+      setBasemapIdx(savedBasemapIdxRef.current);
+      savedBasemapIdxRef.current = null;
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [routeDest, routeMode]);
 
   const placeRadiusAt = (lat: number, lng: number, radiusMeters?: number) => {
     const r = radiusMeters ?? radiusMetersRef.current;
@@ -173,6 +252,55 @@ export function MapView({
       radiusFilter: { lat, lng, radiusMeters: r },
     });
     setRadiusPickMode(false);
+  };
+
+  const runIsochroneAt = async (lat: number, lng: number, modeOverride?: 'auto' | 'pedestrian' | 'bicycle') => {
+    const layer = isochroneLayerRef.current;
+    const map = mapRef.current;
+    if (!layer || !map) return;
+    const m = modeOverride || isoModeRef.current;
+    setIsoPickMode(false);
+    setIsoLoading(true);
+    try {
+      const fc = await fetchValhallaIsochrone({ lat, lng }, m, [5, 10, 15]);
+      layer.clearLayers();
+      const colors: Record<number, string> = { 5: '#16a34a', 10: '#2563eb', 15: '#7c3aed' };
+      // Draw largest contour first so inner contours sit on top
+      const sortedFeats = [...(fc.features || [])].sort(
+        (a, b) => Number(b.properties?.contour || 0) - Number(a.properties?.contour || 0)
+      );
+      for (const feat of sortedFeats) {
+        const mins = Number(feat.properties?.contour || 15);
+        const col = colors[mins] || '#2563eb';
+        L.geoJSON(feat as unknown as GeoJSON.GeoJsonObject, {
+          style: {
+            color: col,
+            weight: 2.2,
+            fillColor: col,
+            fillOpacity: 0.14,
+          },
+          interactive: false,
+        }).addTo(layer);
+      }
+      L.circleMarker([lat, lng], {
+        radius: 7,
+        fillColor: '#0f172a',
+        color: '#ffffff',
+        weight: 2.5,
+        fillOpacity: 1,
+        interactive: false,
+      })
+        .bindTooltip('到達圏 中心地点')
+        .addTo(layer);
+      setIsoActiveInfo({ lat, lng, mode: m });
+      onToast(
+        `到達圏（${m === 'auto' ? '車' : m === 'pedestrian' ? '徒歩' : '自転車'} 5分・10分・15分圏）を描画しました`
+      );
+    } catch (err) {
+      onToast('到達圏の取得に失敗しました: ' + (err instanceof Error ? err.message : String(err)));
+    } finally {
+      setIsoLoading(false);
+    }
   };
 
   // Initialize Leaflet Map once
@@ -192,11 +320,22 @@ export function MapView({
 
     L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
     wardLabelsLayerRef.current = L.layerGroup().addTo(map);
+    isochroneLayerRef.current = L.layerGroup().addTo(map);
     radiusLayerRef.current = L.layerGroup().addTo(map);
+    communityLayerRef.current = L.layerGroup().addTo(map);
+    routeLayerRef.current = L.layerGroup().addTo(map);
     markersLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
     map.on('click', (e: L.LeafletMouseEvent) => {
+      if (pickingRouteOriginRef.current) {
+        onPickRouteOriginRef.current(e.latlng.lat, e.latlng.lng);
+        return;
+      }
+      if (isoPickModeRef.current) {
+        runIsochroneAt(e.latlng.lat, e.latlng.lng);
+        return;
+      }
       if (radiusPickModeRef.current) {
         placeRadiusAt(e.latlng.lat, e.latlng.lng);
       }
@@ -226,12 +365,11 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update cursor style when picking radius center
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
-    el.style.cursor = radiusPickMode ? 'crosshair' : '';
-  }, [radiusPickMode]);
+    el.style.cursor = radiusPickMode || isoPickMode || pickingRouteOrigin ? 'crosshair' : '';
+  }, [radiusPickMode, isoPickMode, pickingRouteOrigin]);
 
   // Update Basemap
   useEffect(() => {
@@ -245,14 +383,14 @@ export function MapView({
     if (cfg.url) {
       tileLayerRef.current = L.tileLayer(cfg.url, {
         attribution: cfg.attribution || '',
-        maxZoom: 18,
+        maxZoom: cfg.maxZoom || 18,
         crossOrigin: true,
       }).addTo(map);
       tileLayerRef.current.bringToBack();
     }
   }, [basemapIdx]);
 
-  // Sync GSI Hazard Map Tile Layers
+  // Sync GSI Hazard Map Tile Layers with adjustable opacity & high-contrast mode
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
@@ -261,7 +399,7 @@ export function MapView({
       const active = hazards.includes(def.id);
       if (active && !existing) {
         const layer = L.tileLayer(def.url, {
-          opacity: 0.58,
+          opacity: hazardOpacity,
           maxNativeZoom: def.maxNativeZoom,
           maxZoom: 18,
           crossOrigin: true,
@@ -273,7 +411,16 @@ export function MapView({
         delete hazardLayerMapRef.current[def.id];
       }
     }
-  }, [hazards]);
+    // Update opacity & contrast CSS filter on active hazard layers
+    Object.values(hazardLayerMapRef.current).forEach((layer) => {
+      if (!layer) return;
+      layer.setOpacity(hazardOpacity);
+      const container = layer.getContainer();
+      if (container) {
+        container.style.filter = hazardHighContrast ? 'contrast(1.38) saturate(1.55)' : '';
+      }
+    });
+  }, [hazards, hazardOpacity, hazardHighContrast]);
 
   // Load Ward GeoJSON layer
   useEffect(() => {
@@ -298,6 +445,16 @@ export function MapView({
         if (!w) return;
         layerMap[w] = layer;
         layer.on('click', (e: L.LeafletMouseEvent) => {
+          if (pickingRouteOriginRef.current) {
+            L.DomEvent.stopPropagation(e);
+            onPickRouteOriginRef.current(e.latlng.lat, e.latlng.lng);
+            return;
+          }
+          if (isoPickModeRef.current) {
+            L.DomEvent.stopPropagation(e);
+            runIsochroneAt(e.latlng.lat, e.latlng.lng);
+            return;
+          }
           if (radiusPickModeRef.current) {
             L.DomEvent.stopPropagation(e);
             placeRadiusAt(e.latlng.lat, e.latlng.lng);
@@ -316,26 +473,21 @@ export function MapView({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [wardsGeo]);
 
-  // Update ward polygon styles (incl. Choropleth mode) & ward count labels
+  // Update ward polygon styles (simple wardColorFill ON/OFF; auto-OFF when hazards active)
   useEffect(() => {
     const labelsLayer = wardLabelsLayerRef.current;
     if (!labelsLayer) return;
-
-    const useChoro = choroplethMode !== 'none';
-    const maxChoro = useChoro ? Math.max(1, ...Object.values(wardChoroplethValues)) : 1;
+    const showFill = wardColorFill && hazards.length === 0;
 
     Object.entries(wardLayerMapRef.current).forEach(([w, layer]) => {
       const path = layer as L.Path;
       const isSel = filter.selectedWard === w;
       const isDim = filter.selectedWard !== 'all' && !isSel;
-      const fillColor = useChoro
-        ? choroplethColor(wardChoroplethValues[w] || 0, maxChoro)
-        : WARD_COLORS[w] || '#64748b';
       path.setStyle({
         color: isSel ? '#0f172a' : '#1e3a8a',
         weight: isSel ? 3.2 : 2,
-        fillColor,
-        fillOpacity: useChoro ? (isDim ? 0.08 : 0.34) : isSel ? 0.14 : isDim ? 0.015 : 0.06,
+        fillColor: WARD_COLORS[w] || '#64748b',
+        fillOpacity: !showFill ? 0 : isSel ? 0.16 : isDim ? 0.015 : 0.07,
         opacity: isDim ? 0.4 : 0.88,
       });
     });
@@ -344,21 +496,115 @@ export function MapView({
     WARD_ORDER.forEach((w) => {
       const pos = WARD_LABEL_POS[w];
       if (!pos) return;
-      const labelText =
-        choroplethMode === 'per100k'
-          ? `${w} (${(wardChoroplethValues[w] ?? 0).toFixed(1)}/10万)`
-          : `${w} (${wardCounts[w] ?? 0})`;
       const icon = L.divIcon({
         className: '',
-        html: `<div class="ward-map-label">${labelText}</div>`,
-        iconSize: [choroplethMode === 'per100k' ? 116 : 78, 22],
-        iconAnchor: [choroplethMode === 'per100k' ? 58 : 39, 11],
+        html: `<div class="ward-map-label">${w} (${wardCounts[w] ?? 0})</div>`,
+        iconSize: [78, 22],
+        iconAnchor: [39, 11],
       });
       L.marker(pos, { icon, interactive: false }).addTo(labelsLayer);
     });
-  }, [filter.selectedWard, wardCounts, choroplethMode, wardChoroplethValues]);
+  }, [filter.selectedWard, wardCounts, wardColorFill, hazards.length]);
 
-  // Render Radius Circle overlay on Leaflet map
+  // Render Community Care Overlay (Pharmacies / Visiting Nursing / Dental)
+  useEffect(() => {
+    const layer = communityLayerRef.current;
+    const renderer = canvasRendererRef.current;
+    if (!layer || !renderer) return;
+    layer.clearLayers();
+    if (communityLayers.length === 0) return;
+
+    const activeSet = new Set(communityLayers);
+    for (const c of communityCare) {
+      if (!activeSet.has(c.kind)) continue;
+      if (filter.selectedWard !== 'all' && c.ward !== filter.selectedWard) continue;
+      const st = COMMUNITY_STYLE[c.kind];
+      const hasHome = c.tags.includes('home_pharmacy') || c.tags.includes('home_dental');
+      const m = L.circleMarker([c.lat, c.lng], {
+        renderer,
+        radius: hasHome ? 4.8 : 3.6,
+        fillColor: st.color,
+        color: hasHome ? '#0f172a' : '#ffffff',
+        weight: hasHome ? 1.6 : 1,
+        fillOpacity: 0.82,
+      });
+      m.bindTooltip(
+        `<div style="font-weight:700">[${st.label}] ${c.name}</div><div style="font-size:10.5px;color:#475569">${c.address}${
+          c.tel ? ` ／ ${c.tel}` : ''
+        }</div>${hasHome ? '<div style="font-size:10px;color:#0f766e;font-weight:700">★ 在宅支援届出あり</div>' : ''}`,
+        { direction: 'top', offset: [0, -4] }
+      );
+      m.addTo(layer);
+    }
+  }, [communityCare, communityLayers, filter.selectedWard]);
+
+  // Render Active Route Polyline & Markers
+  useEffect(() => {
+    const layer = routeLayerRef.current;
+    const map = mapRef.current;
+    if (!layer || !map) return;
+    layer.clearLayers();
+    if (!routeResult || !routeOrigin || !routeDest) return;
+
+    const isTransit = routeResult.mode === 'transit';
+    const lineColor =
+      routeResult.mode === 'walk'
+        ? '#059669'
+        : routeResult.mode === 'bicycle'
+        ? '#0284c7'
+        : routeResult.mode === 'car'
+        ? '#1d4ed8'
+        : '#7c3aed';
+
+    const poly = L.polyline(routeResult.coords, {
+      color: lineColor,
+      weight: isTransit ? 4.5 : 5.5,
+      opacity: 0.9,
+      dashArray: isTransit ? '8 8' : undefined,
+    }).addTo(layer);
+
+    // Origin marker
+    L.circleMarker([routeOrigin.lat, routeOrigin.lng], {
+      radius: 8,
+      fillColor: '#16a34a',
+      color: '#ffffff',
+      weight: 3,
+      fillOpacity: 1,
+    })
+      .bindTooltip(`出発地: ${routeOrigin.label}`, { permanent: false, direction: 'top' })
+      .addTo(layer);
+
+    // Destination marker highlight
+    L.circleMarker([routeDest.lat, routeDest.lng], {
+      radius: 10,
+      fillColor: '#dc2626',
+      color: '#ffffff',
+      weight: 3,
+      fillOpacity: 1,
+    })
+      .bindTooltip(`目的地: ${routeDest.name}`, { permanent: false, direction: 'top' })
+      .addTo(layer);
+
+    // Transit nearest stations highlight
+    if (isTransit && routeResult.transitInfo) {
+      const { originStation, destStation } = routeResult.transitInfo;
+      for (const st of [originStation, destStation]) {
+        L.circleMarker([st.lat, st.lng], {
+          radius: 7,
+          fillColor: '#7c3aed',
+          color: '#ffffff',
+          weight: 2.5,
+          fillOpacity: 1,
+        })
+          .bindTooltip(`最寄り駅: ${st.name}（${st.line}）`, { direction: 'top' })
+          .addTo(layer);
+      }
+    }
+
+    map.fitBounds(poly.getBounds(), { padding: [60, 60], maxZoom: 16 });
+  }, [routeResult, routeOrigin, routeDest]);
+
+  // Render Radius Circle overlay
   useEffect(() => {
     const layer = radiusLayerRef.current;
     if (!layer) return;
@@ -386,7 +632,6 @@ export function MapView({
     }).addTo(layer);
   }, [filter.radiusFilter]);
 
-  // Zoom to ward when requested
   useEffect(() => {
     const map = mapRef.current;
     if (!map || zoomTrigger.seq === 0) return;
@@ -402,7 +647,6 @@ export function MapView({
     }
   }, [zoomTrigger]);
 
-  // Fly to selected facility
   useEffect(() => {
     const map = mapRef.current;
     if (!map || !flyTarget) return;
@@ -428,7 +672,6 @@ export function MapView({
       disaster_tertiary: 7,
     };
 
-    // Group overlapping facilities at exact same building/coordinate (~1m precision)
     const groups = new Map<string, Facility[]>();
     for (const f of facilities) {
       if (typeof f.lat !== 'number' || typeof f.lng !== 'number') continue;
@@ -487,6 +730,16 @@ export function MapView({
       }
 
       m.on('click', (e) => {
+        if (pickingRouteOriginRef.current) {
+          L.DomEvent.stopPropagation(e);
+          onPickRouteOriginRef.current(f.lat, f.lng);
+          return;
+        }
+        if (isoPickModeRef.current) {
+          L.DomEvent.stopPropagation(e);
+          runIsochroneAt(f.lat, f.lng);
+          return;
+        }
         if (radiusPickModeRef.current) {
           L.DomEvent.stopPropagation(e);
           placeRadiusAt(f.lat, f.lng);
@@ -498,7 +751,6 @@ export function MapView({
           return;
         }
 
-        // Open interactive same-building picker popup
         const container = document.createElement('div');
         container.style.minWidth = '240px';
         container.style.maxWidth = '300px';
@@ -600,20 +852,17 @@ export function MapView({
     );
   };
 
-  const handleLegendClick = (catKey: string, isSuspendedLegend = false) => {
-    if (isSuspendedLegend) {
-      if (filter.statusFilter === 'suspended') {
-        onChangeFilter({ statusFilter: 'all', categoryKey: filter.categoryKey === 'suspended' ? 'all' : filter.categoryKey });
-      } else {
-        onChangeFilter({ statusFilter: 'suspended', categoryKey: 'all' });
-      }
-      return;
-    }
-    if (filter.categoryKey === catKey) {
-      onChangeFilter({ categoryKey: 'all' });
-    } else {
-      onChangeFilter({ categoryKey: catKey });
-    }
+  // Strict multi-select legend toggle (案②)
+  const handleLegendToggle = (key: LegendTierKey) => {
+    const cur = filter.selectedTiers || [];
+    const next = cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key];
+    onChangeFilter({ selectedTiers: next });
+  };
+
+  const clearIsochrone = () => {
+    isochroneLayerRef.current?.clearLayers();
+    setIsoActiveInfo(null);
+    setIsoPickMode(false);
   };
 
   const catLabel = getCategoryDef(filter.categoryKey).label;
@@ -627,6 +876,7 @@ export function MapView({
   const hasAnyFilter =
     filter.selectedWard !== 'all' ||
     filter.categoryKey !== 'all' ||
+    (filter.selectedTiers && filter.selectedTiers.length > 0) ||
     filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
     (filter.hoursFilters && filter.hoursFilters.length > 0) ||
@@ -634,6 +884,54 @@ export function MapView({
     filter.searchQuery.trim() !== '' ||
     Boolean(filter.boundsFilter) ||
     Boolean(filter.radiusFilter);
+
+  const selectedTiers = filter.selectedTiers || [];
+
+  const renderLegendRows = () => (
+    <div className="space-y-0.5">
+      {TIER_LEGEND.map((item) => {
+        const active = selectedTiers.includes(item.tier);
+        const dimmed = selectedTiers.length > 0 && !active;
+        return (
+          <button
+            key={item.tier}
+            type="button"
+            onClick={() => handleLegendToggle(item.tier)}
+            className={`w-full flex items-center gap-2 px-1.5 py-0.5 rounded-md text-left transition cursor-pointer ${
+              active
+                ? 'bg-blue-600 text-white font-extrabold shadow-2xs'
+                : dimmed
+                ? 'text-slate-400 hover:bg-slate-100 font-medium opacity-60'
+                : 'text-slate-700 hover:bg-slate-100 font-medium'
+            }`}
+          >
+            <span
+              className="w-2.5 h-2.5 rounded-full border border-white shadow-xs shrink-0"
+              style={{ backgroundColor: item.fill }}
+            />
+            <span className="truncate">{item.label}</span>
+          </button>
+        );
+      })}
+      <button
+        type="button"
+        onClick={() => handleLegendToggle('suspended')}
+        className={`w-full flex items-center gap-2 px-1.5 py-0.5 rounded-md text-left transition cursor-pointer border-t border-slate-100 mt-1 pt-1 ${
+          selectedTiers.includes('suspended')
+            ? 'bg-amber-600 text-white font-extrabold'
+            : selectedTiers.length > 0
+            ? 'text-slate-400 hover:bg-amber-50 font-semibold opacity-60'
+            : 'text-amber-800 hover:bg-amber-50 font-semibold'
+        }`}
+      >
+        <span
+          className="w-2.5 h-2.5 rounded-full shrink-0"
+          style={{ backgroundColor: '#94a3b8', outline: '2px solid #d97706' }}
+        />
+        <span>休止中医療機関</span>
+      </button>
+    </div>
+  );
 
   return (
     <div className="relative flex-1 min-w-0 h-full">
@@ -675,7 +973,6 @@ export function MapView({
 
         {/* Row 2: Direct On-Map Filter Controls */}
         <div className="pointer-events-auto bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-1.5 py-1 shadow-md flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
-          {/* Quick Department Selector */}
           <select
             aria-label="マップ上から診療科で絞り込み"
             value={filter.selectedDeptGroups[0] || ''}
@@ -696,7 +993,6 @@ export function MapView({
             ))}
           </select>
 
-          {/* Quick Category / Function Selector */}
           <select
             aria-label="マップ上から区分・機能で絞り込み"
             value={filter.categoryKey}
@@ -726,7 +1022,6 @@ export function MapView({
             ))}
           </select>
 
-          {/* Quick Status Selector */}
           <select
             aria-label="マップ上から稼働状況で絞り込み"
             value={filter.statusFilter}
@@ -757,7 +1052,6 @@ export function MapView({
 
           <span className="h-4 w-px bg-slate-200 shrink-0" />
 
-          {/* Viewport Bounds Filter Toggle */}
           <button
             type="button"
             onClick={handleToggleViewportFilter}
@@ -769,10 +1063,9 @@ export function MapView({
             title="現在の地図の表示範囲内にある医療機関だけに絞り込み"
           >
             <Scan className="w-3.5 h-3.5" />
-            <span>{viewportLock ? '表示範囲に絞込中' : '表示範囲のみ'}</span>
+            <span>{viewportLock ? '表示範囲中' : '表示範囲'}</span>
           </button>
 
-          {/* Radius Circle Filter Toggle */}
           <button
             type="button"
             onClick={() => {
@@ -781,6 +1074,7 @@ export function MapView({
                 setRadiusPickMode(false);
                 onToast('半径絞り込みを解除しました');
               } else {
+                setIsoPickMode(false);
                 setRadiusPickMode((prev) => !prev);
               }
             }}
@@ -796,9 +1090,32 @@ export function MapView({
               {filter.radiusFilter
                 ? `半径${formatDistanceJp(filter.radiusFilter.radiusMeters)} ×`
                 : radiusPickMode
-                ? '地図上をタップ...'
-                : '半径で絞込'}
+                ? '地点タップ...'
+                : '半径絞込'}
             </span>
+          </button>
+
+          {/* Isochrone (到達圏) Toggle */}
+          <button
+            type="button"
+            onClick={() => {
+              if (isoActiveInfo) {
+                clearIsochrone();
+                onToast('到達圏表示を解除しました');
+              } else {
+                setRadiusPickMode(false);
+                setIsoPickMode((prev) => !prev);
+              }
+            }}
+            className={`inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11.5px] font-bold border whitespace-nowrap transition cursor-pointer ${
+              isoActiveInfo || isoPickMode
+                ? 'bg-violet-700 border-violet-700 text-white shadow-xs'
+                : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
+            }`}
+            title="指定地点からの5分・10分・15分到達圏（アイソクロン）を描画"
+          >
+            {isoLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Compass className="w-3.5 h-3.5" />}
+            <span>{isoActiveInfo ? '到達圏 ×' : isoPickMode ? '中心タップ...' : '到達圏(5-15分)'}</span>
           </button>
 
           {hasAnyFilter && (
@@ -818,7 +1135,55 @@ export function MapView({
           )}
         </div>
 
-        {/* Radius Pick Instruction Banner */}
+        {/* Route Origin Pick Banner */}
+        {pickingRouteOrigin && (
+          <div className="pointer-events-auto bg-amber-600 text-white px-3 py-2 rounded-xl shadow-lg flex items-center gap-2 text-xs font-bold">
+            <Crosshair className="w-4 h-4 shrink-0" />
+            <span>出発地にしたい場所を地図上でクリックしてください</span>
+          </div>
+        )}
+
+        {/* Isochrone Mode Banner */}
+        {(isoPickMode || isoActiveInfo) && (
+          <div className="pointer-events-auto bg-violet-900/95 text-white px-3 py-1.5 rounded-xl shadow-lg flex flex-wrap items-center gap-2 text-[11px] font-bold">
+            <Compass className="w-3.5 h-3.5 text-violet-300 shrink-0" />
+            <span>
+              {isoPickMode
+                ? '到達圏（5・10・15分）の中心を地図上でクリック:'
+                : '到達圏表示中（緑5分／青10分／紫15分）:'}
+            </span>
+            {(
+              [
+                { id: 'auto', label: '自動車' },
+                { id: 'pedestrian', label: '徒歩' },
+                { id: 'bicycle', label: '自転車' },
+              ] as const
+            ).map((m) => (
+              <button
+                key={m.id}
+                type="button"
+                onClick={() => {
+                  setIsoMode(m.id);
+                  if (isoActiveInfo) runIsochroneAt(isoActiveInfo.lat, isoActiveInfo.lng, m.id);
+                }}
+                className={`px-2 py-0.5 rounded-md cursor-pointer ${
+                  isoMode === m.id ? 'bg-white text-violet-900 font-extrabold' : 'bg-white/15 hover:bg-white/25 text-white'
+                }`}
+              >
+                {m.label}
+              </button>
+            ))}
+            <button
+              type="button"
+              onClick={clearIsochrone}
+              className="px-2 py-0.5 rounded-md bg-white/15 hover:bg-white/25 text-white cursor-pointer"
+            >
+              閉じる
+            </button>
+          </div>
+        )}
+
+        {/* Radius Pick Banner */}
         {radiusPickMode && (
           <div className="pointer-events-auto bg-blue-900/95 text-white px-3 py-2 rounded-xl shadow-lg flex flex-wrap items-center gap-2 text-xs font-bold">
             <Crosshair className="w-4 h-4 text-blue-300 shrink-0" />
@@ -840,7 +1205,7 @@ export function MapView({
           </div>
         )}
 
-        {/* Active Radius Distance Selector Pill */}
+        {/* Active Radius Distance Pill */}
         {filter.radiusFilter && !radiusPickMode && (
           <div className="pointer-events-auto bg-white/95 backdrop-blur border border-blue-200 rounded-xl px-2.5 py-1.5 shadow-md flex flex-wrap items-center gap-1.5 text-[11px]">
             <span className="font-extrabold text-blue-900 inline-flex items-center gap-1">
@@ -893,7 +1258,7 @@ export function MapView({
           type="button"
           onClick={() => setBasemapIdx((prev) => (prev + 1) % BASEMAP_ORDER.length)}
           className="inline-flex items-center gap-1.5 bg-white/95 hover:bg-slate-100 border border-slate-300 text-slate-800 rounded-xl px-2.5 py-2 text-xs font-bold shadow-md cursor-pointer"
-          title="背景地図を切替"
+          title="背景地図を切替（淡色→標準→交通道路→公共交通路線→白地図）"
         >
           <Layers className="w-3.5 h-3.5 text-blue-700" />
           <span>{BASEMAP_ORDER[basemapIdx].name}</span>
@@ -903,21 +1268,22 @@ export function MapView({
           type="button"
           onClick={() => setLayerMenuOpen((v) => !v)}
           className={`inline-flex items-center gap-1.5 border rounded-xl px-2.5 py-2 text-xs font-bold shadow-md cursor-pointer ${
-            hazards.length > 0 || choroplethMode !== 'none'
+            hazards.length > 0 || communityLayers.length > 0
               ? 'bg-sky-700 border-sky-700 text-white'
               : 'bg-white/95 hover:bg-slate-100 border-slate-300 text-slate-800'
           }`}
-          title="ハザードマップ・区色分け表示を設定"
+          title="ハザードマップ・地域包括ケア・行政区色分けを設定"
         >
           <ShieldAlert className="w-3.5 h-3.5" />
           <span>
-            ハザード・色分け
-            {hazards.length > 0 ? ` (${hazards.length})` : ''}
+            ハザード・レイヤー
+            {hazards.length + communityLayers.length > 0 ? ` (${hazards.length + communityLayers.length})` : ''}
           </span>
         </button>
 
         {layerMenuOpen && (
-          <div className="bg-white/98 backdrop-blur border border-slate-200 rounded-xl p-3 shadow-xl w-56 text-xs space-y-2.5">
+          <div className="bg-white/98 backdrop-blur border border-slate-200 rounded-xl p-3 shadow-xl w-64 text-xs space-y-3 max-h-[65dvh] overflow-y-auto">
+            {/* Hazard Overlay Section */}
             <div>
               <div className="font-extrabold text-slate-900 mb-1.5 flex items-center justify-between">
                 <span>ハザードマップ（地理院）</span>
@@ -951,32 +1317,81 @@ export function MapView({
                   );
                 })}
               </div>
+
+              {hazards.length > 0 && (
+                <div className="mt-2 pt-2 border-t border-slate-100 space-y-2">
+                  <div>
+                    <div className="flex items-center justify-between text-[10.5px] font-bold text-slate-600 mb-1">
+                      <span>ハザードの濃さ</span>
+                      <span>{Math.round(hazardOpacity * 100)}%</span>
+                    </div>
+                    <input
+                      type="range"
+                      min={0.3}
+                      max={1}
+                      step={0.05}
+                      value={hazardOpacity}
+                      onChange={(e) => onChangeHazardOpacity(Number(e.target.value))}
+                      className="w-full accent-sky-700 cursor-pointer"
+                    />
+                  </div>
+                  <label className="flex items-center gap-2 text-[11px] font-bold text-sky-900 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={hazardHighContrast}
+                      onChange={onToggleHazardContrast}
+                      className="rounded border-sky-300"
+                    />
+                    <span>くっきり表示（コントラスト強調）</span>
+                  </label>
+                </div>
+              )}
             </div>
 
+            {/* Community Care Layers */}
             <div className="pt-2 border-t border-slate-100">
-              <div className="font-extrabold text-slate-900 mb-1.5">行政区 階級区分（色分け）</div>
-              <div className="grid grid-cols-3 gap-1">
-                {(
-                  [
-                    { id: 'none', label: 'なし' },
-                    { id: 'count', label: '件数' },
-                    { id: 'per100k', label: '10万対' },
-                  ] as const
-                ).map((m) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => onChangeChoroplethMode(m.id)}
-                    className={`py-1 rounded-lg text-[11px] font-bold border cursor-pointer ${
-                      choroplethMode === m.id
-                        ? 'bg-blue-700 border-blue-700 text-white'
-                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-100'
-                    }`}
-                  >
-                    {m.label}
-                  </button>
-                ))}
+              <div className="font-extrabold text-slate-900 mb-1.5">地域包括ケア 重ね合わせ</div>
+              <div className="space-y-1">
+                {(['pharmacy', 'visiting_nurse', 'dental'] as CommunityLayerId[]).map((id) => {
+                  const checked = communityLayers.includes(id);
+                  const st = COMMUNITY_STYLE[id];
+                  const cnt = communityCare.filter((x) => x.kind === id).length;
+                  return (
+                    <label
+                      key={id}
+                      className="flex items-center justify-between gap-2 px-1.5 py-1 rounded-lg hover:bg-slate-50 cursor-pointer"
+                    >
+                      <span className="flex items-center gap-2">
+                        <input
+                          type="checkbox"
+                          checked={checked}
+                          onChange={() => onToggleCommunityLayer(id)}
+                          className="rounded border-slate-300"
+                        />
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: st.color }} />
+                        <span className="text-[11px] font-semibold text-slate-700">{st.label}</span>
+                      </span>
+                      <span className="text-[10px] font-bold text-slate-400">{cnt}</span>
+                    </label>
+                  );
+                })}
               </div>
+            </div>
+
+            {/* Simple Ward Color ON/OFF (案A) */}
+            <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
+              <span className="font-extrabold text-slate-900 text-[11px]">行政区の色分け</span>
+              <button
+                type="button"
+                onClick={onToggleWardColorFill}
+                className={`px-3 py-1 rounded-lg text-[11px] font-extrabold border cursor-pointer ${
+                  wardColorFill
+                    ? 'bg-blue-700 border-blue-700 text-white'
+                    : 'bg-slate-100 border-slate-300 text-slate-600'
+                }`}
+              >
+                {wardColorFill ? 'ON' : 'OFF（境界線のみ）'}
+              </button>
             </div>
           </div>
         )}
@@ -992,60 +1407,83 @@ export function MapView({
         </button>
       </div>
 
-      {/* Mobile Floating Filter Trigger Pill */}
-      <button
-        type="button"
-        onClick={onOpenMobileFilter}
-        className="lg:hidden absolute left-2.5 bottom-3 z-10 flex items-center gap-2 bg-slate-900/95 text-white px-3.5 py-2.5 rounded-full text-xs font-bold shadow-lg max-w-[calc(100%-20px)] cursor-pointer"
-      >
-        <Search className="w-3.5 h-3.5 shrink-0 text-blue-300" />
-        <span className="truncate">
-          {filter.selectedWard === 'all' ? '' : `${filter.selectedWard}・`}
-          {catLabel}
-          {deptPill}
-        </span>
-        <span className="bg-blue-600 text-white px-2 py-0.5 rounded-full text-[11px] shrink-0">
-          {facilities.length}件
-        </span>
-      </button>
+      {/* Hazard Depth Compact Legend when Hazard ON */}
+      {hazards.length > 0 && (
+        <div className="absolute bottom-14 lg:bottom-7 right-3 z-10 bg-white/95 backdrop-blur border border-sky-200 rounded-xl px-2.5 py-1.5 shadow-md text-[10px]">
+          <div className="font-extrabold text-sky-950 mb-1">浸水深・警戒凡例（地理院）</div>
+          <div className="flex flex-wrap items-center gap-2">
+            {DEPTH_LEGEND_ITEMS.map((d) => (
+              <span key={d.label} className="inline-flex items-center gap-1 font-semibold text-slate-700">
+                <span className="w-2.5 h-2.5 rounded-xs border border-slate-300" style={{ backgroundColor: d.color }} />
+                {d.label}
+              </span>
+            ))}
+          </div>
+        </div>
+      )}
 
-      {/* Desktop Clickable Legend (Tap any tier to filter directly from the map!) */}
-      <div className="hidden lg:block absolute bottom-7 left-3 z-10 bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-2.5 py-2 shadow-md text-[11px]">
-        <div className="font-extrabold text-slate-900 mb-1 px-1">凡例（タップで絞り込み）</div>
-        <div className="space-y-0.5">
-          {TIER_LEGEND.map((item) => {
-            const targetCat = TIER_TO_CAT[item.tier];
-            const active = filter.categoryKey === targetCat;
-            return (
-              <button
-                key={item.tier}
-                type="button"
-                onClick={() => handleLegendClick(targetCat, false)}
-                className={`w-full flex items-center gap-2 px-1.5 py-0.5 rounded-md text-left transition cursor-pointer ${
-                  active ? 'bg-blue-100 text-blue-900 font-extrabold' : 'text-slate-700 hover:bg-slate-100 font-medium'
-                }`}
-              >
-                <span
-                  className="w-2.5 h-2.5 rounded-full border border-white shadow-xs shrink-0"
-                  style={{ backgroundColor: item.fill }}
-                />
-                <span>{item.label}</span>
-              </button>
-            );
-          })}
+      {/* Mobile Floating Filter & Collapsible Legend Controls */}
+      <div className="lg:hidden absolute left-2.5 bottom-3 z-10 flex items-end gap-2 max-w-[calc(100%-20px)]">
+        <button
+          type="button"
+          onClick={onOpenMobileFilter}
+          className="flex items-center gap-2 bg-slate-900/95 text-white px-3.5 py-2.5 rounded-full text-xs font-bold shadow-lg min-w-0 cursor-pointer"
+        >
+          <Search className="w-3.5 h-3.5 shrink-0 text-blue-300" />
+          <span className="truncate">
+            {filter.selectedWard === 'all' ? '' : `${filter.selectedWard}・`}
+            {catLabel}
+            {deptPill}
+          </span>
+          <span className="bg-blue-600 text-white px-2 py-0.5 rounded-full text-[11px] shrink-0">
+            {facilities.length}件
+          </span>
+        </button>
+
+        <div className="relative">
+          {mobileLegendOpen && (
+            <div className="absolute bottom-12 right-0 bg-white/98 backdrop-blur border border-slate-200 rounded-xl p-2.5 shadow-xl w-52 text-[11px]">
+              <div className="flex items-center justify-between font-extrabold text-slate-900 mb-1">
+                <span>凡例（複数選択）</span>
+                {selectedTiers.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => onChangeFilter({ selectedTiers: [] })}
+                    className="text-[10px] text-blue-700 underline cursor-pointer"
+                  >
+                    全表示
+                  </button>
+                )}
+              </div>
+              {renderLegendRows()}
+            </div>
+          )}
           <button
             type="button"
-            onClick={() => handleLegendClick('suspended', true)}
-            className={`w-full flex items-center gap-2 px-1.5 py-0.5 rounded-md text-left transition cursor-pointer border-t border-slate-100 mt-0.5 pt-1 ${
-              filter.statusFilter === 'suspended'
-                ? 'bg-amber-100 text-amber-900 font-extrabold'
-                : 'text-amber-800 hover:bg-amber-50 font-semibold'
-            }`}
+            onClick={() => setMobileLegendOpen((v) => !v)}
+            className="inline-flex items-center gap-1 bg-white/95 border border-slate-300 text-slate-800 px-3 py-2.5 rounded-full text-xs font-bold shadow-lg cursor-pointer"
           >
-            <span className="w-2.5 h-2.5 rounded-full bg-slate-400 border-2 border-amber-600 shrink-0" />
-            <span>休止中医療機関</span>
+            <span>凡例{selectedTiers.length > 0 ? `(${selectedTiers.length})` : ''}</span>
+            {mobileLegendOpen ? <ChevronDown className="w-3.5 h-3.5" /> : <ChevronUp className="w-3.5 h-3.5" />}
           </button>
         </div>
+      </div>
+
+      {/* Desktop Clickable Multi-Select Legend (案②: strict tier filter) */}
+      <div className="hidden lg:block absolute bottom-7 left-3 z-10 bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-2.5 py-2 shadow-md text-[11px] min-w-[200px]">
+        <div className="flex items-center justify-between gap-2 font-extrabold text-slate-900 mb-1 px-1">
+          <span>凡例（クリックで複数選択）</span>
+          {selectedTiers.length > 0 && (
+            <button
+              type="button"
+              onClick={() => onChangeFilter({ selectedTiers: [] })}
+              className="text-[10px] text-blue-700 hover:underline font-bold cursor-pointer"
+            >
+              すべて表示
+            </button>
+          )}
+        </div>
+        {renderLegendRows()}
       </div>
     </div>
   );

@@ -1,11 +1,22 @@
-import type { ActiveTab, ChoroplethMode, FilterState, HazardLayerId, StatusFilter } from '../types/medical';
+import type { ActiveTab, FilterState, HazardLayerId, LegendTierKey, StatusFilter } from '../types/medical';
 
 export interface ParsedUrlState {
   filterPatch: Partial<FilterState>;
   tab?: ActiveTab;
   hazards?: HazardLayerId[];
-  choropleth?: ChoroplethMode;
+  wardColorFill?: boolean;
 }
+
+const VALID_TIERS = new Set<string>([
+  'disaster_tertiary',
+  'emergency_general',
+  'emergency_psych',
+  'other_hospital',
+  'dialysis_clinic',
+  'major_clinic',
+  'general_clinic',
+  'suspended',
+]);
 
 export function parseStateFromUrl(): ParsedUrlState {
   const params = new URLSearchParams(window.location.search);
@@ -16,6 +27,12 @@ export function parseStateFromUrl(): ParsedUrlState {
 
   const cat = params.get('cat');
   if (cat) filterPatch.categoryKey = cat;
+
+  const tiers = params.get('tiers');
+  if (tiers) {
+    const arr = tiers.split(',').filter((x) => VALID_TIERS.has(x)) as LegendTierKey[];
+    if (arr.length > 0) filterPatch.selectedTiers = arr;
+  }
 
   const depts = params.get('depts');
   if (depts) filterPatch.selectedDeptGroups = depts.split(',').filter(Boolean);
@@ -52,18 +69,17 @@ export function parseStateFromUrl(): ParsedUrlState {
     ? (hzParam.split(',').filter((x) => x === 'flood' || x === 'tsunami' || x === 'landslide') as HazardLayerId[])
     : undefined;
 
-  const chParam = params.get('choro');
-  const choropleth: ChoroplethMode | undefined =
-    chParam === 'none' || chParam === 'count' || chParam === 'per100k' ? chParam : undefined;
+  const wfillParam = params.get('wfill');
+  const wardColorFill = wfillParam === '0' ? false : wfillParam === '1' ? true : undefined;
 
-  return { filterPatch, tab, hazards, choropleth };
+  return { filterPatch, tab, hazards, wardColorFill };
 }
 
 export function buildShareableUrl(
   filter: FilterState,
   activeTab: ActiveTab,
   hazards: HazardLayerId[],
-  choropleth: ChoroplethMode
+  wardColorFill: boolean
 ): string {
   const url = new URL(window.location.href);
   const p = new URLSearchParams();
@@ -71,6 +87,7 @@ export function buildShareableUrl(
   if (activeTab !== 'map') p.set('tab', activeTab);
   if (filter.selectedWard !== 'all') p.set('ward', filter.selectedWard);
   if (filter.categoryKey !== 'all') p.set('cat', filter.categoryKey);
+  if (filter.selectedTiers && filter.selectedTiers.length > 0) p.set('tiers', filter.selectedTiers.join(','));
   if (filter.selectedDeptGroups.length > 0) p.set('depts', filter.selectedDeptGroups.join(','));
   if (filter.deptMatchMode === 'AND') p.set('dmode', 'AND');
   if (filter.statusFilter !== 'all') p.set('status', filter.statusFilter);
@@ -82,7 +99,7 @@ export function buildShareableUrl(
     p.set('rad', `${r.lat.toFixed(5)},${r.lng.toFixed(5)},${Math.round(r.radiusMeters)}`);
   }
   if (hazards.length > 0) p.set('hazards', hazards.join(','));
-  if (choropleth !== 'none') p.set('choro', choropleth);
+  if (!wardColorFill) p.set('wfill', '0');
 
   const qs = p.toString();
   url.search = qs ? `?${qs}` : '';

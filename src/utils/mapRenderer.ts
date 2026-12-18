@@ -67,6 +67,9 @@ export interface MapRenderOptions {
   showHospitalLabels: boolean;
   showWardLabels: boolean;
   hazards?: HazardLayerId[];
+  hazardOpacity?: number;
+  hazardHighContrast?: boolean;
+  wardColorFill?: boolean;
   choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
   title?: string;
   subtitle?: string;
@@ -220,13 +223,14 @@ export async function renderMapSnapshotDataUrl(
   }
 
   // 1.5 Optional GSI Hazard Map Tiles (CORS-enabled)
-  if (options.hazards && options.hazards.length > 0) {
+  const hasHazards = Boolean(options.hazards && options.hazards.length > 0);
+  if (hasHazards) {
     const xStart = Math.floor(centerTx - width / (2 * tilePx)) - 1;
     const xEnd = Math.ceil(centerTx + width / (2 * tilePx)) + 1;
     const yStart = Math.floor(centerTy - height / (2 * tilePx)) - 1;
     const yEnd = Math.ceil(centerTy + height / (2 * tilePx)) + 1;
 
-    for (const hid of options.hazards) {
+    for (const hid of options.hazards!) {
       const def = HAZARD_LAYERS.find((h) => h.id === hid);
       if (!def) continue;
       const hz = Math.min(zoom, def.maxNativeZoom);
@@ -242,7 +246,10 @@ export async function renderMapSnapshotDataUrl(
       }
       const loaded = await Promise.all(tasks);
       ctx.save();
-      ctx.globalAlpha = 0.56;
+      ctx.globalAlpha = options.hazardOpacity ?? 0.85;
+      if (options.hazardHighContrast) {
+        ctx.filter = 'contrast(1.35) saturate(1.5)';
+      }
       for (const { img, tx, ty } of loaded) {
         if (!img) continue;
         const dx = width / 2 + (tx - centerTx) * tilePx;
@@ -253,19 +260,14 @@ export async function renderMapSnapshotDataUrl(
     }
   }
 
-  // 2. Draw Ward Polygons (with optional choropleth shading)
-  const useChoropleth = options.choropleth && options.choropleth.mode !== 'none';
-  const choroMax = useChoropleth
-    ? Math.max(1, ...Object.values(options.choropleth!.wardValues))
-    : 1;
+  // 2. Draw Ward Polygons (auto-clear fill when hazard overlay is active or wardColorFill is false)
+  const showWardFill = options.wardColorFill !== false && !hasHazards;
 
   for (const feat of wardsGeo.features) {
     const w = feat.properties.ward;
     const isSel = options.selectedWard === w;
     const isDim = options.selectedWard !== 'all' && !isSel;
-    const wardColor = useChoropleth
-      ? choroplethColor(options.choropleth!.wardValues[w] || 0, choroMax)
-      : WARD_COLORS[w] || '#3b82f6';
+    const wardColor = WARD_COLORS[w] || '#3b82f6';
 
     const drawPoly = (rings: number[][][]) => {
       ctx.beginPath();
@@ -277,19 +279,13 @@ export async function renderMapSnapshotDataUrl(
         });
         ctx.closePath();
       }
-      ctx.save();
-      ctx.globalAlpha = useChoropleth
-        ? isDim
-          ? 0.08
-          : 0.36
-        : isSel
-        ? 0.14
-        : isDim
-        ? 0.02
-        : 0.08;
-      ctx.fillStyle = wardColor;
-      ctx.fill('evenodd');
-      ctx.restore();
+      if (showWardFill) {
+        ctx.save();
+        ctx.globalAlpha = isSel ? 0.16 : isDim ? 0.02 : 0.08;
+        ctx.fillStyle = wardColor;
+        ctx.fill('evenodd');
+        ctx.restore();
+      }
 
       ctx.strokeStyle = isSel ? '#0f172a' : isDim ? 'rgba(100,116,139,0.45)' : '#1e3a8a';
       ctx.lineWidth = isSel ? 3.5 : 2.2;

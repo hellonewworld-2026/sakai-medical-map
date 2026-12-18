@@ -42,7 +42,9 @@ interface ExportModalProps {
   meta: DatasetMeta;
   filter: FilterState;
   hazards: HazardLayerId[];
-  choropleth: { mode: ChoroplethMode; wardValues: Record<string, number> };
+  hazardOpacity: number;
+  hazardHighContrast: boolean;
+  wardColorFill: boolean;
   history: HistoryData | null;
   standardsCatalog: string[];
   onToast: (msg: string) => void;
@@ -57,7 +59,9 @@ export function ExportModal({
   meta,
   filter,
   hazards,
-  choropleth,
+  hazardOpacity,
+  hazardHighContrast,
+  wardColorFill,
   history,
   standardsCatalog,
   onToast,
@@ -75,6 +79,9 @@ export function ExportModal({
   const [includeSevenWards, setIncludeSevenWards] = useState(false);
   const [includeWardSummary, setIncludeWardSummary] = useState(true);
   const [includeDeptBreakdown, setIncludeDeptBreakdown] = useState(true);
+  const [includeBfrSlide, setIncludeBfrSlide] = useState(false);
+  const [includeCrossTabSlide, setIncludeCrossTabSlide] = useState(false);
+  const [includeHazardBcpSlide, setIncludeHazardBcpSlide] = useState(false);
   const [includeFacilityList, setIncludeFacilityList] = useState(true);
   const [maxListRows, setMaxListRows] = useState(60);
   const [busyMode, setBusyMode] = useState<null | 'pptx' | 'pdf' | 'png' | 'xlsx'>(null);
@@ -93,6 +100,9 @@ export function ExportModal({
       setIncludeSevenWards(false);
       setIncludeWardSummary(true);
       setIncludeDeptBreakdown(true);
+      setIncludeBfrSlide(true);
+      setIncludeCrossTabSlide(false);
+      setIncludeHazardBcpSlide(false);
       setIncludeFacilityList(true);
     } else if (p === 'map_only') {
       setIncludeCover(false);
@@ -100,6 +110,9 @@ export function ExportModal({
       setIncludeSevenWards(false);
       setIncludeWardSummary(false);
       setIncludeDeptBreakdown(false);
+      setIncludeBfrSlide(false);
+      setIncludeCrossTabSlide(false);
+      setIncludeHazardBcpSlide(false);
       setIncludeFacilityList(false);
     } else if (p === 'seven_wards') {
       setIncludeCover(false);
@@ -107,6 +120,9 @@ export function ExportModal({
       setIncludeSevenWards(true);
       setIncludeWardSummary(false);
       setIncludeDeptBreakdown(false);
+      setIncludeBfrSlide(false);
+      setIncludeCrossTabSlide(false);
+      setIncludeHazardBcpSlide(false);
       setIncludeFacilityList(false);
     } else if (p === 'stats_only') {
       setIncludeCover(false);
@@ -114,6 +130,9 @@ export function ExportModal({
       setIncludeSevenWards(false);
       setIncludeWardSummary(true);
       setIncludeDeptBreakdown(true);
+      setIncludeBfrSlide(true);
+      setIncludeCrossTabSlide(true);
+      setIncludeHazardBcpSlide(true);
       setIncludeFacilityList(false);
     } else if (p === 'list_only') {
       setIncludeCover(false);
@@ -121,6 +140,9 @@ export function ExportModal({
       setIncludeSevenWards(false);
       setIncludeWardSummary(false);
       setIncludeDeptBreakdown(false);
+      setIncludeBfrSlide(false);
+      setIncludeCrossTabSlide(false);
+      setIncludeHazardBcpSlide(false);
       setIncludeFacilityList(true);
     }
   };
@@ -138,7 +160,9 @@ export function ExportModal({
       showHospitalLabels,
       showWardLabels: true,
       hazards: activeHazards,
-      choropleth,
+      hazardOpacity,
+      hazardHighContrast,
+      wardColorFill,
     })
       .then((url) => {
         if (!cancelled) setPreviewUrl(url);
@@ -157,7 +181,9 @@ export function ExportModal({
     showHospitalLabels,
     includeHazards,
     hazards,
-    choropleth,
+    hazardOpacity,
+    hazardHighContrast,
+    wardColorFill,
     filteredFacilities,
     wardsGeo,
     filter.selectedWard,
@@ -178,12 +204,16 @@ export function ExportModal({
       (includeSevenWards ? WARD_ORDER.length : 0) +
       (includeWardSummary ? 1 : 0) +
       (includeDeptBreakdown ? 1 : 0) +
+      (includeBfrSlide ? 1 : 0) +
+      (includeCrossTabSlide ? 1 : 0) +
+      (includeHazardBcpSlide ? 1 : 0) +
       pptxListSlides;
     const pdfPages =
       (includeCover ? 1 : 0) +
       (includeMap ? 1 : 0) +
       (includeSevenWards ? WARD_ORDER.length : 0) +
       (includeWardSummary || includeDeptBreakdown ? 1 : 0) +
+      (includeBfrSlide || includeCrossTabSlide || includeHazardBcpSlide ? 1 : 0) +
       pdfListPages;
     return { pptxSlides, pdfPages };
   }, [
@@ -192,6 +222,9 @@ export function ExportModal({
     includeSevenWards,
     includeWardSummary,
     includeDeptBreakdown,
+    includeBfrSlide,
+    includeCrossTabSlide,
+    includeHazardBcpSlide,
     includeFacilityList,
     maxListRows,
     filteredFacilities.length,
@@ -212,10 +245,15 @@ export function ExportModal({
     includeSevenWards,
     includeWardSummary,
     includeDeptBreakdown,
+    includeBfrSlide,
+    includeCrossTabSlide,
+    includeHazardBcpSlide,
     includeFacilityList,
     maxListRows,
     hazards: activeHazards,
-    choropleth,
+    hazardOpacity,
+    hazardHighContrast,
+    wardColorFill,
   });
 
   const handleExportPptx = async () => {
@@ -256,7 +294,9 @@ export function ExportModal({
         showHospitalLabels,
         showWardLabels: true,
         hazards: activeHazards,
-        choropleth,
+        hazardOpacity,
+        hazardHighContrast,
+        wardColorFill,
       });
       const a = document.createElement('a');
       a.href = dataUrl;
@@ -566,6 +606,39 @@ export function ExportModal({
                   }}
                 />
                 <span>統計②：診療科別 標榜医療機関数グラフ</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeBfrSlide}
+                  onChange={(e) => {
+                    setIncludeBfrSlide(e.target.checked);
+                    setPreset('custom');
+                  }}
+                />
+                <span>政策①：病床機能報告 vs 2025年必要病床数</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeCrossTabSlide}
+                  onChange={(e) => {
+                    setIncludeCrossTabSlide(e.target.checked);
+                    setPreset('custom');
+                  }}
+                />
+                <span>政策②：行政区×診療科 クロス集計表</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeHazardBcpSlide}
+                  onChange={(e) => {
+                    setIncludeHazardBcpSlide(e.target.checked);
+                    setPreset('custom');
+                  }}
+                />
+                <span>政策③：災害BCP・ハザード該当施設集計</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input

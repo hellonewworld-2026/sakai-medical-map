@@ -7,9 +7,10 @@ import {
   ExternalLink,
   FileCheck2,
   Globe,
-  MapPin,
-  Pencil,
+  Navigation,
   Phone,
+  Scale,
+  ShieldAlert,
   Stethoscope,
   X,
 } from 'lucide-react';
@@ -19,8 +20,10 @@ import { badgeColorClasses, labelToCategoryKey } from '../constants/categories';
 interface FacilityDetailCardProps {
   facility: Facility | null;
   standardsCatalog: string[];
+  isCompared: boolean;
   onClose: () => void;
-  onEdit: (code: string) => void;
+  onStartRoute: (facility: Facility) => void;
+  onToggleCompare: (code: string) => void;
   onJumpCategory: (catKey: string) => void;
   onSearchDepartment: (deptName: string) => void;
 }
@@ -28,8 +31,10 @@ interface FacilityDetailCardProps {
 export function FacilityDetailCard({
   facility,
   standardsCatalog,
+  isCompared,
   onClose,
-  onEdit,
+  onStartRoute,
+  onToggleCompare,
   onJumpCategory,
   onSearchDepartment,
 }: FacilityDetailCardProps) {
@@ -37,12 +42,10 @@ export function FacilityDetailCard({
 
   if (!facility) return null;
 
-  const gmapUrl = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
-    `${facility.name} ${facility.address}`
-  )}`;
-
   const bfr = facility.bed_func;
   const op = facility.outpatient;
+  const dpc = facility.dpc;
+  const hz = facility.hazard;
   const allStdNames = (facility.std_ids || [])
     .map((id) => standardsCatalog[id])
     .filter((s): s is string => Boolean(s));
@@ -63,7 +66,7 @@ export function FacilityDetailCard({
               {facility.type}
             </span>
             {facility.status === '休止' && (
-              <span className="text-[10.5px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
+              <span className="text-[10px] font-bold bg-amber-100 text-amber-800 px-2 py-0.5 rounded">
                 休止中
               </span>
             )}
@@ -83,12 +86,32 @@ export function FacilityDetailCard({
 
       {/* Body */}
       <div className="p-4 overflow-y-auto space-y-3.5 text-xs">
-        {/* Quick Actions */}
+        {/* Quick Actions: Route / Compare / Phone */}
         <div className="grid grid-cols-3 gap-2">
+          <button
+            type="button"
+            onClick={() => onStartRoute(facility)}
+            className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-blue-700 hover:bg-blue-800 text-white font-extrabold shadow-xs cursor-pointer"
+          >
+            <Navigation className="w-3.5 h-3.5" />
+            <span>ルート案内</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => onToggleCompare(facility.code)}
+            className={`flex items-center justify-center gap-1 py-2 px-2 rounded-xl border font-bold cursor-pointer ${
+              isCompared
+                ? 'bg-amber-500 border-amber-500 text-white'
+                : 'bg-amber-50 hover:bg-amber-100 text-amber-900 border-amber-200'
+            }`}
+          >
+            <Scale className="w-3.5 h-3.5" />
+            <span>{isCompared ? '比較中 ✓' : '比較に追加'}</span>
+          </button>
           {facility.tel ? (
             <a
               href={`tel:${facility.tel}`}
-              className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 font-bold no-underline"
+              className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold no-underline"
             >
               <Phone className="w-3.5 h-3.5" />
               <span>電話</span>
@@ -98,24 +121,34 @@ export function FacilityDetailCard({
               電話なし
             </span>
           )}
-          <a
-            href={gmapUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 font-bold no-underline"
-          >
-            <MapPin className="w-3.5 h-3.5" />
-            <span>経路・地図</span>
-          </a>
-          <button
-            type="button"
-            onClick={() => onEdit(facility.code)}
-            className="flex items-center justify-center gap-1 py-2 px-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 font-bold cursor-pointer"
-          >
-            <Pencil className="w-3.5 h-3.5" />
-            <span>編集</span>
-          </button>
         </div>
+
+        {/* Hazard BCP Risk Assessment */}
+        {hz && (hz.flood || hz.tsunami || hz.landslide) && (
+          <div className="bg-rose-50 border border-rose-200 rounded-xl p-2.5 space-y-1">
+            <div className="flex items-center gap-1 text-[11px] font-extrabold text-rose-900">
+              <ShieldAlert className="w-3.5 h-3.5 text-rose-600" />
+              <span>災害BCPハザード判定（国土地理院想定区域内）</span>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {hz.flood && (
+                <span className="px-2 py-0.5 rounded bg-sky-100 text-sky-900 border border-sky-200 text-[10.5px] font-bold">
+                  洪水浸水: {hz.flood}
+                </span>
+              )}
+              {hz.tsunami && (
+                <span className="px-2 py-0.5 rounded bg-purple-100 text-purple-900 border border-purple-200 text-[10.5px] font-bold">
+                  津波浸水: {hz.tsunami}
+                </span>
+              )}
+              {hz.landslide && (
+                <span className="px-2 py-0.5 rounded bg-amber-100 text-amber-900 border border-amber-200 text-[10.5px] font-bold">
+                  土砂災害警戒区域
+                </span>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* Opening Hours & Online Badges */}
         {(facility.hours_summary || (facility.hours_flags && facility.hours_flags.length > 0) || facility.tags.includes('online_care')) && (
@@ -311,6 +344,35 @@ export function FacilityDetailCard({
                 )}
               </div>
             )}
+          </div>
+        )}
+
+        {/* DPC Clinical Discharge Performance (MHLW) */}
+        {dpc && dpc.total > 0 && (
+          <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-2">
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-sky-950">
+              <span>DPC退院患者実績（厚労省 {dpc.year}）</span>
+              <span className="text-sky-700">
+                計 {dpc.total.toLocaleString()}件（手術 {dpc.surgery.toLocaleString()}）
+              </span>
+            </div>
+            <div className="grid grid-cols-4 gap-1 text-[10px] text-center">
+              {[
+                ['神経・脳', dpc.neuro],
+                ['循環器', dpc.cardio],
+                ['呼吸器', dpc.resp],
+                ['消化器', dpc.digest],
+                ['整形・筋骨', dpc.ortho],
+                ['産婦・小児', dpc.obgyn_ped],
+                ['外傷・熱傷', dpc.trauma],
+                ['手術あり', dpc.surgery],
+              ].map(([lbl, val]) => (
+                <div key={String(lbl)} className="bg-white rounded px-1 py-1 border border-sky-100">
+                  <div className="text-slate-500 font-bold">{lbl}</div>
+                  <div className="font-extrabold text-slate-900">{Number(val).toLocaleString()}</div>
+                </div>
+              ))}
+            </div>
           </div>
         )}
 

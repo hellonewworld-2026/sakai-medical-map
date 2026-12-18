@@ -1,8 +1,8 @@
 {
   "versionLabel": "令和8年12月1日現在",
   "updatedAt": "2026-12-18",
-  "updatedAtIso": "2026-12-18T19:03:26+09:00",
-  "sourceNote": "近畿厚生局（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋病床/外来機能報告（令和7年度）＋堺市人口（令和08年10月末現在）＋大阪府指定",
+  "updatedAtIso": "2026-12-18T22:48:11+09:00",
+  "sourceNote": "近畿厚生局（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋病床/外来機能報告（令和7年度）＋DPC実績＋社人研2040推計＋堺市人口（令和08年10月末現在）＋大阪府指定",
   "counts": {
     "total": 755,
     "active": 750,
@@ -14,6 +14,10 @@
     "naviMatched": 613,
     "bfrMatched": 54,
     "outpatientMatched": 50,
+    "dpcMatched": 17,
+    "hazardFlood": 167,
+    "hazardTsunami": 63,
+    "hazardLandslide": 0,
     "onlineCare": 129,
     "nightCare": 508,
     "satPmCare": 103,
@@ -192,6 +196,541 @@
       }
     }
   },
+  "futurePopulation": {
+    "source": "国立社会保障・人口問題研究所「日本の地域別将来推計人口（令和5年推計）」",
+    "sourceUrl": "https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/Municipalities.asp",
+    "years": [
+      2020,
+      2025,
+      2030,
+      2035,
+      2040,
+      2045,
+      2050
+    ],
+    "wards": {
+      "堺市全体": {
+        "2020": {
+          "total": 826161,
+          "age_0_14": 102102,
+          "age_15_64": 483926,
+          "age_65_plus": 240133,
+          "age_75_plus": 126520,
+          "aging_rate": 29.1,
+          "late_elderly_rate": 15.3
+        },
+        "2025": {
+          "total": 794971,
+          "age_0_14": 88528,
+          "age_15_64": 468795,
+          "age_65_plus": 237648,
+          "age_75_plus": 150944,
+          "aging_rate": 29.9,
+          "late_elderly_rate": 19.0
+        },
+        "2030": {
+          "total": 769085,
+          "age_0_14": 79872,
+          "age_15_64": 453017,
+          "age_65_plus": 236196,
+          "age_75_plus": 151574,
+          "aging_rate": 30.7,
+          "late_elderly_rate": 19.7
+        },
+        "2035": {
+          "total": 740404,
+          "age_0_14": 75748,
+          "age_15_64": 423712,
+          "age_65_plus": 240944,
+          "age_75_plus": 141115,
+          "aging_rate": 32.5,
+          "late_elderly_rate": 19.1
+        },
+        "2040": {
+          "total": 710676,
+          "age_0_14": 74761,
+          "age_15_64": 382432,
+          "age_65_plus": 253483,
+          "age_75_plus": 136746,
+          "aging_rate": 35.7,
+          "late_elderly_rate": 19.2
+        },
+        "2045": {
+          "total": 681507,
+          "age_0_14": 72144,
+          "age_15_64": 356306,
+          "age_65_plus": 253057,
+          "age_75_plus": 142477,
+          "aging_rate": 37.1,
+          "late_elderly_rate": 20.9
+        },
+        "2050": {
+          "total": 653087,
+          "age_0_14": 67308,
+          "age_15_64": 339437,
+          "age_65_plus": 246342,
+          "age_75_plus": 158351,
+          "aging_rate": 37.7,
+          "late_elderly_rate": 24.2
+        }
+      },
+      "堺区": {
+        "2020": {
+          "total": 148682,
+          "age_0_14": 15572,
+          "age_15_64": 91243,
+          "age_65_plus": 41867,
+          "age_75_plus": 21840,
+          "aging_rate": 28.2,
+          "late_elderly_rate": 14.7
+        },
+        "2025": {
+          "total": 146309,
+          "age_0_14": 14419,
+          "age_15_64": 90890,
+          "age_65_plus": 41000,
+          "age_75_plus": 25029,
+          "aging_rate": 28.0,
+          "late_elderly_rate": 17.1
+        },
+        "2030": {
+          "total": 142897,
+          "age_0_14": 13611,
+          "age_15_64": 88032,
+          "age_65_plus": 41254,
+          "age_75_plus": 25094,
+          "aging_rate": 28.9,
+          "late_elderly_rate": 17.6
+        },
+        "2035": {
+          "total": 139154,
+          "age_0_14": 13045,
+          "age_15_64": 83816,
+          "age_65_plus": 42293,
+          "age_75_plus": 23726,
+          "aging_rate": 30.4,
+          "late_elderly_rate": 17.1
+        },
+        "2040": {
+          "total": 135129,
+          "age_0_14": 12774,
+          "age_15_64": 77995,
+          "age_65_plus": 44360,
+          "age_75_plus": 23633,
+          "aging_rate": 32.8,
+          "late_elderly_rate": 17.5
+        },
+        "2045": {
+          "total": 131031,
+          "age_0_14": 12269,
+          "age_15_64": 74403,
+          "age_65_plus": 44359,
+          "age_75_plus": 24771,
+          "aging_rate": 33.9,
+          "late_elderly_rate": 18.9
+        },
+        "2050": {
+          "total": 126830,
+          "age_0_14": 11531,
+          "age_15_64": 71723,
+          "age_65_plus": 43576,
+          "age_75_plus": 27153,
+          "aging_rate": 34.4,
+          "late_elderly_rate": 21.4
+        }
+      },
+      "中区": {
+        "2020": {
+          "total": 121236,
+          "age_0_14": 16170,
+          "age_15_64": 71121,
+          "age_65_plus": 33945,
+          "age_75_plus": 17699,
+          "aging_rate": 28.0,
+          "late_elderly_rate": 14.6
+        },
+        "2025": {
+          "total": 114947,
+          "age_0_14": 13775,
+          "age_15_64": 67225,
+          "age_65_plus": 33947,
+          "age_75_plus": 21785,
+          "aging_rate": 29.5,
+          "late_elderly_rate": 19.0
+        },
+        "2030": {
+          "total": 111619,
+          "age_0_14": 12174,
+          "age_15_64": 65415,
+          "age_65_plus": 34030,
+          "age_75_plus": 22359,
+          "aging_rate": 30.5,
+          "late_elderly_rate": 20.0
+        },
+        "2035": {
+          "total": 107750,
+          "age_0_14": 11662,
+          "age_15_64": 60875,
+          "age_65_plus": 35213,
+          "age_75_plus": 20962,
+          "aging_rate": 32.7,
+          "late_elderly_rate": 19.5
+        },
+        "2040": {
+          "total": 103531,
+          "age_0_14": 11616,
+          "age_15_64": 54402,
+          "age_65_plus": 37513,
+          "age_75_plus": 20269,
+          "aging_rate": 36.2,
+          "late_elderly_rate": 19.6
+        },
+        "2045": {
+          "total": 99257,
+          "age_0_14": 11313,
+          "age_15_64": 50180,
+          "age_65_plus": 37764,
+          "age_75_plus": 21344,
+          "aging_rate": 38.0,
+          "late_elderly_rate": 21.5
+        },
+        "2050": {
+          "total": 95044,
+          "age_0_14": 10532,
+          "age_15_64": 47702,
+          "age_65_plus": 36810,
+          "age_75_plus": 24019,
+          "aging_rate": 38.7,
+          "late_elderly_rate": 25.3
+        }
+      },
+      "東区": {
+        "2020": {
+          "total": 85043,
+          "age_0_14": 10637,
+          "age_15_64": 48063,
+          "age_65_plus": 26343,
+          "age_75_plus": 14112,
+          "aging_rate": 31.0,
+          "late_elderly_rate": 16.6
+        },
+        "2025": {
+          "total": 83556,
+          "age_0_14": 9820,
+          "age_15_64": 47636,
+          "age_65_plus": 26100,
+          "age_75_plus": 16743,
+          "aging_rate": 31.2,
+          "late_elderly_rate": 20.0
+        },
+        "2030": {
+          "total": 81092,
+          "age_0_14": 9280,
+          "age_15_64": 46229,
+          "age_65_plus": 25583,
+          "age_75_plus": 16469,
+          "aging_rate": 31.5,
+          "late_elderly_rate": 20.3
+        },
+        "2035": {
+          "total": 78411,
+          "age_0_14": 9037,
+          "age_15_64": 43817,
+          "age_65_plus": 25557,
+          "age_75_plus": 15178,
+          "aging_rate": 32.6,
+          "late_elderly_rate": 19.4
+        },
+        "2040": {
+          "total": 75642,
+          "age_0_14": 8917,
+          "age_15_64": 40239,
+          "age_65_plus": 26486,
+          "age_75_plus": 14546,
+          "aging_rate": 35.0,
+          "late_elderly_rate": 19.2
+        },
+        "2045": {
+          "total": 72987,
+          "age_0_14": 8671,
+          "age_15_64": 37962,
+          "age_65_plus": 26354,
+          "age_75_plus": 14823,
+          "aging_rate": 36.1,
+          "late_elderly_rate": 20.3
+        },
+        "2050": {
+          "total": 70440,
+          "age_0_14": 8203,
+          "age_15_64": 36537,
+          "age_65_plus": 25700,
+          "age_75_plus": 16270,
+          "aging_rate": 36.5,
+          "late_elderly_rate": 23.1
+        }
+      },
+      "西区": {
+        "2020": {
+          "total": 135375,
+          "age_0_14": 18051,
+          "age_15_64": 80598,
+          "age_65_plus": 36726,
+          "age_75_plus": 19304,
+          "aging_rate": 27.1,
+          "late_elderly_rate": 14.3
+        },
+        "2025": {
+          "total": 130594,
+          "age_0_14": 15019,
+          "age_15_64": 78592,
+          "age_65_plus": 36983,
+          "age_75_plus": 22828,
+          "aging_rate": 28.3,
+          "late_elderly_rate": 17.5
+        },
+        "2030": {
+          "total": 127593,
+          "age_0_14": 13478,
+          "age_15_64": 76772,
+          "age_65_plus": 37343,
+          "age_75_plus": 23428,
+          "aging_rate": 29.3,
+          "late_elderly_rate": 18.4
+        },
+        "2035": {
+          "total": 124070,
+          "age_0_14": 12920,
+          "age_15_64": 72420,
+          "age_65_plus": 38730,
+          "age_75_plus": 22318,
+          "aging_rate": 31.2,
+          "late_elderly_rate": 18.0
+        },
+        "2040": {
+          "total": 120282,
+          "age_0_14": 13002,
+          "age_15_64": 65615,
+          "age_65_plus": 41665,
+          "age_75_plus": 22058,
+          "aging_rate": 34.6,
+          "late_elderly_rate": 18.3
+        },
+        "2045": {
+          "total": 116449,
+          "age_0_14": 12652,
+          "age_15_64": 61569,
+          "age_65_plus": 42228,
+          "age_75_plus": 23305,
+          "aging_rate": 36.3,
+          "late_elderly_rate": 20.0
+        },
+        "2050": {
+          "total": 112661,
+          "age_0_14": 11843,
+          "age_15_64": 59430,
+          "age_65_plus": 41388,
+          "age_75_plus": 26391,
+          "aging_rate": 36.7,
+          "late_elderly_rate": 23.4
+        }
+      },
+      "南区": {
+        "2020": {
+          "total": 138464,
+          "age_0_14": 15817,
+          "age_15_64": 73857,
+          "age_65_plus": 48790,
+          "age_75_plus": 25329,
+          "aging_rate": 35.2,
+          "late_elderly_rate": 18.3
+        },
+        "2025": {
+          "total": 127556,
+          "age_0_14": 12574,
+          "age_15_64": 67102,
+          "age_65_plus": 47880,
+          "age_75_plus": 31457,
+          "aging_rate": 37.5,
+          "late_elderly_rate": 24.7
+        },
+        "2030": {
+          "total": 117612,
+          "age_0_14": 10280,
+          "age_15_64": 61218,
+          "age_65_plus": 46114,
+          "age_75_plus": 31451,
+          "aging_rate": 39.2,
+          "late_elderly_rate": 26.7
+        },
+        "2035": {
+          "total": 107422,
+          "age_0_14": 8784,
+          "age_15_64": 53710,
+          "age_65_plus": 44928,
+          "age_75_plus": 28423,
+          "aging_rate": 41.8,
+          "late_elderly_rate": 26.5
+        },
+        "2040": {
+          "total": 97671,
+          "age_0_14": 8248,
+          "age_15_64": 44206,
+          "age_65_plus": 45217,
+          "age_75_plus": 26130,
+          "aging_rate": 46.3,
+          "late_elderly_rate": 26.8
+        },
+        "2045": {
+          "total": 88748,
+          "age_0_14": 7673,
+          "age_15_64": 37784,
+          "age_65_plus": 43291,
+          "age_75_plus": 25673,
+          "aging_rate": 48.8,
+          "late_elderly_rate": 28.9
+        },
+        "2050": {
+          "total": 80615,
+          "age_0_14": 6862,
+          "age_15_64": 33374,
+          "age_65_plus": 40379,
+          "age_75_plus": 27469,
+          "aging_rate": 50.1,
+          "late_elderly_rate": 34.1
+        }
+      },
+      "北区": {
+        "2020": {
+          "total": 159757,
+          "age_0_14": 21133,
+          "age_15_64": 98073,
+          "age_65_plus": 40551,
+          "age_75_plus": 22145,
+          "aging_rate": 25.4,
+          "late_elderly_rate": 13.9
+        },
+        "2025": {
+          "total": 155931,
+          "age_0_14": 19029,
+          "age_15_64": 96850,
+          "age_65_plus": 40052,
+          "age_75_plus": 25572,
+          "aging_rate": 25.7,
+          "late_elderly_rate": 16.4
+        },
+        "2030": {
+          "total": 154057,
+          "age_0_14": 17775,
+          "age_15_64": 95812,
+          "age_65_plus": 40470,
+          "age_75_plus": 25116,
+          "aging_rate": 26.3,
+          "late_elderly_rate": 16.3
+        },
+        "2035": {
+          "total": 151359,
+          "age_0_14": 17324,
+          "age_15_64": 91142,
+          "age_65_plus": 42893,
+          "age_75_plus": 23462,
+          "aging_rate": 28.3,
+          "late_elderly_rate": 15.5
+        },
+        "2040": {
+          "total": 148177,
+          "age_0_14": 17326,
+          "age_15_64": 84336,
+          "age_65_plus": 46515,
+          "age_75_plus": 23538,
+          "aging_rate": 31.4,
+          "late_elderly_rate": 15.9
+        },
+        "2045": {
+          "total": 144733,
+          "age_0_14": 16856,
+          "age_15_64": 80457,
+          "age_65_plus": 47420,
+          "age_75_plus": 25991,
+          "aging_rate": 32.8,
+          "late_elderly_rate": 18.0
+        },
+        "2050": {
+          "total": 141019,
+          "age_0_14": 15908,
+          "age_15_64": 77858,
+          "age_65_plus": 47253,
+          "age_75_plus": 29821,
+          "aging_rate": 33.5,
+          "late_elderly_rate": 21.1
+        }
+      },
+      "美原区": {
+        "2020": {
+          "total": 37604,
+          "age_0_14": 4722,
+          "age_15_64": 20971,
+          "age_65_plus": 11911,
+          "age_75_plus": 6091,
+          "aging_rate": 31.7,
+          "late_elderly_rate": 16.2
+        },
+        "2025": {
+          "total": 36078,
+          "age_0_14": 3892,
+          "age_15_64": 20500,
+          "age_65_plus": 11686,
+          "age_75_plus": 7530,
+          "aging_rate": 32.4,
+          "late_elderly_rate": 20.9
+        },
+        "2030": {
+          "total": 34215,
+          "age_0_14": 3274,
+          "age_15_64": 19539,
+          "age_65_plus": 11402,
+          "age_75_plus": 7657,
+          "aging_rate": 33.3,
+          "late_elderly_rate": 22.4
+        },
+        "2035": {
+          "total": 32238,
+          "age_0_14": 2976,
+          "age_15_64": 17932,
+          "age_65_plus": 11330,
+          "age_75_plus": 7046,
+          "aging_rate": 35.1,
+          "late_elderly_rate": 21.9
+        },
+        "2040": {
+          "total": 30244,
+          "age_0_14": 2878,
+          "age_15_64": 15639,
+          "age_65_plus": 11727,
+          "age_75_plus": 6572,
+          "aging_rate": 38.8,
+          "late_elderly_rate": 21.7
+        },
+        "2045": {
+          "total": 28302,
+          "age_0_14": 2710,
+          "age_15_64": 13951,
+          "age_65_plus": 11641,
+          "age_75_plus": 6570,
+          "aging_rate": 41.1,
+          "late_elderly_rate": 23.2
+        },
+        "2050": {
+          "total": 26478,
+          "age_0_14": 2429,
+          "age_15_64": 12813,
+          "age_65_plus": 11236,
+          "age_75_plus": 7228,
+          "aging_rate": 42.4,
+          "late_elderly_rate": 27.3
+        }
+      }
+    }
+  },
   "bfrSummary": {
     "fiscalYear": "令和7年度",
     "reported": {
@@ -212,12 +751,75 @@
     "outflowNote": "⑨推計流出患者割合：▲24.3%",
     "inflowNote": "⑨推計流入患者割合：+21.1%"
   },
+  "communityCareSummary": {
+    "total": {
+      "pharmacy": 412,
+      "home_pharmacy": 384,
+      "dental": 441,
+      "home_dental": 90,
+      "visiting_nurse": 210
+    },
+    "wards": {
+      "堺区": {
+        "pharmacy": 91,
+        "home_pharmacy": 84,
+        "dental": 101,
+        "home_dental": 21,
+        "visiting_nurse": 39
+      },
+      "北区": {
+        "pharmacy": 84,
+        "home_pharmacy": 81,
+        "dental": 92,
+        "home_dental": 15,
+        "visiting_nurse": 39
+      },
+      "西区": {
+        "pharmacy": 75,
+        "home_pharmacy": 69,
+        "dental": 73,
+        "home_dental": 15,
+        "visiting_nurse": 39
+      },
+      "中区": {
+        "pharmacy": 61,
+        "home_pharmacy": 60,
+        "dental": 49,
+        "home_dental": 12,
+        "visiting_nurse": 40
+      },
+      "東区": {
+        "pharmacy": 37,
+        "home_pharmacy": 31,
+        "dental": 51,
+        "home_dental": 9,
+        "visiting_nurse": 19
+      },
+      "美原区": {
+        "pharmacy": 15,
+        "home_pharmacy": 13,
+        "dental": 13,
+        "home_dental": 1,
+        "visiting_nurse": 12
+      },
+      "南区": {
+        "pharmacy": 49,
+        "home_pharmacy": 46,
+        "dental": 62,
+        "home_dental": 17,
+        "visiting_nurse": 22
+      }
+    }
+  },
   "sources": {
     "kinkiListPage": "https://kouseikyoku.mhlw.go.jp/kinki/tyousa/shinkishitei.html",
     "kinkiStdPage": "https://kouseikyoku.mhlw.go.jp/kinki/gyomu/gyomu/hoken_kikan/shitei_jokyo_00004.html",
     "mhlwNaviPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/newpage_43373.html",
     "mhlwVisionPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000080850_00014.html",
     "mhlwOutpatientPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000095525_00013.html",
+    "mhlwDpcPage": "https://www.mhlw.go.jp/stf/shingi2/newpage_00137.html",
+    "mhlwKaigoPage": "https://www.mhlw.go.jp/stf/kaigo-kouhyou_opendata.html",
+    "ipssFuturePopPage": "https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/Municipalities.asp",
     "sakaiPopPage": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
     "osakaSources": {
       "emergency": {

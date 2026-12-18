@@ -125,11 +125,14 @@ export async function generatePdfReport(
   // If both ward & dept are selected: 1 combined crisp page (works super cleanly in both A4横 & A4縦!)
   const hasStatsPage = options.includeWardSummary || options.includeDeptBreakdown;
 
+  const hasPolicyPage = Boolean(options.includeBfrSlide || options.includeCrossTabSlide || options.includeHazardBcpSlide);
+
   const totalPages =
     (options.includeCover ? 1 : 0) +
     (options.includeMap ? 1 : 0) +
     (options.includeSevenWards ? WARD_ORDER.length : 0) +
     (hasStatsPage ? 1 : 0) +
+    (hasPolicyPage ? 1 : 0) +
     listPageCount;
 
   if (totalPages === 0) {
@@ -258,6 +261,9 @@ export async function generatePdfReport(
       showHospitalLabels: options.showHospitalLabels,
       showWardLabels: true,
       hazards: options.hazards,
+      hazardOpacity: options.hazardOpacity,
+      hazardHighContrast: options.hazardHighContrast,
+      wardColorFill: options.wardColorFill,
       choropleth: options.choropleth,
     });
     const mapImg = await loadImage(mapUrl);
@@ -439,6 +445,9 @@ export async function generatePdfReport(
         showHospitalLabels: options.showHospitalLabels,
         showWardLabels: true,
         hazards: options.hazards,
+        hazardOpacity: options.hazardOpacity,
+        hazardHighContrast: options.hazardHighContrast,
+        wardColorFill: options.wardColorFill,
         choropleth: options.choropleth,
       });
       const wMapImg = await loadImage(wMapUrl);
@@ -732,6 +741,170 @@ export async function generatePdfReport(
           ctx.fillText(`${d.count}件`, barX + barMaxW + 12, by + rowStep / 2);
         });
       }
+    }
+
+    pages.push(c.toDataURL('image/jpeg', 0.92));
+  }
+
+  // ==================== POLICY ANALYSIS PAGE (BFR / CROSSTAB / HAZARD BCP) ====================
+  if (hasPolicyPage) {
+    currentPage++;
+    const [c, ctx] = makePageCanvas(PAGE_W, PAGE_H);
+    drawPageChrome(
+      ctx,
+      PAGE_W,
+      PAGE_H,
+      '医療政策分析（病床機能・診療科クロス・災害BCP）',
+      filterDesc,
+      meta,
+      updatedJp,
+      currentPage,
+      totalPages
+    );
+    const usableW = PAGE_W - PAD * 2;
+    let ny = 152;
+    const baseData = allFacilities.filter((f) => matchesStatus(f, filter.statusFilter));
+
+    if (options.includeBfrSlide && meta.bfrSummary?.reported && meta.bfrSummary?.needed2025) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 24px ${FONT_STACK}`;
+      ctx.textBaseline = 'top';
+      ctx.fillText(`病床機能報告（${meta.bfrSummary.fiscalYear}）vs 2025年必要病床数`, PAD, ny);
+      ny += 40;
+      const rep = meta.bfrSummary.reported;
+      const need = meta.bfrSummary.needed2025;
+      const bfrCards = [
+        ['高度急性期', rep.highly_acute, need.highly_acute, '#ef4444'],
+        ['急性期', rep.acute, need.acute, '#f97316'],
+        ['回復期', rep.recovery, need.recovery, '#10b981'],
+        ['慢性期', rep.chronic, need.chronic, '#3b82f6'],
+      ] as const;
+      const cw = (usableW - 48) / 4;
+      bfrCards.forEach(([lbl, r, n, col], i) => {
+        const cx = PAD + i * (cw + 16);
+        const diff = r - n;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(cx, ny, cw, 150, 12);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = col;
+        ctx.fillRect(cx, ny, cw, 8);
+        ctx.fillStyle = '#334155';
+        ctx.font = `700 20px ${FONT_STACK}`;
+        ctx.fillText(lbl, cx + 16, ny + 22);
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 32px ${FONT_STACK}`;
+        ctx.fillText(`${r.toLocaleString()}床`, cx + 16, ny + 56);
+        ctx.fillStyle = diff >= 0 ? '#1d4ed8' : '#b45309';
+        ctx.font = `700 18px ${FONT_STACK}`;
+        ctx.fillText(`必要${n.toLocaleString()}床 (${diff >= 0 ? '+' : ''}${diff.toLocaleString()})`, cx + 16, ny + 106);
+      });
+      ny += 182;
+    }
+
+    if (options.includeHazardBcpSlide) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 24px ${FONT_STACK}`;
+      ctx.textBaseline = 'top';
+      ctx.fillText('災害BCP：ハザード想定区域内 医療機関集計（行政区別）', PAD, ny);
+      ny += 40;
+      const cols = ['行政区', '洪水該当', '津波該当', 'うち病院', 'うち有床診', 'うち透析', '該当病床計'];
+      const xs = [0, 0.14, 0.28, 0.42, 0.56, 0.7, 0.84, 1.0].map((r) => PAD + Math.round(usableW * r));
+      const rh = 44;
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(PAD, ny, usableW, rh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 18px ${FONT_STACK}`;
+      ctx.textBaseline = 'middle';
+      cols.forEach((h, i) => {
+        if (i === 0) ctx.fillText(h, xs[i] + 10, ny + rh / 2);
+        else {
+          ctx.textAlign = 'right';
+          ctx.fillText(h, xs[i + 1] - 10, ny + rh / 2);
+          ctx.textAlign = 'left';
+        }
+      });
+      WARD_ORDER.forEach((w, rIdx) => {
+        const ry = ny + rh + rIdx * rh;
+        const wh = baseData.filter((f) => f.ward === w && f.hazard && (f.hazard.flood || f.hazard.tsunami || f.hazard.landslide));
+        const vals = [
+          w,
+          String(wh.filter((f) => f.hazard?.flood).length),
+          String(wh.filter((f) => f.hazard?.tsunami).length),
+          String(wh.filter((f) => f.type === '病院').length),
+          String(wh.filter((f) => f.type === '有床診療所').length),
+          String(wh.filter((f) => f.tags.includes('dialysis')).length),
+          `${wh.reduce((s, f) => s + (f.total_beds || 0), 0).toLocaleString()}床`,
+        ];
+        ctx.fillStyle = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(PAD, ry, usableW, rh);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.strokeRect(PAD, ry, usableW, rh);
+        vals.forEach((v, cIdx) => {
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `${cIdx === 0 || cIdx === 6 ? '800' : '500'} 18px ${FONT_STACK}`;
+          if (cIdx === 0) ctx.fillText(v, xs[cIdx] + 10, ry + rh / 2);
+          else {
+            ctx.textAlign = 'right';
+            ctx.fillText(v, xs[cIdx + 1] - 10, ry + rh / 2);
+            ctx.textAlign = 'left';
+          }
+        });
+      });
+      ny += rh * (WARD_ORDER.length + 1) + 34;
+    }
+
+    if (options.includeCrossTabSlide && ny < PAGE_H - 360) {
+      ctx.fillStyle = '#0f172a';
+      ctx.font = `800 24px ${FONT_STACK}`;
+      ctx.textBaseline = 'top';
+      ctx.fillText('行政区 × 診療科 クロス集計（上位10診療科）', PAD, ny);
+      ny += 40;
+      const topDepts = DEPT_GROUPS.map((g) => ({
+        g,
+        counts: WARD_ORDER.map((w) => baseData.filter((f) => f.ward === w && (f.dept_groups || []).includes(g.key)).length),
+      }))
+        .map((x) => ({ ...x, sum: x.counts.reduce((a, b) => a + b, 0) }))
+        .filter((x) => x.sum > 0)
+        .sort((a, b) => b.sum - a.sum)
+        .slice(0, 10);
+      const cols = ['診療科', ...WARD_ORDER, '計'];
+      const xs = [0, 0.24, 0.335, 0.43, 0.525, 0.62, 0.715, 0.81, 0.905, 1.0].map((r) => PAD + Math.round(usableW * r));
+      const rh = Math.min(44, Math.floor((PAGE_H - 90 - ny) / (topDepts.length + 1)));
+      ctx.fillStyle = '#0f172a';
+      ctx.fillRect(PAD, ny, usableW, rh);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = `700 17px ${FONT_STACK}`;
+      ctx.textBaseline = 'middle';
+      cols.forEach((h, i) => {
+        if (i === 0) ctx.fillText(h, xs[i] + 10, ny + rh / 2);
+        else {
+          ctx.textAlign = 'right';
+          ctx.fillText(h, xs[i + 1] - 10, ny + rh / 2);
+          ctx.textAlign = 'left';
+        }
+      });
+      topDepts.forEach((row, rIdx) => {
+        const ry = ny + rh + rIdx * rh;
+        ctx.fillStyle = rIdx % 2 === 1 ? '#f8fafc' : '#ffffff';
+        ctx.fillRect(PAD, ry, usableW, rh);
+        ctx.strokeStyle = '#e2e8f0';
+        ctx.strokeRect(PAD, ry, usableW, rh);
+        const vals = [row.g.shortLabel, ...row.counts.map(String), String(row.sum)];
+        vals.forEach((v, cIdx) => {
+          ctx.fillStyle = cIdx === vals.length - 1 ? '#1d4ed8' : '#0f172a';
+          ctx.font = `${cIdx === 0 || cIdx === vals.length - 1 ? '800' : '500'} 17px ${FONT_STACK}`;
+          if (cIdx === 0) ctx.fillText(v, xs[cIdx] + 10, ry + rh / 2);
+          else {
+            ctx.textAlign = 'right';
+            ctx.fillText(v, xs[cIdx + 1] - 10, ry + rh / 2);
+            ctx.textAlign = 'left';
+          }
+        });
+      });
     }
 
     pages.push(c.toDataURL('image/jpeg', 0.92));

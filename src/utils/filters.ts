@@ -1,5 +1,5 @@
-import type { Facility, FilterState, StatusFilter } from '../types/medical';
-import { DEPT_GROUP_MAP, getCategoryDef, WARD_ORDER } from '../constants/categories';
+import type { Facility, FilterState, LegendTierKey, StatusFilter } from '../types/medical';
+import { computeTier, DEPT_GROUP_MAP, getCategoryDef, WARD_ORDER } from '../constants/categories';
 
 export const HOURS_FILTER_OPTIONS = [
   { key: 'night', label: '夜間(18時以降)', shortLabel: '夜間' },
@@ -9,6 +9,11 @@ export const HOURS_FILTER_OPTIONS = [
   { key: 'online_care', label: 'オンライン診療', shortLabel: 'オンライン' },
   { key: 'after_hours', label: '時間外対応加算', shortLabel: '時間外加算' },
 ] as const;
+
+export function getLegendKey(f: Facility): LegendTierKey {
+  if (f.status === '休止') return 'suspended';
+  return computeTier(f);
+}
 
 export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
@@ -68,7 +73,13 @@ export function matchesHoursAndStandard(f: Facility, filter: FilterState): boole
 }
 
 export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCatalog?: string[]): boolean {
-  if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) {
+  // Strict legend multi-select: when active, only exact matching legend tiers (incl. 'suspended') pass
+  if (filter.selectedTiers && filter.selectedTiers.length > 0) {
+    const lk = getLegendKey(f);
+    if (!filter.selectedTiers.includes(lk)) {
+      return false;
+    }
+  } else if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) {
     return false;
   }
   if (!matchesSpatialFilters(f, filter)) {

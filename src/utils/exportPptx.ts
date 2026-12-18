@@ -16,9 +16,15 @@ export interface ExportOptions {
   includeSevenWards?: boolean;
   includeWardSummary: boolean;
   includeDeptBreakdown: boolean;
+  includeBfrSlide?: boolean;
+  includeCrossTabSlide?: boolean;
+  includeHazardBcpSlide?: boolean;
   includeFacilityList: boolean;
   maxListRows: number; // 0 = all
   hazards?: HazardLayerId[];
+  hazardOpacity?: number;
+  hazardHighContrast?: boolean;
+  wardColorFill?: boolean;
   choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
 }
 
@@ -43,6 +49,9 @@ export async function generatePowerPointDeck(
     options.includeSevenWards ||
     options.includeWardSummary ||
     options.includeDeptBreakdown ||
+    options.includeBfrSlide ||
+    options.includeCrossTabSlide ||
+    options.includeHazardBcpSlide ||
     options.includeFacilityList;
   if (!anySelected) {
     throw new Error('出力するスライドを1つ以上選択してください');
@@ -293,7 +302,9 @@ export async function generatePowerPointDeck(
       showHospitalLabels: options.showHospitalLabels,
       showWardLabels: true,
       hazards: options.hazards,
-      choropleth: options.choropleth,
+      hazardOpacity: options.hazardOpacity,
+      hazardHighContrast: options.hazardHighContrast,
+      wardColorFill: options.wardColorFill,
     });
 
     const s = pptx.addSlide();
@@ -455,6 +466,9 @@ export async function generatePowerPointDeck(
         showHospitalLabels: options.showHospitalLabels,
         showWardLabels: true,
         hazards: options.hazards,
+        hazardOpacity: options.hazardOpacity,
+        hazardHighContrast: options.hazardHighContrast,
+        wardColorFill: options.wardColorFill,
         choropleth: options.choropleth,
       });
 
@@ -802,6 +816,194 @@ export async function generatePowerPointDeck(
           rowH: 0.39,
         });
       }
+    }
+  }
+
+  // ==================== SLIDE 4B: BFR vs 2025 NEEDED BEDS ====================
+  if (options.includeBfrSlide && meta.bfrSummary?.reported && meta.bfrSummary?.needed2025) {
+    const s = pptx.addSlide();
+    s.background = { color: 'FFFFFF' };
+    addHeader(
+      s,
+      `堺市二次医療圏 病床機能報告（${meta.bfrSummary.fiscalYear}）vs 2025年必要病床数`,
+      [meta.bfrSummary.outflowNote, meta.bfrSummary.inflowNote].filter(Boolean).join(' ／ ')
+    );
+    const rep = meta.bfrSummary.reported;
+    const need = meta.bfrSummary.needed2025;
+    const funcs = [
+      { label: '高度急性期', r: rep.highly_acute, n: need.highly_acute },
+      { label: '急性期', r: rep.acute, n: need.acute },
+      { label: '回復期', r: rep.recovery, n: need.recovery },
+      { label: '慢性期', r: rep.chronic, n: need.chronic },
+      { label: '合計', r: rep.total, n: need.total },
+    ];
+    const tbl: PptxGenJS.TableRow[] = [
+      ['病床機能区分', '報告病床数（床）', '2025年必要病床数（床）', '差分（報告−必要）'].map((h, i) => ({
+        text: h,
+        options: { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: (i === 0 ? 'left' : 'right') as 'left' | 'right' },
+      })),
+      ...funcs.map((f, idx) => {
+        const diff = f.r - f.n;
+        const isTot = idx === funcs.length - 1;
+        const bg = isTot ? 'EFF6FF' : idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+        return [
+          { text: f.label, options: { fill: { color: bg }, bold: true } },
+          { text: f.r.toLocaleString(), options: { fill: { color: bg }, align: 'right' as const, bold: isTot } },
+          { text: f.n.toLocaleString(), options: { fill: { color: bg }, align: 'right' as const, bold: isTot } },
+          {
+            text: `${diff >= 0 ? '+' : ''}${diff.toLocaleString()}床`,
+            options: { fill: { color: bg }, align: 'right' as const, bold: true, color: diff >= 0 ? BLUE : 'B45309' },
+          },
+        ];
+      }),
+    ];
+    s.addTable(tbl, {
+      x: 0.4,
+      y: 1.05,
+      w: W - 0.8,
+      fontFace: FONT_JP,
+      fontSize: isPortrait ? 9.5 : 10,
+      border: { type: 'solid', color: BORDER, pt: 0.5 },
+      rowH: 0.42,
+    });
+    s.addChart(
+      pptx.ChartType.bar,
+      [
+        { name: `報告病床数(${meta.bfrSummary.fiscalYear})`, labels: ['高度急性期', '急性期', '回復期', '慢性期'], values: [rep.highly_acute, rep.acute, rep.recovery, rep.chronic] },
+        { name: '2025年必要病床数', labels: ['高度急性期', '急性期', '回復期', '慢性期'], values: [need.highly_acute, need.acute, need.recovery, need.chronic] },
+      ],
+      {
+        x: 0.4,
+        y: 3.9,
+        w: W - 0.8,
+        h: isPortrait ? 6.8 : 3.85,
+        barGrouping: 'clustered',
+        chartColors: ['1D4ED8', '94A3B8'],
+        showLegend: true,
+        legendPos: 't',
+        showValue: true,
+        dataLabelFontSize: 9,
+      }
+    );
+  }
+
+  // ==================== SLIDE 4C: WARD × DEPT CROSS-TAB ====================
+  if (options.includeCrossTabSlide) {
+    const s = pptx.addSlide();
+    s.background = { color: 'FFFFFF' };
+    addHeader(s, '行政区 × 診療科 クロス集計（上位14診療科）', filterDesc);
+    const baseData = allFacilities.filter((f) => matchesStatus(f, filter.statusFilter));
+    const topDepts = DEPT_GROUPS.map((g) => ({
+      g,
+      counts: WARD_ORDER.map((w) => baseData.filter((f) => f.ward === w && (f.dept_groups || []).includes(g.key)).length),
+    }))
+      .map((x) => ({ ...x, sum: x.counts.reduce((a, b) => a + b, 0) }))
+      .filter((x) => x.sum > 0)
+      .sort((a, b) => b.sum - a.sum)
+      .slice(0, 14);
+
+    const rows: PptxGenJS.TableRow[] = [
+      ['診療科カテゴリ', ...WARD_ORDER, '堺市計'].map((h, i) => ({
+        text: h,
+        options: { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: (i === 0 ? 'left' : 'right') as 'left' | 'right' },
+      })),
+      ...topDepts.map((row, idx) => {
+        const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+        return [
+          { text: row.g.shortLabel, options: { fill: { color: bg }, bold: true } },
+          ...row.counts.map((c) => ({
+            text: String(c),
+            options: { fill: { color: c === 0 ? 'F1F5F9' : bg }, align: 'right' as const, color: c === 0 ? '94A3B8' : '0F172A' },
+          })),
+          { text: String(row.sum), options: { fill: { color: 'EFF6FF' }, align: 'right' as const, bold: true, color: NAVY } },
+        ];
+      }),
+    ];
+    s.addTable(rows, {
+      x: 0.4,
+      y: 1.05,
+      w: W - 0.8,
+      fontFace: FONT_JP,
+      fontSize: isPortrait ? 8.2 : 9,
+      border: { type: 'solid', color: BORDER, pt: 0.5 },
+      rowH: isPortrait ? 0.48 : 0.42,
+    });
+  }
+
+  // ==================== SLIDE 4D: HAZARD BCP SUMMARY ====================
+  if (options.includeHazardBcpSlide) {
+    const s = pptx.addSlide();
+    s.background = { color: 'FFFFFF' };
+    addHeader(s, '災害BCP：ハザード想定区域内 医療機関集計（国土地理院タイル判定）', filterDesc);
+    const baseData = allFacilities.filter((f) => matchesStatus(f, filter.statusFilter));
+    const hzRows: PptxGenJS.TableRow[] = [
+      ['行政区', '洪水該当', '津波該当', 'うち病院', 'うち有床診', 'うち透析', '該当病床数計'].map((h, i) => ({
+        text: h,
+        options: { bold: true, color: 'FFFFFF', fill: { color: NAVY }, align: (i === 0 ? 'left' : 'right') as 'left' | 'right' },
+      })),
+      ...WARD_ORDER.map((w, idx) => {
+        const wh = baseData.filter((f) => f.ward === w && f.hazard && (f.hazard.flood || f.hazard.tsunami || f.hazard.landslide));
+        const bg = idx % 2 === 1 ? 'F8FAFC' : 'FFFFFF';
+        return [
+          { text: w, options: { fill: { color: bg }, bold: true } },
+          { text: String(wh.filter((f) => f.hazard?.flood).length), options: { fill: { color: bg }, align: 'right' as const } },
+          { text: String(wh.filter((f) => f.hazard?.tsunami).length), options: { fill: { color: bg }, align: 'right' as const } },
+          { text: String(wh.filter((f) => f.type === '病院').length), options: { fill: { color: bg }, align: 'right' as const, bold: true } },
+          { text: String(wh.filter((f) => f.type === '有床診療所').length), options: { fill: { color: bg }, align: 'right' as const } },
+          { text: String(wh.filter((f) => f.tags.includes('dialysis')).length), options: { fill: { color: bg }, align: 'right' as const } },
+          { text: `${wh.reduce((sum, f) => sum + (f.total_beds || 0), 0).toLocaleString()}床`, options: { fill: { color: bg }, align: 'right' as const, bold: true } },
+        ];
+      }),
+    ];
+    s.addTable(hzRows, {
+      x: 0.4,
+      y: 1.05,
+      w: W - 0.8,
+      fontFace: FONT_JP,
+      fontSize: isPortrait ? 9 : 9.5,
+      border: { type: 'solid', color: BORDER, pt: 0.5 },
+      rowH: 0.42,
+    });
+
+    const topHzHosps = baseData
+      .filter((f) => f.type === '病院' && f.hazard && (f.hazard.flood || f.hazard.tsunami))
+      .sort((a, b) => (b.total_beds || 0) - (a.total_beds || 0))
+      .slice(0, 12);
+    if (topHzHosps.length > 0) {
+      s.addText('主なハザード該当病院（病床数上位）', {
+        x: 0.4,
+        y: 4.65,
+        w: W - 0.8,
+        h: 0.3,
+        fontFace: FONT_JP,
+        fontSize: 11,
+        bold: true,
+        color: NAVY,
+      });
+      s.addText(
+        topHzHosps
+          .map(
+            (h) =>
+              `・${h.name}（${h.ward}・${h.total_beds}床）… ${[
+                h.hazard?.flood ? `洪水:${h.hazard.flood}` : '',
+                h.hazard?.tsunami ? `津波:${h.hazard.tsunami}` : '',
+              ]
+                .filter(Boolean)
+                .join('／')}`
+          )
+          .join('\n'),
+        {
+          x: 0.4,
+          y: 5.0,
+          w: W - 0.8,
+          h: isPortrait ? 5.8 : 2.75,
+          fontFace: FONT_JP,
+          fontSize: 9,
+          color: '334155',
+          lineSpacingMultiple: 1.35,
+          valign: 'top',
+        }
+      );
     }
   }
 

@@ -1,33 +1,35 @@
-import { BarChart3, CalendarClock, FileDown, List, Map as MapIcon, RefreshCw, RotateCcw, Share2 } from 'lucide-react';
+import { BarChart3, CalendarClock, Database, FileDown, List, Map as MapIcon, RotateCcw, Scale, Share2 } from 'lucide-react';
 import type { ActiveTab, DatasetMeta } from '../types/medical';
 import { formatDateJp } from '../utils/filters';
 
 interface HeaderProps {
   meta: DatasetMeta;
-  isCustomData: boolean;
   totalCount: number;
   hospCount: number;
   clinicCount: number;
   suspendedCount: number;
+  compareCount: number;
   activeTab: ActiveTab;
   onTabChange: (tab: ActiveTab) => void;
   onOpenExport: () => void;
-  onOpenUpdate: () => void;
+  onOpenSources: () => void;
+  onOpenCompare: () => void;
   onShareUrl: () => void;
   onResetView: () => void;
 }
 
 export function Header({
   meta,
-  isCustomData,
   totalCount,
   hospCount,
   clinicCount,
   suspendedCount,
+  compareCount,
   activeTab,
   onTabChange,
   onOpenExport,
-  onOpenUpdate,
+  onOpenSources,
+  onOpenCompare,
   onShareUrl,
   onResetView,
 }: HeaderProps) {
@@ -45,15 +47,8 @@ export function Header({
               <h1 className="text-sm lg:text-[15px] font-extrabold text-slate-900 truncate">
                 堺市 全医科医療機関マップ
               </h1>
-              <span
-                className={`text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 ${
-                  isCustomData
-                    ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-                    : 'bg-blue-50 text-blue-700 border-blue-200'
-                }`}
-              >
+              <span className="text-[10px] font-bold px-2 py-0.5 rounded-full border shrink-0 bg-blue-50 text-blue-700 border-blue-200">
                 {meta.versionLabel}
-                {isCustomData ? ' (更新済)' : ''}
               </span>
               {updatedJp && (
                 <span
@@ -101,6 +96,18 @@ export function Header({
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {compareCount > 0 && (
+            <button
+              type="button"
+              onClick={onOpenCompare}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-amber-500 hover:bg-amber-600 text-white transition cursor-pointer shadow-xs"
+              title="選択した医療機関を横並びで比較"
+            >
+              <Scale className="w-3.5 h-3.5" />
+              <span>比較 ({compareCount})</span>
+            </button>
+          )}
+
           <button
             type="button"
             onClick={onShareUrl}
@@ -124,12 +131,12 @@ export function Header({
 
           <button
             type="button"
-            onClick={onOpenUpdate}
-            className="inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer shadow-xs"
-            title="近畿厚生局・大阪府データの更新"
+            onClick={onOpenSources}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
+            title="データ出典・GitHub自動更新状況を確認"
           >
-            <RefreshCw className="w-3.5 h-3.5" />
-            <span className="hidden sm:inline">データ更新</span>
+            <Database className="w-3.5 h-3.5 text-emerald-700" />
+            <span className="hidden md:inline">出典・更新</span>
           </button>
 
           <button

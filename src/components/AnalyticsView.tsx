@@ -11,8 +11,11 @@ import {
   FileSpreadsheet,
   Globe,
   Grid,
+  HeartHandshake,
   History,
+  ShieldAlert,
   Stethoscope,
+  TrendingUp,
   Users,
 } from 'lucide-react';
 import type { DatasetMeta, Facility, FilterState, HistoryData } from '../types/medical';
@@ -26,7 +29,7 @@ import {
   exportWardSummaryCsv,
 } from '../utils/exportData';
 
-type AnalyticsSubTab = 'overview' | 'crosstab' | 'bfr' | 'history';
+type AnalyticsSubTab = 'overview' | 'crosstab' | 'bfr' | 'hazard_bcp' | 'dpc' | 'community' | 'future2040' | 'history';
 
 interface AnalyticsViewProps {
   allFacilities: Facility[];
@@ -114,6 +117,24 @@ export function AnalyticsView({
     [activeAll]
   );
 
+  // Hazard BCP affected facilities
+  const hazardFacilities = useMemo(
+    () =>
+      activeAll
+        .filter((f) => f.hazard && (f.hazard.flood || f.hazard.tsunami || f.hazard.landslide))
+        .sort((a, b) => (b.total_beds || 0) - (a.total_beds || 0)),
+    [activeAll]
+  );
+
+  // DPC hospitals
+  const dpcFacilities = useMemo(
+    () =>
+      activeAll
+        .filter((f) => f.dpc && f.dpc.total > 0)
+        .sort((a, b) => (b.dpc?.total || 0) - (a.dpc?.total || 0)),
+    [activeAll]
+  );
+
   const handleExcel = () => {
     exportMultiSheetExcel(filteredFacilities, allFacilities, meta, filter, history);
     onToast('分析用Excelブック（.xlsx・全5シート）を出力しました');
@@ -176,9 +197,13 @@ export function AnalyticsView({
           {(
             [
               { id: 'overview', label: '行政区別・人口10万対比', icon: BarChart3 },
-              { id: 'crosstab', label: '区×診療科クロス集計', icon: Grid },
-              { id: 'bfr', label: `病床機能・外来機能報告 (${bfrFacilities.length})`, icon: Activity },
-              { id: 'history', label: `月次差分・推移 (${history?.snapshots.length ?? 0})`, icon: History },
+              { id: 'crosstab', label: '区×診療科クロス', icon: Grid },
+              { id: 'bfr', label: `病床・外来機能 (${bfrFacilities.length})`, icon: Activity },
+              { id: 'hazard_bcp', label: `災害BCP判定 (${hazardFacilities.length})`, icon: ShieldAlert },
+              { id: 'dpc', label: `DPC疾患実績 (${dpcFacilities.length})`, icon: Stethoscope },
+              { id: 'community', label: '地域包括ケア', icon: HeartHandshake },
+              { id: 'future2040', label: '2040年将来推計', icon: TrendingUp },
+              { id: 'history', label: `月次推移 (${history?.snapshots.length ?? 0})`, icon: History },
             ] as const
           ).map((t) => {
             const Icon = t.icon;
@@ -188,7 +213,7 @@ export function AnalyticsView({
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
                   active ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
@@ -713,7 +738,328 @@ export function AnalyticsView({
           </div>
         )}
 
-        {/* ==================== SUB-TAB 4: MONTHLY DIFF & HISTORY ==================== */}
+        {/* ==================== SUB-TAB 4: HAZARD BCP RISK ASSESSMENT ==================== */}
+        {subTab === 'hazard_bcp' && (
+          <div className="space-y-5">
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    災害BCP・ハザード想定区域内 医療機関自動判定（国土地理院公式タイル突合）
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    洪水浸水想定（想定最大規模）・津波浸水想定・土砂災害警戒区域に該当する全医科施設を抽出。病院・透析・有床診療所のBCP確認に活用できます。
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5 text-[11px] font-extrabold">
+                  <span className="px-2.5 py-1 rounded-full bg-sky-50 text-sky-900 border border-sky-200">
+                    洪水該当: {activeAll.filter((f) => f.hazard?.flood).length}施設
+                  </span>
+                  <span className="px-2.5 py-1 rounded-full bg-purple-50 text-purple-900 border border-purple-200">
+                    津波該当: {activeAll.filter((f) => f.hazard?.tsunami).length}施設
+                  </span>
+                  <span className="px-2.5 py-1 rounded-full bg-amber-50 text-amber-900 border border-amber-200">
+                    土砂該当: {activeAll.filter((f) => f.hazard?.landslide).length}施設
+                  </span>
+                </div>
+              </div>
+
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-900 text-white">
+                      <th className="py-2 px-3 text-left font-bold">行政区</th>
+                      <th className="py-2 px-2.5 text-right font-bold">洪水浸水該当</th>
+                      <th className="py-2 px-2.5 text-right font-bold">津波浸水該当</th>
+                      <th className="py-2 px-2.5 text-right font-bold">うち病院</th>
+                      <th className="py-2 px-2.5 text-right font-bold">うち有床診</th>
+                      <th className="py-2 px-2.5 text-right font-bold">うち透析施設</th>
+                      <th className="py-2 px-3 text-right font-bold">該当病床数計</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {WARD_ORDER.map((w) => {
+                      const wh = hazardFacilities.filter((f) => f.ward === w);
+                      return (
+                        <tr key={w} className="hover:bg-rose-50/30">
+                          <td className="py-2 px-3 font-extrabold text-slate-800">{w}</td>
+                          <td className="py-2 px-2.5 text-right font-bold text-sky-800">
+                            {wh.filter((f) => f.hazard?.flood).length}
+                          </td>
+                          <td className="py-2 px-2.5 text-right font-bold text-purple-800">
+                            {wh.filter((f) => f.hazard?.tsunami).length}
+                          </td>
+                          <td className="py-2 px-2.5 text-right font-bold text-rose-700">
+                            {wh.filter((f) => f.type === '病院').length}
+                          </td>
+                          <td className="py-2 px-2.5 text-right">{wh.filter((f) => f.type === '有床診療所').length}</td>
+                          <td className="py-2 px-2.5 text-right font-bold text-teal-700">
+                            {wh.filter((f) => f.tags.includes('dialysis')).length}
+                          </td>
+                          <td className="py-2 px-3 text-right font-extrabold">
+                            {wh.reduce((s, f) => s + (f.total_beds || 0), 0).toLocaleString()}床
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+
+            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-3.5 border-b border-slate-100">
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  ハザード想定区域内の医療機関一覧（病床数順・全{hazardFacilities.length}施設）
+                </h3>
+              </div>
+              <div className="overflow-x-auto max-h-[480px]">
+                <table className="w-full text-xs border-collapse">
+                  <thead className="sticky top-0 bg-slate-100 text-slate-700 border-b border-slate-200">
+                    <tr>
+                      <th className="py-2 px-3 text-left font-bold">区</th>
+                      <th className="py-2 px-3 text-left font-bold">医療機関名</th>
+                      <th className="py-2 px-2.5 text-left font-bold">区分・病床</th>
+                      <th className="py-2 px-2.5 text-left font-bold">洪水浸水</th>
+                      <th className="py-2 px-2.5 text-left font-bold">津波浸水</th>
+                      <th className="py-2 px-3 text-left font-bold">主要機能（救急・透析等）</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {hazardFacilities.slice(0, 120).map((f) => (
+                      <tr key={f.code} className="hover:bg-rose-50/30">
+                        <td className="py-2 px-3 font-bold text-slate-600">{f.ward}</td>
+                        <td className="py-2 px-3">
+                          <button
+                            type="button"
+                            onClick={() => onJumpFacility(f.code)}
+                            className="font-bold text-blue-700 hover:underline text-left cursor-pointer"
+                          >
+                            {f.name}
+                          </button>
+                        </td>
+                        <td className="py-2 px-2.5 whitespace-nowrap">
+                          {f.type}
+                          {f.total_beds > 0 ? ` (${f.total_beds}床)` : ''}
+                        </td>
+                        <td className="py-2 px-2.5 font-bold text-sky-800">{f.hazard?.flood || '—'}</td>
+                        <td className="py-2 px-2.5 font-bold text-purple-800">{f.hazard?.tsunami || '—'}</td>
+                        <td className="py-2 px-3 text-[11px] text-slate-600">{(f.labels || []).slice(0, 3).join('／') || '—'}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== SUB-TAB 5: DPC CLINICAL DISCHARGE PERFORMANCE ==================== */}
+        {subTab === 'dpc' && (
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  厚労省 DPC退院患者調査 疾患別（MDC）診療実績（全{dpcFacilities.length}病院）
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  令和5年度 DPC退院患者調査（MDC別医療機関別件数）より。5疾病6事業の実態ベース評価に活用できます。
+                </p>
+              </div>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-900 text-white">
+                    <th className="py-2.5 px-3 text-left font-bold">区</th>
+                    <th className="py-2.5 px-3 text-left font-bold">病院名</th>
+                    <th className="py-2.5 px-2 text-right font-bold">年間退院計</th>
+                    <th className="py-2.5 px-2 text-right font-bold">うち手術</th>
+                    <th className="py-2.5 px-2 text-right font-bold">神経・脳</th>
+                    <th className="py-2.5 px-2 text-right font-bold">循環器</th>
+                    <th className="py-2.5 px-2 text-right font-bold">呼吸器</th>
+                    <th className="py-2.5 px-2 text-right font-bold">消化器</th>
+                    <th className="py-2.5 px-2 text-right font-bold">整形・筋骨</th>
+                    <th className="py-2.5 px-2 text-right font-bold">産婦・小児</th>
+                    <th className="py-2.5 px-3 text-right font-bold">外傷・熱傷</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {dpcFacilities.map((f) => {
+                    const d = f.dpc!;
+                    return (
+                      <tr key={f.code} className="hover:bg-sky-50/40">
+                        <td className="py-2 px-3 font-bold text-slate-600 whitespace-nowrap">{f.ward}</td>
+                        <td className="py-2 px-3">
+                          <button
+                            type="button"
+                            onClick={() => onJumpFacility(f.code)}
+                            className="font-bold text-blue-700 hover:underline text-left cursor-pointer"
+                          >
+                            {f.name}
+                          </button>
+                        </td>
+                        <td className="py-2 px-2 text-right font-extrabold text-slate-900">{d.total.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right font-bold text-indigo-700">{d.surgery.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{d.neuro.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{d.cardio.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{d.resp.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{d.digest.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{d.ortho.toLocaleString()}</td>
+                        <td className="py-2 px-2 text-right">{d.obgyn_ped.toLocaleString()}</td>
+                        <td className="py-2 px-3 text-right">{d.trauma.toLocaleString()}</td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* ==================== SUB-TAB 6: REGIONAL COMPREHENSIVE CARE ==================== */}
+        {subTab === 'community' && (
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="px-5 py-3.5 border-b border-slate-100">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                地域包括ケア資源バランス（医科在宅診 × 調剤薬局 × 訪問看護 × 在宅歯科）
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                近畿厚生局（薬局・歯科＋在宅施設基準）および厚労省介護サービス情報公表（訪問看護ステーション）を7区別に統合。マップ右上の「ハザード・レイヤー」から地図上に重ね合わせ可能です。
+              </p>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-900 text-white">
+                    <th className="py-2.5 px-3 text-left font-bold">行政区</th>
+                    <th className="py-2.5 px-2.5 text-right font-bold">65歳以上人口</th>
+                    <th className="py-2.5 px-2.5 text-right font-bold">在宅支援診(医科)</th>
+                    <th className="py-2.5 px-2.5 text-right font-bold">調剤薬局計</th>
+                    <th className="py-2.5 px-2.5 text-right font-bold text-emerald-300">うち在宅薬局</th>
+                    <th className="py-2.5 px-2.5 text-right font-bold text-pink-300">訪問看護ST</th>
+                    <th className="py-2.5 px-2.5 text-right font-bold">歯科診療所計</th>
+                    <th className="py-2.5 px-3 text-right font-bold text-amber-300">うち在宅歯科</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {WARD_ORDER.map((w) => {
+                    const cw = meta.communityCareSummary?.wards?.[w];
+                    const pop65 = wardPopMap[w]?.age_65_plus;
+                    const homeClinics = activeAll.filter(
+                      (f) => f.ward === w && f.tags.includes('home_support_clinic')
+                    ).length;
+                    return (
+                      <tr key={w} className="hover:bg-emerald-50/30">
+                        <td className="py-2.5 px-3 font-extrabold text-slate-800">{w}</td>
+                        <td className="py-2.5 px-2.5 text-right text-slate-600">{pop65 ? pop65.toLocaleString() : '—'}</td>
+                        <td className="py-2.5 px-2.5 text-right font-bold text-blue-700">{homeClinics}</td>
+                        <td className="py-2.5 px-2.5 text-right">{cw?.pharmacy ?? '—'}</td>
+                        <td className="py-2.5 px-2.5 text-right font-bold text-emerald-700">{cw?.home_pharmacy ?? '—'}</td>
+                        <td className="py-2.5 px-2.5 text-right font-bold text-pink-700">{cw?.visiting_nurse ?? '—'}</td>
+                        <td className="py-2.5 px-2.5 text-right">{cw?.dental ?? '—'}</td>
+                        <td className="py-2.5 px-3 text-right font-bold text-amber-700">{cw?.home_dental ?? '—'}</td>
+                      </tr>
+                    );
+                  })}
+                  {meta.communityCareSummary && (
+                    <tr className="bg-slate-100 font-extrabold text-slate-900 border-t-2 border-slate-300">
+                      <td className="py-2.5 px-3">堺市合計</td>
+                      <td className="py-2.5 px-2.5 text-right">{cityPop ? cityPop.age_65_plus.toLocaleString() : '—'}</td>
+                      <td className="py-2.5 px-2.5 text-right text-blue-800">
+                        {activeAll.filter((f) => f.tags.includes('home_support_clinic')).length}
+                      </td>
+                      <td className="py-2.5 px-2.5 text-right">{meta.communityCareSummary.total.pharmacy}</td>
+                      <td className="py-2.5 px-2.5 text-right text-emerald-800">
+                        {meta.communityCareSummary.total.home_pharmacy}
+                      </td>
+                      <td className="py-2.5 px-2.5 text-right text-pink-800">
+                        {meta.communityCareSummary.total.visiting_nurse}
+                      </td>
+                      <td className="py-2.5 px-2.5 text-right">{meta.communityCareSummary.total.dental}</td>
+                      <td className="py-2.5 px-3 text-right text-amber-800">
+                        {meta.communityCareSummary.total.home_dental}
+                      </td>
+                    </tr>
+                  )}
+                </tbody>
+              </table>
+            </div>
+          </section>
+        )}
+
+        {/* ==================== SUB-TAB 7: 2040 FUTURE POPULATION PROJECTION ==================== */}
+        {subTab === 'future2040' && (
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="px-5 py-3.5 border-b border-slate-100">
+              <h3 className="text-sm font-extrabold text-slate-900">
+                2040年 新たな地域医療構想に向けた行政区別 将来推計人口・需給ギャップ（社人研 令和5年推計）
+              </h3>
+              <p className="text-[11px] text-slate-500 mt-0.5">
+                2025年→2040年の総人口・75歳以上（後期高齢者）・年少人口（0〜14歳）の変化率と、現在の医療資源（病床・在宅支援診）の対比。
+              </p>
+            </div>
+            {!meta.futurePopulation ? (
+              <div className="p-8 text-center text-xs text-slate-400">将来推計データを読み込み中です</div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-900 text-white">
+                      <th className="py-2.5 px-3 text-left font-bold">行政区</th>
+                      <th className="py-2.5 px-2 text-right font-bold">2025年総人口</th>
+                      <th className="py-2.5 px-2 text-right font-bold">2040年総人口</th>
+                      <th className="py-2.5 px-2 text-right font-bold">総人口変化</th>
+                      <th className="py-2.5 px-2 text-right font-bold">2025年 75歳+</th>
+                      <th className="py-2.5 px-2 text-right font-bold">2040年 75歳+</th>
+                      <th className="py-2.5 px-2 text-right font-bold text-amber-300">75歳+増減</th>
+                      <th className="py-2.5 px-2 text-right font-bold">2040年高齢化率</th>
+                      <th className="py-2.5 px-3 text-right font-bold text-sky-300">2040年 0-14歳増減</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {(['堺市全体', ...WARD_ORDER] as const).map((w) => {
+                      const d25 = meta.futurePopulation?.wards?.[w]?.['2025'];
+                      const d40 = meta.futurePopulation?.wards?.[w]?.['2040'];
+                      if (!d25 || !d40) return null;
+                      const totPct = (((d40.total - d25.total) / d25.total) * 100).toFixed(1);
+                      const p75Diff = d40.age_75_plus - d25.age_75_plus;
+                      const p75Pct = (((p75Diff) / d25.age_75_plus) * 100).toFixed(1);
+                      const p014Pct = (((d40.age_0_14 - d25.age_0_14) / d25.age_0_14) * 100).toFixed(1);
+                      const isTotal = w === '堺市全体';
+                      return (
+                        <tr
+                          key={w}
+                          className={isTotal ? 'bg-blue-50/80 font-extrabold border-b-2 border-blue-200' : 'hover:bg-slate-50'}
+                        >
+                          <td className="py-2.5 px-3 font-extrabold text-slate-900">{w}</td>
+                          <td className="py-2.5 px-2 text-right">{d25.total.toLocaleString()}</td>
+                          <td className="py-2.5 px-2 text-right">{d40.total.toLocaleString()}</td>
+                          <td className="py-2.5 px-2 text-right text-slate-600">{Number(totPct) >= 0 ? `+${totPct}%` : `${totPct}%`}</td>
+                          <td className="py-2.5 px-2 text-right">{d25.age_75_plus.toLocaleString()}</td>
+                          <td className="py-2.5 px-2 text-right font-bold">{d40.age_75_plus.toLocaleString()}</td>
+                          <td
+                            className={`py-2.5 px-2 text-right font-extrabold ${
+                              p75Diff >= 0 ? 'text-rose-700' : 'text-emerald-700'
+                            }`}
+                          >
+                            {p75Diff >= 0 ? `+${p75Diff.toLocaleString()}` : p75Diff.toLocaleString()} ({Number(p75Pct) >= 0 ? `+${p75Pct}%` : `${p75Pct}%`})
+                          </td>
+                          <td className="py-2.5 px-2 text-right font-bold text-indigo-800">{d40.aging_rate}%</td>
+                          <td className="py-2.5 px-3 text-right text-sky-800 font-bold">
+                            {Number(p014Pct) >= 0 ? `+${p014Pct}%` : `${p014Pct}%`}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+        )}
+
+        {/* ==================== SUB-TAB 8: MONTHLY DIFF & HISTORY ==================== */}
         {subTab === 'history' && (
           <div className="space-y-5">
             <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
