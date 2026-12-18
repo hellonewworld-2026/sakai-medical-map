@@ -300,6 +300,7 @@ export async function importKinkiExcelFile(
     kindRaw: string;
     beds: string[];
     totalBeds: number;
+    pendingBedLabel: string;
     deptTokens: string[];
     status: string;
   }
@@ -307,21 +308,43 @@ export async function importKinkiExcelFile(
   const parsed: RawRec[] = [];
   let cur: RawRec | null = null;
 
+  const normalizeBedLabel = (raw: string): string => {
+    const tn = nfkc(raw);
+    if (tn.includes('感染')) return '感染症';
+    for (const base of ['一般', '療養', '精神', '結核']) {
+      if (tn.startsWith(base)) return base;
+    }
+    return tn;
+  };
+
   const consumeCol8 = (rec: RawRec, text: string) => {
     const t = text.trim();
     if (!t) return;
     const tn = nfkc(t);
-    const mBed = tn.match(/^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?\s+(\d+)$/);
+    const mBed = tn.match(/^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?\s+([\d,]+)$/);
     if (mBed) {
-      const cnt = parseInt(mBed[2], 10);
-      rec.beds.push(`${mBed[1]} ${cnt}`);
+      const cnt = parseInt(mBed[2].replace(/,/g, ''), 10);
+      rec.beds.push(`${normalizeBedLabel(tn)} ${cnt}`);
       rec.totalBeds += cnt;
+      rec.pendingBedLabel = '';
       return;
     }
+    if (/^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?$/.test(tn)) {
+      rec.pendingBedLabel = normalizeBedLabel(tn);
+      return;
+    }
+    if (rec.pendingBedLabel && /^[\d,]+$/.test(tn)) {
+      const cnt = parseInt(tn.replace(/,/g, ''), 10);
+      rec.beds.push(`${rec.pendingBedLabel} ${cnt}`);
+      rec.totalBeds += cnt;
+      rec.pendingBedLabel = '';
+      return;
+    }
+    rec.pendingBedLabel = '';
     if (/^(令和|平成|昭和|令|平|昭)\s*\d+/.test(tn)) return;
     for (const tok of t.split(/[\s　、,]+/)) {
       const clean = tok.trim();
-      if (!clean || /^\d+$/.test(clean)) continue;
+      if (!clean || /^[\d,]+$/.test(clean)) continue;
       if (/^(一般|療養|精神|結核|感染)/.test(nfkc(clean))) continue;
       rec.deptTokens.push(clean);
     }
@@ -346,6 +369,7 @@ export async function importKinkiExcelFile(
         kindRaw: String(row[9] ?? '').trim(),
         beds: [],
         totalBeds: 0,
+        pendingBedLabel: '',
         deptTokens: [],
         status: '現存',
       };

@@ -249,6 +249,7 @@ def parse_kikanzentai_xlsx(xlsx_path: Path) -> tuple[list[dict[str, Any]], str]:
                 "kind_raw": kind_raw,
                 "bed_parts": [],
                 "total_beds": 0,
+                "pending_bed_label": "",
                 "dept_tokens": [],
                 "status": "現存",
                 "doctors_ft": 0,
@@ -266,12 +267,12 @@ def parse_kikanzentai_xlsx(xlsx_path: Path) -> tuple[list[dict[str, Any]], str]:
                 cur["status"] = c9
             if c4:
                 c4n = norm_str(c4).replace(" ", "")
-                m_ft = re.match(r"常勤:(\d+)", c4n)
-                m_pt = re.match(r"非常勤:(\d+)", c4n)
+                m_ft = re.match(r"常勤:([\d,]+)", c4n)
+                m_pt = re.match(r"非常勤:([\d,]+)", c4n)
                 if m_ft:
-                    cur["doctors_ft"] = int(m_ft.group(1))
+                    cur["doctors_ft"] = int(m_ft.group(1).replace(",", ""))
                 elif m_pt:
-                    cur["doctors_pt"] = int(m_pt.group(1))
+                    cur["doctors_pt"] = int(m_pt.group(1).replace(",", ""))
             if c8:
                 _consume_col8(cur, c8)
 
@@ -282,27 +283,52 @@ def parse_kikanzentai_xlsx(xlsx_path: Path) -> tuple[list[dict[str, Any]], str]:
     return sakai, as_of
 
 
+def _normalize_bed_label(raw_label: str) -> str:
+    tn = norm_str(raw_label)
+    if "感染" in tn:
+        return "感染症"
+    for base in ("一般", "療養", "精神", "結核"):
+        if tn.startswith(base):
+            return base
+    return tn
+
+
 def _consume_col8(cur: dict[str, Any], text: str) -> None:
     t = text.strip()
     if not t:
         return
     tn = norm_str(t)
-    # Match bed breakdown rows such as "一般 223", "一般(感染) 7", "療養 155"
-    m_bed = re.match(r"^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?\s+(\d+)$", tn)
+
+    # Case 1: Single-line bed breakdown (including comma-formatted counts like "療養 1,024" or "一般(感染) 7")
+    m_bed = re.match(r"^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?\s+([\d,]+)$", tn)
     if m_bed:
-        label = m_bed.group(1)
-        if "感染" in tn and label == "一般":
-            label = "一般(感染)"
-        cnt = int(m_bed.group(2))
+        label = _normalize_bed_label(tn)
+        cnt = int(m_bed.group(2).replace(",", ""))
         cur["bed_parts"].append(f"{label} {cnt}")
         cur["total_beds"] += cnt
+        cur["pending_bed_label"] = ""
         return
+
+    # Case 2: Standalone bed label wrapped across two rows (e.g. "一般（感染）" followed by "7" on next row)
+    if re.match(r"^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?$", tn):
+        cur["pending_bed_label"] = _normalize_bed_label(tn)
+        return
+
+    # Case 3: Standalone number continuing a pending wrapped bed label
+    if cur.get("pending_bed_label") and re.match(r"^[\d,]+$", tn):
+        cnt = int(tn.replace(",", ""))
+        cur["bed_parts"].append(f"{cur['pending_bed_label']} {cnt}")
+        cur["total_beds"] += cnt
+        cur["pending_bed_label"] = ""
+        return
+
+    cur["pending_bed_label"] = ""
     if re.match(r"^(令和|平成|昭和|令|平|昭)\s*\d+", tn):
         return
     # Otherwise, department tokens (split on spaces / full-width spaces / commas)
     for tok in re.split(r"[\s　、,]+", t):
         tok = tok.strip()
-        if not tok or tok.isdigit():
+        if not tok or tok.replace(",", "").isdigit():
             continue
         if re.match(r"^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?$", norm_str(tok)):
             continue
