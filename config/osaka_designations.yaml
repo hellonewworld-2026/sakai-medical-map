@@ -54,6 +54,11 @@ sources:
     as_of: 第8次医療計画
     urls:
     - https://www.pref.osaka.lg.jp/documents/61693/1006.pdf
+  sakai_kyubyo:
+    title: 堺市 急病診療・休日歯科診療（初期救急）
+    as_of: 堺市公式案内
+    urls:
+    - https://www.city.sakai.lg.jp/kenko/iryokusuri/iryo/kinkyubyoin/kyubyoshika.html
 designations:
   disaster_base:
     label: 地域災害拠点病院
@@ -205,6 +210,14 @@ designations:
       name: 医療法人邦徳会 邦和病院
     - code: '6300583'
       name: 堺市立総合医療センター
+  emergency_primary_center:
+    label: 急病診療センター（初期救急）
+    source: sakai_kyubyo
+    facilities:
+    - code: '6300559'
+      name: 堺市こども急病診療センター
+    - code: '0116068'
+      name: 堺市泉北急病診療センター
   non_emerg_coop:
     label: 初期救急協力診療所（非告示）
     source: emergency

@@ -107,28 +107,34 @@ export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCa
     }
   }
 
-  const q = filter.searchQuery.trim().toLowerCase();
+  const normSearch = (s: string) =>
+    s
+      .normalize('NFKC')
+      .toLowerCase()
+      .replace(/子ども|子供/g, 'こども');
+
+  const q = normSearch(filter.searchQuery.trim());
   if (q) {
     const terms = q.split(/[\s　]+/).filter(Boolean);
     const stdText =
       standardsCatalog && f.std_ids
         ? f.std_ids.map((id) => standardsCatalog[id] || '').join(' ')
         : (f.highlight_stds || []).join(' ');
-    const hay = [
-      f.name,
-      f.address,
-      f.ward,
-      f.tel,
-      f.code,
-      f.status,
-      f.status === '休止' ? '休止中 休止医療機関' : '現存 稼働中',
-      f.hours_summary || '',
-      ...(f.departments || []),
-      ...(f.labels || []),
-      stdText,
-    ]
-      .join(' ')
-      .toLowerCase();
+    const hay = normSearch(
+      [
+        f.name,
+        f.address,
+        f.ward,
+        f.tel,
+        f.code,
+        f.status,
+        f.status === '休止' ? '休止中 休止医療機関' : '現存 稼働中',
+        f.hours_summary || '',
+        ...(f.departments || []),
+        ...(f.labels || []),
+        stdText,
+      ].join(' ')
+    );
     for (const term of terms) {
       if (!hay.includes(term)) return false;
     }

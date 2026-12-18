@@ -71,6 +71,7 @@ export const TAG_CATALOG: { tag: string; label: string; group: string }[] = [
   { tag: 'emergency_psych', label: '精神科救急告示病院', group: '救急・災害' },
   { tag: 'emergency_dialysis', label: '緊急透析対応', group: '救急・災害' },
   { tag: 'disaster_coop', label: '災害医療協力病院', group: '救急・災害' },
+  { tag: 'emergency_primary_center', label: '急病診療センター（初期救急）', group: '救急・災害' },
   { tag: 'non_emerg_coop', label: '初期救急協力診療所（非告示）', group: '救急・災害' },
   { tag: 'advanced_treatment', label: '特定機能病院', group: '医療計画・拠点' },
   { tag: 'regional_support', label: '地域医療支援病院', group: '医療計画・拠点' },
@@ -132,6 +133,7 @@ export const ALL_CATEGORIES: CategoryDef[] = [
   { key: 'emergency_3', label: '救命救急センター', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('emergency_3') },
   { key: 'emergency_general', label: '一般救急告示病院', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('emergency_general') },
   { key: 'emergency_all', label: '救急告示(精神含)', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('emergency_general') || f.tags.includes('emergency_psych') },
+  { key: 'emergency_primary_center', label: '急病診療センター', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('emergency_primary_center') },
   { key: 'emergency_dialysis', label: '緊急透析対応', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('emergency_dialysis') },
   { key: 'disaster_coop', label: '災害医療協力病院', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('disaster_coop') },
   { key: 'non_emerg_coop', label: '初期救急協力診', group: 'emergency', accent: 'red', match: (f) => f.tags.includes('non_emerg_coop') },
@@ -175,6 +177,7 @@ export const TIER_LEGEND: { tier: FacilityTier; label: string; fill: string; rad
   { tier: 'disaster_tertiary', label: '災害拠点・救命救急センター', fill: '#dc2626', radius: 9.5 },
   { tier: 'emergency_general', label: '一般救急告示病院（二次）', fill: '#1d4ed8', radius: 7.5 },
   { tier: 'emergency_psych', label: '精神科救急告示病院', fill: '#7c3aed', radius: 7.5 },
+  { tier: 'emergency_primary_center', label: '急病診療センター（初期救急）', fill: '#ea580c', radius: 6.5 },
   { tier: 'other_hospital', label: 'その他病院', fill: '#475569', radius: 6.5 },
   { tier: 'dialysis_clinic', label: '透析実施クリニック', fill: '#0d9488', radius: 6 },
   { tier: 'major_clinic', label: '有床・主要機能診療所', fill: '#f59e0b', radius: 5 },
@@ -192,6 +195,7 @@ export function computeTier(f: Facility): FacilityTier {
   if (t.includes('disaster_base') || t.includes('emergency_3')) return 'disaster_tertiary';
   if (t.includes('emergency_general')) return 'emergency_general';
   if (t.includes('emergency_psych')) return 'emergency_psych';
+  if (t.includes('emergency_primary_center')) return 'emergency_primary_center';
   if (f.type === '病院') return 'other_hospital';
   if (t.includes('dialysis')) return 'dialysis_clinic';
   if (f.type === '有床診療所' || t.includes('major_clinic') || t.includes('home_support_clinic') || t.includes('chiiki_houkatsu_clinic') || t.includes('ped_primary_clinic') || t.includes('non_emerg_coop')) {
@@ -202,6 +206,7 @@ export function computeTier(f: Facility): FacilityTier {
 
 export function badgeColorClasses(label: string): string {
   if (label.includes('災害拠点') || label.includes('救命救急')) return 'bg-red-100 text-red-800 border-red-200';
+  if (label.includes('急病診療センター')) return 'bg-orange-100 text-orange-900 border-orange-300';
   if (label.includes('精神科救急') || label.includes('認知症')) return 'bg-purple-100 text-purple-800 border-purple-200';
   if (label.includes('救急告示') || label.includes('緊急透析')) return 'bg-blue-100 text-blue-800 border-blue-200';
   if (label.includes('地域医療支援') || label.includes('特定機能') || label.includes('がん') || label.includes('紹介受診重点')) {
@@ -215,6 +220,7 @@ export function badgeColorClasses(label: string): string {
 export function labelToCategoryKey(label: string): string {
   if (label.includes('災害拠点')) return 'disaster_base';
   if (label.includes('救命救急')) return 'emergency_3';
+  if (label.includes('急病診療センター')) return 'emergency_primary_center';
   if (label.includes('緊急透析')) return 'emergency_dialysis';
   if (label.includes('精神科救急')) return 'emergency_all';
   if (label.includes('救急告示')) return 'emergency_general';

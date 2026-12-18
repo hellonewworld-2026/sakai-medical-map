@@ -949,6 +949,8 @@ def compute_tier(f_type: str, tags: set[str]) -> str:
         return "emergency_general"
     if "emergency_psych" in tags:
         return "emergency_psych"
+    if "emergency_primary_center" in tags:
+        return "emergency_primary_center"
     if f_type == "病院":
         return "other_hospital"
     if "dialysis" in tags:
@@ -1287,7 +1289,7 @@ def main() -> None:
 
         if not is_hospital:
             if f_type == "有床診療所" or bool(
-                tags & {"dialysis", "home_support_clinic", "chiiki_houkatsu_clinic", "ped_primary_clinic", "non_emerg_coop"}
+                tags & {"dialysis", "home_support_clinic", "chiiki_houkatsu_clinic", "ped_primary_clinic", "non_emerg_coop", "emergency_primary_center"}
             ):
                 tags.add("major_clinic")
             else:
@@ -1296,6 +1298,7 @@ def main() -> None:
         # Schedule flags from MHLW Navi
         hours_flags: list[str] = []
         hours_summary = ""
+        closed_days_override: list[str] | None = None
         if nr:
             if nr.get("sat_am"):
                 hours_flags.append("sat_am")
@@ -1306,6 +1309,16 @@ def main() -> None:
             if nr.get("night"):
                 hours_flags.append("night")
             hours_summary = nr.get("hours_summary", "")
+
+        # Official Sakai City Emergency Primary Centers (night/holiday specialized)
+        if code == "6300559":
+            hours_flags = ["night", "sat_pm", "sun_hol"]
+            hours_summary = "小児科（中学生以下）｜受付: 平日20:30〜翌4:30 ／ 土17:30〜翌4:30 ／ 日祝9:30〜11:30・12:45〜16:30・17:30〜翌4:30"
+            closed_days_override = []
+        elif code == "0116068":
+            hours_flags = ["night", "sat_pm", "sun_hol"]
+            hours_summary = "内科（高校生以上）｜受付: 土17:30〜20:30 ／ 日祝9:30〜11:30・12:45〜16:30・17:30〜20:30（平日休診）"
+            closed_days_override = ["月", "火", "水", "木", "金"]
 
         # Match Bed Function Report (4-function beds + clinical activity)
         bfr = bfr_by_name.get(nk)
@@ -1400,7 +1413,7 @@ def main() -> None:
             "std_ids": std_ids,
             "start_dates": start_dates,
             "website": nr["website"] if nr and nr.get("website") else "",
-            "closed_days": nr["closed_days"] if nr and nr.get("closed_days") else [],
+            "closed_days": closed_days_override if closed_days_override is not None else (nr["closed_days"] if nr and nr.get("closed_days") else []),
             "hours_flags": hours_flags,
             "hours_summary": hours_summary,
             "doctors_ft": rec["doctors_ft"],

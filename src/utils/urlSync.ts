@@ -11,6 +11,7 @@ const VALID_TIERS = new Set<string>([
   'disaster_tertiary',
   'emergency_general',
   'emergency_psych',
+  'emergency_primary_center',
   'other_hospital',
   'dialysis_clinic',
   'major_clinic',

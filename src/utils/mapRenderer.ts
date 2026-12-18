@@ -308,6 +308,7 @@ export async function renderMapSnapshotDataUrl(
     emergency_psych: 5,
     emergency_general: 6,
     disaster_tertiary: 7,
+    emergency_primary_center: 8,
   };
   const sorted = [...facilities].sort(
     (a, b) => (tierPriority[computeTier(a)] || 0) - (tierPriority[computeTier(b)] || 0)
@@ -338,7 +339,13 @@ export async function renderMapSnapshotDataUrl(
     const labelTargets = sorted
       .filter((f) => {
         const tier = computeTier(f);
-        return tier === 'disaster_tertiary' || tier === 'emergency_general' || tier === 'emergency_psych' || facilities.length <= 35;
+        return (
+          tier === 'disaster_tertiary' ||
+          tier === 'emergency_general' ||
+          tier === 'emergency_psych' ||
+          tier === 'emergency_primary_center' ||
+          facilities.length <= 35
+        );
       })
       .reverse();
 

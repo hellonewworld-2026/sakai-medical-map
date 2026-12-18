@@ -1,7 +1,7 @@
 {
   "versionLabel": "令和8年12月1日現在",
   "updatedAt": "2026-12-19",
-  "updatedAtIso": "2026-12-19T04:35:38+09:00",
+  "updatedAtIso": "2026-12-19T05:36:26+09:00",
   "sourceNote": "近畿厚生局（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋病床/外来機能報告（令和7年度）＋DPC実績＋社人研2040推計＋堺市人口（令和08年10月末現在）＋大阪府指定",
   "counts": {
     "total": 755,
@@ -19,7 +19,7 @@
     "hazardTsunami": 63,
     "hazardLandslide": 0,
     "onlineCare": 129,
-    "nightCare": 517,
+    "nightCare": 519,
     "satPmCare": 108,
     "sunHolCare": 42,
     "fallbackCentroids": 0
@@ -892,6 +892,13 @@
         "as_of": "第8次医療計画",
         "urls": [
           "https://www.pref.osaka.lg.jp/documents/61693/1006.pdf"
+        ]
+      },
+      "sakai_kyubyo": {
+        "title": "堺市 急病診療・休日歯科診療（初期救急）",
+        "as_of": "堺市公式案内",
+        "urls": [
+          "https://www.city.sakai.lg.jp/kenko/iryokusuri/iryo/kinkyubyoin/kyubyoshika.html"
         ]
       }
     }

@@ -675,6 +675,7 @@ export function MapView({
       emergency_psych: 5,
       emergency_general: 6,
       disaster_tertiary: 7,
+      emergency_primary_center: 8,
     };
 
     const groups = new Map<string, Facility[]>();
