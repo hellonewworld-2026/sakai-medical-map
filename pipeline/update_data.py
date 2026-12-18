@@ -1226,6 +1226,11 @@ def main() -> None:
             f_type = "診療所"
 
         nr = navi_by_name_ward.get((nk, ward))
+        if not nr:
+            # Try matching last whitespace-separated token (e.g. "社会医療法人清恵会 清恵会病院" -> "清恵会病院")
+            parts = re.split(r"[\s　]+", rec["name"].strip())
+            if len(parts) >= 2:
+                nr = navi_by_name_ward.get((norm_match_key(parts[-1]), ward))
         if not nr and rec["tel"]:
             cand = navi_by_tel.get(norm_tel(rec["tel"]))
             if cand and extract_ward(cand.get("address", "")) == ward:
@@ -1327,23 +1332,32 @@ def main() -> None:
             op_matched += 1
 
         # Resolve coordinates
+        # Priority: 1. MHLW Navi official building-level coords (most accurate; avoids GSI cho-centroid drift)
+        #           2. Cached coords (matching address or verified_seed)
+        #           3. GSI AddressSearch API
+        #           4. Ward centroid fallback
         lat: float | None = None
         lng: float | None = None
         geo_source = ""
 
-        cached = geo_cache.get(code)
-        if cached and cached.get("lat") and cached.get("lng") and (
-            cached.get("source") == "verified_seed" or norm_str(cached.get("address", "")) == norm_str(rec["address"])
-        ):
-            lat, lng = float(cached["lat"]), float(cached["lng"])
-            geo_source = cached.get("source", "cache")
-
-        if lat is None and nr and nr.get("lat") and nr.get("lng"):
+        if nr and nr.get("lat") and nr.get("lng"):
             nlat, nlng = float(nr["lat"]), float(nr["lng"])
             if point_in_ward(nlat, nlng, ward, polygons):
                 lat, lng = nlat, nlng
                 geo_source = "mhlw_navi"
                 geo_cache[code] = {"lat": round(lat, 6), "lng": round(lng, 6), "address": rec["address"], "source": geo_source}
+            elif point_in_sakai(nlat, nlng, polygons):
+                lat, lng = nlat, nlng
+                geo_source = "mhlw_navi_border"
+                geo_cache[code] = {"lat": round(lat, 6), "lng": round(lng, 6), "address": rec["address"], "source": geo_source}
+
+        if lat is None:
+            cached = geo_cache.get(code)
+            if cached and cached.get("lat") and cached.get("lng") and (
+                cached.get("source") == "verified_seed" or norm_str(cached.get("address", "")) == norm_str(rec["address"])
+            ):
+                lat, lng = float(cached["lat"]), float(cached["lng"])
+                geo_source = cached.get("source", "cache")
 
         if lat is None and not args.skip_geocode:
             gsi_res = geocode_gsi(rec["address"], ward, polygons)
@@ -1361,13 +1375,9 @@ def main() -> None:
             time.sleep(0.08)
 
         if lat is None:
-            if nr and nr.get("lat") and nr.get("lng") and point_in_sakai(float(nr["lat"]), float(nr["lng"]), polygons):
-                lat, lng = float(nr["lat"]), float(nr["lng"])
-                geo_source = "mhlw_navi_border"
-            else:
-                lat, lng = WARD_CENTROIDS.get(ward, (34.5733, 135.4830))
-                geo_source = "ward_centroid_fallback"
-                fallback_centroids += 1
+            lat, lng = WARD_CENTROIDS.get(ward, (34.5733, 135.4830))
+            geo_source = "ward_centroid_fallback"
+            fallback_centroids += 1
 
         tier = compute_tier(f_type, tags)
         item: dict[str, Any] = {

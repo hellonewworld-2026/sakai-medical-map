@@ -1,7 +1,7 @@
 {
   "versionLabel": "令和8年12月1日現在",
-  "updatedAt": "2026-12-18",
-  "updatedAtIso": "2026-12-18T22:48:11+09:00",
+  "updatedAt": "2026-12-19",
+  "updatedAtIso": "2026-12-19T04:35:38+09:00",
   "sourceNote": "近畿厚生局（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋病床/外来機能報告（令和7年度）＋DPC実績＋社人研2040推計＋堺市人口（令和08年10月末現在）＋大阪府指定",
   "counts": {
     "total": 755,
@@ -11,17 +11,17 @@
     "clinicsWithBeds": 18,
     "clinicsNoBeds": 694,
     "clinicsTotal": 712,
-    "naviMatched": 613,
+    "naviMatched": 626,
     "bfrMatched": 54,
     "outpatientMatched": 50,
     "dpcMatched": 17,
-    "hazardFlood": 167,
+    "hazardFlood": 173,
     "hazardTsunami": 63,
     "hazardLandslide": 0,
     "onlineCare": 129,
-    "nightCare": 508,
-    "satPmCare": 103,
-    "sunHolCare": 39,
+    "nightCare": 517,
+    "satPmCare": 108,
+    "sunHolCare": 42,
     "fallbackCentroids": 0
   },
   "wardSummary": {
@@ -91,20 +91,20 @@
   },
   "deptGroupCounts": {
     "naika": 452,
-    "shokaki": 153,
-    "junkanki": 103,
+    "shokaki": 154,
+    "junkanki": 104,
     "kokyuki": 49,
-    "tonyobyo": 40,
-    "jinzo": 35,
-    "shinkei_naika": 35,
-    "geka": 120,
+    "tonyobyo": 42,
+    "jinzo": 36,
+    "shinkei_naika": 36,
+    "geka": 121,
     "seikei": 130,
     "keisei": 29,
-    "sanfujinka": 42,
+    "sanfujinka": 43,
     "ganka": 85,
     "jibika": 48,
     "hifuka": 94,
-    "hinyoki": 43,
+    "hinyoki": 44,
     "seishin": 110,
     "riha": 163,
     "houshasen": 64,
@@ -753,9 +753,9 @@
   },
   "communityCareSummary": {
     "total": {
-      "pharmacy": 412,
-      "home_pharmacy": 384,
-      "dental": 441,
+      "pharmacy": 415,
+      "home_pharmacy": 386,
+      "dental": 444,
       "home_dental": 90,
       "visiting_nurse": 210
     },
@@ -763,7 +763,7 @@
       "堺区": {
         "pharmacy": 91,
         "home_pharmacy": 84,
-        "dental": 101,
+        "dental": 102,
         "home_dental": 21,
         "visiting_nurse": 39
       },
@@ -775,23 +775,23 @@
         "visiting_nurse": 39
       },
       "西区": {
-        "pharmacy": 75,
-        "home_pharmacy": 69,
+        "pharmacy": 76,
+        "home_pharmacy": 70,
         "dental": 73,
         "home_dental": 15,
         "visiting_nurse": 39
       },
       "中区": {
-        "pharmacy": 61,
+        "pharmacy": 62,
         "home_pharmacy": 60,
         "dental": 49,
         "home_dental": 12,
         "visiting_nurse": 40
       },
       "東区": {
-        "pharmacy": 37,
-        "home_pharmacy": 31,
-        "dental": 51,
+        "pharmacy": 38,
+        "home_pharmacy": 32,
+        "dental": 52,
         "home_dental": 9,
         "visiting_nurse": 19
       },
@@ -805,7 +805,7 @@
       "南区": {
         "pharmacy": 49,
         "home_pharmacy": 46,
-        "dental": 62,
+        "dental": 63,
         "home_dental": 17,
         "visiting_nurse": 22
       }

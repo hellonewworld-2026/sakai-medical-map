@@ -1,45 +1,39 @@
 {
   "0101896": {
-    "lat": 34.584461,
-    "lng": 135.490555,
+    "lat": 34.584881,
+    "lng": 135.491363,
     "address": "堺市堺区今池町三丁３番１６号",
-    "geo_title": "大阪府堺市堺区今池町三丁３番１６号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118403": {
-    "lat": 34.577385,
-    "lng": 135.464859,
+    "lat": 34.577548,
+    "lng": 135.464838,
     "address": "堺市堺区大浜北町一丁８番８号",
-    "geo_title": "大阪府堺市堺区大浜北町一丁８番８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0102928": {
-    "lat": 34.572166,
-    "lng": 135.485703,
+    "lat": 34.572327,
+    "lng": 135.48592,
     "address": "堺市堺区榎元町一丁５番１号",
-    "geo_title": "大阪府堺市堺区榎元町一丁５番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0100187": {
-    "lat": 34.563084,
-    "lng": 135.465912,
+    "lat": 34.563105,
+    "lng": 135.4657,
     "address": "堺市堺区東湊町六丁３８３番地",
-    "geo_title": "大阪府堺市堺区東湊町六丁３８３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0107380": {
-    "lat": 34.563507,
-    "lng": 135.478119,
+    "lat": 34.56355,
+    "lng": 135.477865,
     "address": "堺市堺区大仙中町２番８号",
-    "geo_title": "大阪府堺市堺区大仙中町２番８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121548": {
-    "lat": 34.587833,
-    "lng": 135.48819,
+    "lat": 34.587908,
+    "lng": 135.488447,
     "address": "堺市堺区北清水町二丁４番１号",
-    "geo_title": "大阪府堺市堺区北清水町二丁４番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000407": {
     "lat": 34.558006,
@@ -49,25 +43,22 @@
     "source": "verified_seed"
   },
   "0123536": {
-    "lat": 34.595974,
-    "lng": 135.471939,
+    "lat": 34.596213,
+    "lng": 135.472059,
     "address": "堺市堺区松屋町一丁４番地の１",
-    "geo_title": "大阪府堺市堺区松屋町一丁４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000662": {
-    "lat": 34.570877,
-    "lng": 135.474564,
+    "lat": 34.570966,
+    "lng": 135.474893,
     "address": "堺市堺区南安井町１丁１番１号",
-    "geo_title": "大阪府堺市堺区南安井町一丁１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000613": {
-    "lat": 34.561203,
-    "lng": 135.47023,
+    "lat": 34.560717,
+    "lng": 135.470311,
     "address": "堺市堺区協和町四丁４６５",
-    "geo_title": "大阪府堺市堺区協和町四丁４６５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001058": {
     "lat": 34.565735,
@@ -91,151 +82,130 @@
     "source": "verified_seed"
   },
   "6001041": {
-    "lat": 34.56897,
-    "lng": 135.479401,
+    "lat": 34.569049,
+    "lng": 135.479337,
     "address": "堺市堺区永代町６丁２－１４",
-    "geo_title": "大阪府堺市堺区永代町六丁２番１４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000803": {
-    "lat": 34.591873,
-    "lng": 135.479477,
+    "lat": 34.591908,
+    "lng": 135.479836,
     "address": "堺市堺区三宝町２丁１３１－５シャーメゾンルアナ１Ｆ",
-    "geo_title": "大阪府堺市堺区三宝町二丁１３１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123726": {
-    "lat": 34.55331,
-    "lng": 135.472153,
+    "lat": 34.553412,
+    "lng": 135.472172,
     "address": "堺市堺区緑ケ丘南町三丁２番１８号　山本ビル１階",
-    "geo_title": "大阪府堺市堺区緑ヶ丘南町三丁２番１８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001389": {
-    "lat": 34.575897,
-    "lng": 135.478561,
+    "lat": 34.575854,
+    "lng": 135.478476,
     "address": "堺市堺区市之町東５丁２－１４－３０１",
-    "geo_title": "大阪府堺市堺区市之町東五丁２番１４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000985": {
-    "lat": 34.576015,
-    "lng": 135.484711,
+    "lat": 34.57641,
+    "lng": 135.484836,
     "address": "堺市堺区三国ケ丘御幸通５９番地南海堺東ビル８階　南海堺東駅クリニックセンター",
-    "geo_title": "大阪府堺市堺区三国ヶ丘御幸通５９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000027": {
-    "lat": 34.583836,
-    "lng": 135.499863,
+    "lat": 34.583715,
+    "lng": 135.499752,
     "address": "堺市堺区浅香山町三丁４番２８号",
-    "geo_title": "大阪府堺市堺区浅香山町三丁４番２８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001512": {
-    "lat": 34.56345,
-    "lng": 135.473724,
+    "lat": 34.563759,
+    "lng": 135.473773,
     "address": "堺市堺区大仙西町六丁１７６番地",
-    "geo_title": "大阪府堺市堺区大仙西町六丁１７６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001413": {
-    "lat": 34.566582,
-    "lng": 135.490829,
+    "lat": 34.566633,
+    "lng": 135.490725,
     "address": "堺市堺区向陵西町４丁１２番２１号",
-    "geo_title": "大阪府堺市堺区向陵西町四丁１２番２１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122041": {
-    "lat": 34.572857,
-    "lng": 135.483917,
+    "lat": 34.572771,
+    "lng": 135.483892,
     "address": "堺市堺区三国ケ丘御幸通８番地三国ケ丘ビル４階",
-    "geo_title": "大阪府堺市堺区三国ヶ丘御幸通８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000654": {
-    "lat": 34.565022,
-    "lng": 135.492065,
+    "lat": 34.564828,
+    "lng": 135.491781,
     "address": "堺市堺区向陵西町４丁１１番１５号三国ヶ丘駅前ビル２Ｆ",
-    "geo_title": "大阪府堺市堺区向陵西町四丁１１番１５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000670": {
-    "lat": 34.569649,
-    "lng": 135.45871,
+    "lat": 34.569577,
+    "lng": 135.458756,
     "address": "堺市堺区出島海岸通二丁６番２０号",
-    "geo_title": "大阪府堺市堺区出島海岸通二丁６番２０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001132": {
-    "lat": 34.566032,
-    "lng": 135.494125,
+    "lat": 34.566133,
+    "lng": 135.494031,
     "address": "堺市堺区向陵中町二丁３番１３号",
-    "geo_title": "大阪府堺市堺区向陵中町二丁３番１３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121498": {
-    "lat": 34.56641,
-    "lng": 135.491867,
+    "lat": 34.566355,
+    "lng": 135.491781,
     "address": "堺市堺区向陵西町四丁１０番８号サンライズガーデン三国ケ丘１階",
-    "geo_title": "大阪府堺市堺区向陵西町四丁１０番８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000324": {
-    "lat": 34.57761,
-    "lng": 135.476379,
+    "lat": 34.577632,
+    "lng": 135.476504,
     "address": "堺市堺区熊野町東三丁１番２７号",
-    "geo_title": "大阪府堺市堺区熊野町東三丁１番２７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118700": {
-    "lat": 34.587761,
-    "lng": 135.483032,
+    "lat": 34.587797,
+    "lng": 135.483114,
     "address": "堺市堺区綾之町東一丁１番３２号",
-    "geo_title": "大阪府堺市堺区綾之町東一丁１番３２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120185": {
-    "lat": 34.577534,
-    "lng": 135.496078,
+    "lat": 34.577076,
+    "lng": 135.495585,
     "address": "堺市堺区田出井町１番１－１００号",
-    "geo_title": "大阪府堺市堺区田出井町１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119013": {
-    "lat": 34.564518,
-    "lng": 135.462204,
+    "lat": 34.564577,
+    "lng": 135.461922,
     "address": "堺市堺区楠町一丁１番１号",
-    "geo_title": "大阪府堺市堺区楠町一丁１番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0109915": {
-    "lat": 34.588409,
-    "lng": 135.490768,
+    "lat": 34.588436,
+    "lng": 135.490835,
     "address": "堺市堺区香ケ丘町一丁３番９号",
-    "geo_title": "大阪府堺市堺区香ヶ丘町一丁３番９号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117769": {
-    "lat": 34.572105,
-    "lng": 135.470535,
+    "lat": 34.572104,
+    "lng": 135.470449,
     "address": "堺市堺区少林寺町東二丁２番４号",
-    "geo_title": "大阪府堺市堺区少林寺町東二丁２番４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000787": {
-    "lat": 34.565228,
-    "lng": 135.493179,
+    "lat": 34.565189,
+    "lng": 135.493142,
     "address": "堺市堺区向陵中町二丁６番１号パパラギヨシビル５階",
-    "geo_title": "大阪府堺市堺区向陵中町二丁６番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000373": {
-    "lat": 34.574863,
-    "lng": 135.460556,
+    "lat": 34.574882,
+    "lng": 135.460672,
     "address": "堺市堺区大浜南町２丁２番１６号",
-    "geo_title": "大阪府堺市堺区大浜南町二丁２番１６号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001496": {
     "lat": 34.575378,
@@ -245,32 +215,28 @@
     "source": "verified_seed"
   },
   "6001629": {
-    "lat": 34.572697,
-    "lng": 135.483536,
+    "lat": 34.572438,
+    "lng": 135.483337,
     "address": "堺市堺区三国ヶ丘御幸通２番地１谷和ビル２階",
-    "geo_title": "大阪府堺市堺区三国ヶ丘御幸通２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000845": {
-    "lat": 34.570713,
-    "lng": 135.459915,
+    "lat": 34.570743,
+    "lng": 135.459894,
     "address": "堺市堺区出島海岸通一丁１５番１号",
-    "geo_title": "大阪府堺市堺区出島海岸通一丁１５番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0115847": {
-    "lat": 34.58329,
-    "lng": 135.485947,
+    "lat": 34.583242,
+    "lng": 135.486003,
     "address": "堺市堺区北庄町二丁１番１０号",
-    "geo_title": "大阪府堺市堺区北庄町二丁１番１０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122884": {
-    "lat": 34.577534,
-    "lng": 135.496078,
+    "lat": 34.577521,
+    "lng": 135.496669,
     "address": "堺市堺区田出井町１番１－２０８号ベルマージュ堺２階",
-    "geo_title": "大阪府堺市堺区田出井町１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122645": {
     "lat": 34.585426,
@@ -280,46 +246,40 @@
     "source": "verified_seed"
   },
   "6000183": {
-    "lat": 34.575027,
-    "lng": 135.481445,
+    "lat": 34.575049,
+    "lng": 135.481253,
     "address": "堺市堺区中瓦町一丁１番１２号エルビル１階",
-    "geo_title": "大阪府堺市堺区中瓦町一丁１番１２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001462": {
-    "lat": 34.594856,
-    "lng": 135.481125,
+    "lat": 34.594607,
+    "lng": 135.481694,
     "address": "堺市堺区鉄砲町１番地イオンモール堺鉄砲町１階",
-    "geo_title": "大阪府堺市堺区鉄砲町１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123114": {
-    "lat": 34.564232,
-    "lng": 135.475647,
+    "lat": 34.564244,
+    "lng": 135.475588,
     "address": "堺市堺区大仙西町六丁１５７番１号プランドールＦⅡ１階",
-    "geo_title": "大阪府堺市堺区大仙西町六丁１５７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001314": {
-    "lat": 34.569099,
-    "lng": 135.490326,
+    "lat": 34.568994,
+    "lng": 135.490253,
     "address": "堺市堺区榎元町６丁５番１２号",
-    "geo_title": "大阪府堺市堺区榎元町六丁５番１２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000258": {
     "lat": 34.578854,
-    "lng": 135.485229,
+    "lng": 135.485392,
     "address": "堺市堺区南向陽町二丁３番７号",
-    "geo_title": "大阪府堺市堺区南向陽町二丁３番７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116829": {
-    "lat": 34.578026,
-    "lng": 135.487991,
+    "lat": 34.578076,
+    "lng": 135.487975,
     "address": "堺市堺区南田出井町２－５－２０",
-    "geo_title": "大阪府堺市堺区南田出井町二丁５番２０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001298": {
     "lat": 34.568619,
@@ -329,81 +289,70 @@
     "source": "verified_seed"
   },
   "0120011": {
-    "lat": 34.567383,
-    "lng": 135.473175,
+    "lat": 34.567494,
+    "lng": 135.473171,
     "address": "堺市堺区京町通２番７号",
-    "geo_title": "大阪府堺市堺区京町通２番７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121423": {
-    "lat": 34.583088,
-    "lng": 135.47966,
+    "lat": 34.582992,
+    "lng": 135.479698,
     "address": "堺市堺区宿屋町東二丁１番５号",
-    "geo_title": "大阪府堺市堺区宿屋町東二丁１番５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000423": {
-    "lat": 34.584332,
-    "lng": 135.476288,
+    "lat": 34.584381,
+    "lng": 135.476198,
     "address": "堺市堺区材木町西３丁１－２８",
-    "geo_title": "大阪府堺市堺区材木町西三丁１番２８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121563": {
-    "lat": 34.578453,
-    "lng": 135.49852,
+    "lat": 34.578354,
+    "lng": 135.498474,
     "address": "堺市堺区東雲西町一丁３番９号",
-    "geo_title": "大阪府堺市堺区東雲西町一丁３番９号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0109741": {
-    "lat": 34.5737,
-    "lng": 135.466766,
+    "lat": 34.573632,
+    "lng": 135.466866,
     "address": "堺市堺区少林寺町西２－２－２０",
-    "geo_title": "大阪府堺市堺区少林寺町西二丁２番２０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000241": {
-    "lat": 34.573238,
-    "lng": 135.485367,
+    "lat": 34.573188,
+    "lng": 135.485253,
     "address": "堺市堺区南三国ケ丘町一丁２番２５号",
-    "geo_title": "大阪府堺市堺区南三国ヶ丘町一丁２番２５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119724": {
-    "lat": 34.587559,
-    "lng": 135.483429,
+    "lat": 34.587603,
+    "lng": 135.483586,
     "address": "堺市堺区綾之町東一丁２番３５号グランツハイム１階",
-    "geo_title": "大阪府堺市堺区綾之町東一丁２番３５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123858": {
-    "lat": 34.578655,
-    "lng": 135.466705,
+    "lat": 34.578715,
+    "lng": 135.466671,
     "address": "堺市堺区住吉橋町一丁５番３号",
-    "geo_title": "大阪府堺市堺区住吉橋町一丁５番３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6000951": {
     "lat": 34.565022,
-    "lng": 135.495987,
+    "lng": 135.495864,
     "address": "堺市堺区向陵中町六丁４番１０号",
-    "geo_title": "大阪府堺市堺区向陵中町六丁４番１０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119179": {
-    "lat": 34.580967,
-    "lng": 135.470078,
+    "lat": 34.580964,
+    "lng": 135.470115,
     "address": "堺市堺区戎島町三丁４番",
-    "geo_title": "大阪府堺市堺区戎島町三丁４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120649": {
-    "lat": 34.562172,
-    "lng": 135.479782,
+    "lat": 34.562272,
+    "lng": 135.47981,
     "address": "堺市堺区大仙中町７番１８号",
-    "geo_title": "大阪府堺市堺区大仙中町７番１８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6001587": {
     "lat": 34.565163,
@@ -413,11 +362,10 @@
     "source": "verified_seed"
   },
   "6500141": {
-    "lat": 34.574902,
-    "lng": 135.514343,
+    "lat": 34.575133,
+    "lng": 135.514223,
     "address": "堺市北区蔵前町２丁１５番３９号",
-    "geo_title": "大阪府堺市北区蔵前町二丁１５番３９号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0108180": {
     "lat": 34.581081,
@@ -427,88 +375,76 @@
     "source": "verified_seed"
   },
   "0121647": {
-    "lat": 34.5467,
-    "lng": 135.488541,
+    "lat": 34.546746,
+    "lng": 135.488032,
     "address": "堺市北区百舌鳥陵南町一丁７７番地の１",
-    "geo_title": "大阪府堺市北区百舌鳥陵南町一丁７７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0104742": {
-    "lat": 34.560852,
-    "lng": 135.537384,
+    "lat": 34.560496,
+    "lng": 135.537666,
     "address": "堺市北区中村町４５０番地",
-    "geo_title": "大阪府堺市北区中村町４５０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119971": {
-    "lat": 34.561722,
-    "lng": 135.50267,
+    "lat": 34.561439,
+    "lng": 135.502752,
     "address": "堺市北区黒土町３００２番地５",
-    "geo_title": "大阪府堺市北区黒土町３００２番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0100153": {
-    "lat": 34.574261,
-    "lng": 135.498184,
+    "lat": 34.574216,
+    "lng": 135.498613,
     "address": "堺市北区中長尾町二丁４番３号",
-    "geo_title": "大阪府堺市北区中長尾町二丁４番３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500703": {
-    "lat": 34.565651,
-    "lng": 135.515381,
+    "lat": 34.565661,
+    "lng": 135.516668,
     "address": "堺市北区新金岡町５丁１番３号",
-    "geo_title": "大阪府堺市北区新金岡町五丁１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500331": {
-    "lat": 34.569073,
-    "lng": 135.50032,
+    "lat": 34.569494,
+    "lng": 135.500447,
     "address": "堺市北区東三国ケ丘町四丁１番２５号",
-    "geo_title": "大阪府堺市北区東三国ヶ丘町四丁１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500596": {
-    "lat": 34.566887,
-    "lng": 135.515793,
+    "lat": 34.567245,
+    "lng": 135.516334,
     "address": "堺市北区新金岡町４－１－７",
-    "geo_title": "大阪府堺市北区新金岡町四丁１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0103462": {
-    "lat": 34.57233,
-    "lng": 135.504929,
+    "lat": 34.567828,
+    "lng": 135.507918,
     "address": "堺市北区長曾根町１１７９番地の３",
-    "geo_title": "大阪府堺市北区長曽根町１１７９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "9900116": {
-    "lat": 34.571068,
-    "lng": 135.503387,
+    "lat": 34.570438,
+    "lng": 135.503113,
     "address": "堺市北区長曾根町１１８０番地",
-    "geo_title": "大阪府堺市北区長曽根町１１８０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501321": {
-    "lat": 34.552914,
-    "lng": 135.514816,
+    "lat": 34.552808,
+    "lng": 135.51486,
     "address": "堺市北区金岡町１４１４－２",
-    "geo_title": "大阪府堺市北区金岡町１４１４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0124021": {
-    "lat": 34.570789,
-    "lng": 135.500916,
+    "lat": 34.570744,
+    "lng": 135.500946,
     "address": "堺市北区東三国ケ丘町五丁７番５号",
-    "geo_title": "大阪府堺市北区東三国ヶ丘町五丁７番５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500067": {
-    "lat": 34.57555,
-    "lng": 135.518494,
+    "lat": 34.575605,
+    "lng": 135.51825,
     "address": "堺市北区蔵前町３丁５番４７号",
-    "geo_title": "大阪府堺市北区蔵前町三丁５番４７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501370": {
     "lat": 34.546875,
@@ -518,11 +454,10 @@
     "source": "verified_seed"
   },
   "0123288": {
-    "lat": 34.546875,
-    "lng": 135.492599,
+    "lat": 34.54708,
+    "lng": 135.493087,
     "address": "堺市北区百舌鳥陵南町二丁６２６番地センターコート・ナカモズＢＬＤ　Ｂ－５",
-    "geo_title": "大阪府堺市北区百舌鳥陵南町二丁６２６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500927": {
     "lat": 34.553627,
@@ -532,221 +467,190 @@
     "source": "verified_seed"
   },
   "6501206": {
-    "lat": 34.557587,
-    "lng": 135.507935,
+    "lat": 34.557718,
+    "lng": 135.508002,
     "address": "堺市北区長曽根町３０８２番地１クリニックステーションなかもず２Ｆ－Ｂ",
-    "geo_title": "大阪府堺市北区長曽根町３０８２番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500299": {
-    "lat": 34.566521,
-    "lng": 135.507141,
+    "lat": 34.566661,
+    "lng": 135.507474,
     "address": "堺市北区長曾根町１４６７番地１　メディカルエイトワンビル２Ｆ",
-    "geo_title": "大阪府堺市北区長曽根町１４６７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500653": {
-    "lat": 34.554512,
-    "lng": 135.513245,
+    "lat": 34.554996,
+    "lng": 135.51278,
     "address": "堺市北区金岡町１３８２番１",
-    "geo_title": "大阪府堺市北区金岡町１３８２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500497": {
-    "lat": 34.55143,
-    "lng": 135.502274,
+    "lat": 34.55169,
+    "lng": 135.502725,
     "address": "堺市北区百舌鳥梅町３丁２１番地７",
-    "geo_title": "大阪府堺市北区百舌鳥梅町三丁２１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500422": {
-    "lat": 34.564327,
-    "lng": 135.51236,
+    "lat": 34.564467,
+    "lng": 135.511862,
     "address": "堺市北区長曽根町３０６５番地１",
-    "geo_title": "大阪府堺市北区長曽根町３０６５番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117496": {
-    "lat": 34.554371,
-    "lng": 135.498856,
+    "lat": 34.554301,
+    "lng": 135.499197,
     "address": "堺市北区百舌鳥梅町一丁９番１３号",
-    "geo_title": "大阪府堺市北区百舌鳥梅町一丁９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0115334": {
-    "lat": 34.560024,
-    "lng": 135.498764,
+    "lat": 34.559939,
+    "lng": 135.498975,
     "address": "堺市北区百舌鳥梅北町４－１６３",
-    "geo_title": "大阪府堺市北区百舌鳥梅北町四丁１６３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120698": {
-    "lat": 34.552387,
-    "lng": 135.490097,
+    "lat": 34.552107,
+    "lng": 135.489782,
     "address": "堺市北区百舌鳥本町二丁４０１番地",
-    "geo_title": "大阪府堺市北区百舌鳥本町二丁４０１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500083": {
-    "lat": 34.555115,
-    "lng": 135.501541,
+    "lat": 34.55494,
+    "lng": 135.500975,
     "address": "堺市北区中百舌鳥町四丁６１５番１",
-    "geo_title": "大阪府堺市北区中百舌鳥町四丁６１５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0115722": {
-    "lat": 34.583397,
-    "lng": 135.508301,
+    "lat": 34.583354,
+    "lng": 135.50814,
     "address": "堺市北区東浅香山町二丁３３７番",
-    "geo_title": "大阪府堺市北区東浅香山町二丁３３７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501131": {
-    "lat": 34.55537,
-    "lng": 135.511414,
+    "lat": 34.554801,
+    "lng": 135.511141,
     "address": "堺市北区金岡町１１８２番地４５",
-    "geo_title": "大阪府堺市北区金岡町１１８２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116399": {
-    "lat": 34.58202,
-    "lng": 135.503738,
+    "lat": 34.581965,
+    "lng": 135.502974,
     "address": "堺市北区東浅香山町一丁５１番５号",
-    "geo_title": "大阪府堺市北区東浅香山町一丁５１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500034": {
-    "lat": 34.57476,
-    "lng": 135.524017,
+    "lat": 34.574772,
+    "lng": 135.523778,
     "address": "堺市北区南花田町３０２番地の１４",
-    "geo_title": "大阪府堺市北区南花田町３０２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0115839": {
-    "lat": 34.552231,
-    "lng": 135.494263,
+    "lat": 34.552801,
+    "lng": 135.493976,
     "address": "堺市北区百舌鳥梅町２－４１８",
-    "geo_title": "大阪府堺市北区百舌鳥梅町二丁４１８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120508": {
-    "lat": 34.578636,
-    "lng": 135.500473,
+    "lat": 34.578576,
+    "lng": 135.500502,
     "address": "堺市北区東雲東町二丁１番１５号",
-    "geo_title": "大阪府堺市北区東雲東町二丁１番１５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122934": {
-    "lat": 34.586643,
-    "lng": 135.519608,
+    "lat": 34.586576,
+    "lng": 135.519861,
     "address": "堺市北区北花田町四丁９９番地の１５",
-    "geo_title": "大阪府堺市北区北花田町四丁９９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121480": {
-    "lat": 34.558971,
-    "lng": 135.52005,
+    "lat": 34.559329,
+    "lng": 135.519723,
     "address": "堺市北区金岡町２３０５番地",
-    "geo_title": "大阪府堺市北区金岡町２３０５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501248": {
-    "lat": 34.558754,
-    "lng": 135.490295,
+    "lat": 34.557717,
+    "lng": 135.489087,
     "address": "堺市北区百舌鳥赤畑町３丁１８６番地",
-    "geo_title": "大阪府堺市北区百舌鳥赤畑町三丁１８６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501156": {
-    "lat": 34.558819,
-    "lng": 135.492691,
+    "lat": 34.558717,
+    "lng": 135.492614,
     "address": "堺市北区百舌鳥赤畑町三丁２０４番地３",
-    "geo_title": "大阪府堺市北区百舌鳥赤畑町三丁２０４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501024": {
-    "lat": 34.581951,
-    "lng": 135.514526,
+    "lat": 34.582687,
+    "lng": 135.514195,
     "address": "堺市北区宮本町２番地村上ビル１階",
-    "geo_title": "大阪府堺市北区宮本町２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500976": {
-    "lat": 34.566151,
-    "lng": 135.50824,
+    "lat": 34.566244,
+    "lng": 135.508613,
     "address": "堺市北区長曽根町１２０７番地７",
-    "geo_title": "大阪府堺市北区長曽根町１２０７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500661": {
-    "lat": 34.553493,
-    "lng": 135.513275,
+    "lat": 34.552079,
+    "lng": 135.512224,
     "address": "堺市北区金岡町１４２３番７７",
-    "geo_title": "大阪府堺市北区金岡町１４２３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501222": {
-    "lat": 34.566093,
-    "lng": 135.501831,
+    "lat": 34.56605,
+    "lng": 135.502058,
     "address": "堺市北区黒土町２２６６番地１",
-    "geo_title": "大阪府堺市北区黒土町２２６６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500646": {
-    "lat": 34.554512,
-    "lng": 135.513245,
+    "lat": 34.554801,
+    "lng": 135.512668,
     "address": "堺市北区金岡町１３８２－１",
-    "geo_title": "大阪府堺市北区金岡町１３８２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120375": {
-    "lat": 34.56068,
-    "lng": 135.503952,
+    "lat": 34.560078,
+    "lng": 135.503836,
     "address": "堺市北区長曾根町３０２４番地３４",
-    "geo_title": "大阪府堺市北区長曽根町３０２４番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500687": {
-    "lat": 34.564869,
-    "lng": 135.512512,
+    "lat": 34.564911,
+    "lng": 135.513529,
     "address": "堺市北区長曾根町３０６９番地６新金岡ビル２階",
-    "geo_title": "大阪府堺市北区長曽根町３０６９番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501214": {
-    "lat": 34.571232,
-    "lng": 135.497818,
+    "lat": 34.571299,
+    "lng": 135.497863,
     "address": "堺市北区南長尾町二丁１番２１号",
-    "geo_title": "大阪府堺市北区南長尾町二丁１番２１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122918": {
-    "lat": 34.574722,
-    "lng": 135.510956,
+    "lat": 34.574938,
+    "lng": 135.510862,
     "address": "堺市北区蔵前町１丁７番２号",
-    "geo_title": "大阪府堺市北区蔵前町一丁７番２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500760": {
-    "lat": 34.549511,
-    "lng": 135.502548,
+    "lat": 34.549191,
+    "lng": 135.502308,
     "address": "堺市北区百舌鳥梅町３丁３２番地４",
-    "geo_title": "大阪府堺市北区百舌鳥梅町三丁３２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500943": {
-    "lat": 34.556686,
-    "lng": 135.505295,
+    "lat": 34.556718,
+    "lng": 135.504308,
     "address": "大阪府堺市北区中百舌鳥町二丁３９番地　クリスタルなかもず４階",
-    "geo_title": "大阪府堺市北区中百舌鳥町二丁",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6500281": {
-    "lat": 34.582413,
-    "lng": 135.511688,
+    "lat": 34.582382,
+    "lng": 135.511806,
     "address": "堺市北区奥本町一丁２３２番",
-    "geo_title": "大阪府堺市北区奥本町一丁２３２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501255": {
     "lat": 34.565849,
@@ -756,11 +660,10 @@
     "source": "verified_seed"
   },
   "6501057": {
-    "lat": 34.57523,
-    "lng": 135.498184,
+    "lat": 34.575132,
+    "lng": 135.498502,
     "address": "堺市北区北長尾町１－２－２サンライズ堺２０７",
-    "geo_title": "大阪府堺市北区北長尾町一丁２番２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501081": {
     "lat": 34.557507,
@@ -770,25 +673,22 @@
     "source": "verified_seed"
   },
   "6501347": {
-    "lat": 34.566006,
-    "lng": 135.509552,
+    "lat": 34.565967,
+    "lng": 135.510279,
     "address": "堺市北区長曽根町１２４９番",
-    "geo_title": "大阪府堺市北区長曽根町１２４９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501115": {
-    "lat": 34.557007,
-    "lng": 135.489258,
+    "lat": 34.557134,
+    "lng": 135.489254,
     "address": "堺市北区百舌鳥本町１－７－２",
-    "geo_title": "大阪府堺市北区百舌鳥本町一丁７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6501271": {
-    "lat": 34.5732,
-    "lng": 135.524033,
+    "lat": 34.57305,
+    "lng": 135.523889,
     "address": "堺市北区南花田町１６９３－１",
-    "geo_title": "大阪府堺市北区南花田町１６９３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0108842": {
     "lat": 34.566151,
@@ -805,74 +705,64 @@
     "source": "verified_seed"
   },
   "0123544": {
-    "lat": 34.574017,
-    "lng": 135.49913,
+    "lat": 34.573966,
+    "lng": 135.499141,
     "address": "堺市北区中長尾町二丁３番１３号",
-    "geo_title": "大阪府堺市北区中長尾町二丁３番１３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300385": {
-    "lat": 34.514286,
-    "lng": 135.4767,
+    "lat": 34.512028,
+    "lng": 135.477534,
     "address": "堺市西区菱木１丁２３４３番１１",
-    "geo_title": "大阪府堺市西区菱木一丁２３４３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300369": {
-    "lat": 34.521202,
-    "lng": 135.459885,
+    "lat": 34.521276,
+    "lng": 135.458841,
     "address": "堺市西区上６５３－１",
-    "geo_title": "大阪府堺市西区上６５３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0105020": {
-    "lat": 34.547897,
-    "lng": 135.484268,
+    "lat": 34.547885,
+    "lng": 135.484588,
     "address": "堺市西区北条町一丁２番３１号",
-    "geo_title": "大阪府堺市西区北条町一丁２番３１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300583": {
-    "lat": 34.539617,
-    "lng": 135.471259,
+    "lat": 34.539524,
+    "lng": 135.471284,
     "address": "堺市西区家原寺町１丁１番１号",
-    "geo_title": "堺市立総合医療センター（OSM Nominatim検証済）",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300062": {
-    "lat": 34.545635,
-    "lng": 135.461975,
+    "lat": 34.545857,
+    "lng": 135.462201,
     "address": "堺市西区浜寺船尾町東四丁２６９番地",
-    "geo_title": "大阪府堺市西区浜寺船尾町東四丁２６９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118783": {
-    "lat": 34.546906,
-    "lng": 135.462601,
+    "lat": 34.547051,
+    "lng": 135.462701,
     "address": "堺市西区浜寺船尾町東四丁２４４番地",
-    "geo_title": "大阪府堺市西区浜寺船尾町東四丁２４４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300468": {
-    "lat": 34.558655,
-    "lng": 135.453979,
+    "lat": 34.558744,
+    "lng": 135.454006,
     "address": "堺市西区浜寺石津町中３丁１４－１２",
-    "geo_title": "大阪府堺市西区浜寺石津町中三丁１４番１２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300781": {
-    "lat": 34.54221,
-    "lng": 135.479691,
+    "lat": 34.542497,
+    "lng": 135.479616,
     "address": "堺市西区上野芝向ケ丘町５丁６番２６号",
-    "geo_title": "大阪府堺市西区上野芝向ヶ丘町五丁６番２６号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300922": {
-    "lat": 34.518448,
-    "lng": 135.462326,
+    "lat": 34.518693,
+    "lng": 135.462785,
     "address": "堺市西区草部１４８８番１",
-    "geo_title": "大阪府堺市西区草部１４８８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123981": {
     "lat": 34.537212,
@@ -882,11 +772,10 @@
     "source": "verified_seed"
   },
   "6301029": {
-    "lat": 34.542473,
-    "lng": 135.470322,
+    "lat": 34.542465,
+    "lng": 135.470365,
     "address": "堺市西区津久野町２－４－４",
-    "geo_title": "大阪府堺市西区津久野町二丁４番４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6301052": {
     "lat": 34.536766,
@@ -896,102 +785,88 @@
     "source": "verified_seed"
   },
   "6300294": {
-    "lat": 34.550526,
-    "lng": 135.479172,
+    "lat": 34.550607,
+    "lng": 135.479116,
     "address": "堺市西区上野芝町一丁２５番１６号",
-    "geo_title": "大阪府堺市西区上野芝町一丁２５番１６号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123890": {
-    "lat": 34.534122,
-    "lng": 135.475723,
+    "lat": 34.534247,
+    "lng": 135.476256,
     "address": "堺市西区平岡町２７３",
-    "geo_title": "大阪府堺市西区平岡町２７３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300591": {
-    "lat": 34.531914,
-    "lng": 135.460648,
+    "lat": 34.531775,
+    "lng": 135.460535,
     "address": "堺市西区鳳東町四丁３５４番地１Ｐｒｉｍｏおおとり１階",
-    "geo_title": "大阪府堺市西区鳳東町四丁３５４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116126": {
-    "lat": 34.522076,
-    "lng": 135.46344,
+    "lat": 34.52161,
+    "lng": 135.463063,
     "address": "堺市西区上４６７",
-    "geo_title": "大阪府堺市西区上４６７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300245": {
-    "lat": 34.550957,
-    "lng": 135.448074,
+    "lat": 34.551078,
+    "lng": 135.447868,
     "address": "堺市西区浜寺諏訪森町西二丁９０番地１ラツール諏訪森１階",
-    "geo_title": "大阪府堺市西区浜寺諏訪森町西二丁９０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123908": {
-    "lat": 34.543602,
-    "lng": 135.467453,
+    "lat": 34.543496,
+    "lng": 135.46745,
     "address": "堺市西区津久野町三丁２７番５０号",
-    "geo_title": "大阪府堺市西区津久野町三丁２７番５０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118999": {
-    "lat": 34.545326,
-    "lng": 135.454651,
+    "lat": 34.545274,
+    "lng": 135.455229,
     "address": "堺市西区浜寺船尾町西四丁４９６番地",
-    "geo_title": "大阪府堺市西区浜寺船尾町西四丁４９６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117231": {
-    "lat": 34.530708,
-    "lng": 135.459595,
+    "lat": 34.530581,
+    "lng": 135.459424,
     "address": "堺市西区鳳東町二丁１６４－５",
-    "geo_title": "大阪府堺市西区鳳東町二丁１６４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300443": {
-    "lat": 34.530083,
-    "lng": 135.458206,
+    "lat": 34.529997,
+    "lng": 135.458285,
     "address": "堺市西区鳳東町二丁１７７－３",
-    "geo_title": "大阪府堺市西区鳳東町二丁１７７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122207": {
-    "lat": 34.539658,
-    "lng": 135.473495,
+    "lat": 34.539663,
+    "lng": 135.473617,
     "address": "堺市西区神野町三丁２番２８号",
-    "geo_title": "大阪府堺市西区神野町三丁２番２８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0115748": {
-    "lat": 34.535633,
-    "lng": 135.476181,
+    "lat": 34.535747,
+    "lng": 135.475922,
     "address": "堺市西区平岡町２８０番地の２",
-    "geo_title": "大阪府堺市西区平岡町２８０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6301102": {
-    "lat": 34.550819,
-    "lng": 135.482437,
+    "lat": 34.550746,
+    "lng": 135.482282,
     "address": "堺市西区上野芝町二丁３番１８号上野芝クリニックモール４階",
-    "geo_title": "大阪府堺市西区上野芝町二丁３番１８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6301110": {
-    "lat": 34.561668,
-    "lng": 135.454849,
+    "lat": 34.561379,
+    "lng": 135.455329,
     "address": "堺市西区浜寺石津町中二丁６番３１号１階・２階・３階",
-    "geo_title": "大阪府堺市西区浜寺石津町中二丁６番３１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123122": {
-    "lat": 34.550472,
-    "lng": 135.482635,
+    "lat": 34.550496,
+    "lng": 135.482199,
     "address": "堺市西区上野芝町二丁７番３号西友楽市上野芝２階",
-    "geo_title": "大阪府堺市西区上野芝町二丁７番３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300393": {
     "lat": 34.543991,
@@ -1001,11 +876,10 @@
     "source": "verified_seed"
   },
   "6301003": {
-    "lat": 34.540939,
-    "lng": 135.477142,
+    "lat": 34.541219,
+    "lng": 135.477005,
     "address": "堺市西区上野芝向ケ丘町六丁１番３４号パルファン上野芝１階",
-    "geo_title": "大阪府堺市西区上野芝向ヶ丘町六丁１番３４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117215": {
     "lat": 34.539574,
@@ -1015,18 +889,16 @@
     "source": "verified_seed"
   },
   "6300633": {
-    "lat": 34.548115,
-    "lng": 135.479202,
+    "lat": 34.548107,
+    "lng": 135.479283,
     "address": "堺市西区上野芝向ケ丘町一丁２番２５号",
-    "geo_title": "大阪府堺市西区上野芝向ヶ丘町一丁２番２５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123106": {
-    "lat": 34.543213,
-    "lng": 135.469589,
+    "lat": 34.543191,
+    "lng": 135.469645,
     "address": "堺市西区津久野町二丁６番１号",
-    "geo_title": "大阪府堺市西区津久野町二丁６番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300930": {
     "lat": 34.539459,
@@ -1043,60 +915,52 @@
     "source": "verified_seed"
   },
   "0122942": {
-    "lat": 34.54113,
-    "lng": 135.482208,
+    "lat": 34.541108,
+    "lng": 135.482366,
     "address": "堺市西区上野芝向ケ丘町六丁１６番５３号",
-    "geo_title": "大阪府堺市西区上野芝向ヶ丘町六丁１６番５３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300575": {
-    "lat": 34.560818,
-    "lng": 135.458099,
+    "lat": 34.5608,
+    "lng": 135.457867,
     "address": "堺市西区浜寺石津町中１丁３番９号",
-    "geo_title": "大阪府堺市西区浜寺石津町中一丁３番９号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300971": {
-    "lat": 34.537357,
-    "lng": 135.472549,
+    "lat": 34.537525,
+    "lng": 135.472561,
     "address": "堺市西区家原寺町１丁１３番１１号",
-    "geo_title": "大阪府堺市西区家原寺町一丁１３番１１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117629": {
-    "lat": 34.55357,
-    "lng": 135.452515,
+    "lat": 34.553495,
+    "lng": 135.452562,
     "address": "堺市西区浜寺石津町中五丁５番１４号",
-    "geo_title": "大阪府堺市西区浜寺石津町中五丁５番１４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0124179": {
-    "lat": 34.537212,
-    "lng": 135.452728,
+    "lat": 34.53783,
+    "lng": 135.452646,
     "address": "堺市西区浜寺南町三丁２番１号　浜寺メディカルスクエア３階３０２",
-    "geo_title": "大阪府堺市西区浜寺南町三丁２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300161": {
-    "lat": 34.544167,
-    "lng": 135.445572,
+    "lat": 34.543635,
+    "lng": 135.445536,
     "address": "堺市西区浜寺公園町一丁１２番１０",
-    "geo_title": "大阪府堺市西区浜寺公園町一丁１２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300898": {
-    "lat": 34.523342,
-    "lng": 135.456863,
+    "lat": 34.524109,
+    "lng": 135.456897,
     "address": "堺市西区上７１４番地１朝日医療ビル鳳南３階",
-    "geo_title": "大阪府堺市西区上７１４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300252": {
-    "lat": 34.51577,
-    "lng": 135.463516,
+    "lat": 34.515582,
+    "lng": 135.463285,
     "address": "堺市西区草部１４１７番地",
-    "geo_title": "大阪府堺市西区草部１４１７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300344": {
     "lat": 34.531132,
@@ -1106,102 +970,88 @@
     "source": "verified_seed"
   },
   "0121449": {
-    "lat": 34.548061,
-    "lng": 135.462662,
+    "lat": 34.547718,
+    "lng": 135.463034,
     "address": "堺市西区浜寺船尾町東三丁３０７番地",
-    "geo_title": "大阪府堺市西区浜寺船尾町東三丁３０７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300211": {
-    "lat": 34.560051,
-    "lng": 135.460754,
+    "lat": 34.559689,
+    "lng": 135.46095,
     "address": "堺市西区浜寺石津町東一丁３番３１",
-    "geo_title": "大阪府堺市西区浜寺石津町東一丁３番３１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300187": {
-    "lat": 34.527531,
-    "lng": 135.463135,
+    "lat": 34.527749,
+    "lng": 135.462872,
     "address": "堺市西区鳳南町五丁５９５番地",
-    "geo_title": "大阪府堺市西区鳳南町五丁５９５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6300690": {
-    "lat": 34.514992,
-    "lng": 135.466537,
+    "lat": 34.515194,
+    "lng": 135.466785,
     "address": "堺市西区草部１８１",
-    "geo_title": "大阪府堺市西区草部１８１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120144": {
-    "lat": 34.54858,
-    "lng": 135.448257,
+    "lat": 34.548718,
+    "lng": 135.447952,
     "address": "堺市西区浜寺諏訪森町中三丁２４４番地の１０",
-    "geo_title": "大阪府堺市西区浜寺諏訪森町中三丁２４４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100314": {
-    "lat": 34.517414,
-    "lng": 135.508102,
+    "lat": 34.51775,
+    "lng": 135.508726,
     "address": "堺市中区東山５００番地３",
-    "geo_title": "大阪府堺市中区東山５００番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116811": {
-    "lat": 34.530487,
-    "lng": 135.498978,
+    "lat": 34.530304,
+    "lng": 135.498671,
     "address": "堺市中区深井沢町３３４７番地",
-    "geo_title": "大阪府堺市中区深井沢町３３４７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100330": {
-    "lat": 34.544594,
-    "lng": 135.511719,
+    "lat": 34.544886,
+    "lng": 135.511947,
     "address": "堺市中区新家町７００番１",
-    "geo_title": "大阪府堺市中区新家町７００番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0108313": {
-    "lat": 34.542595,
-    "lng": 135.492798,
+    "lat": 34.542469,
+    "lng": 135.492782,
     "address": "堺市中区深井北町３１７６",
-    "geo_title": "大阪府堺市中区深井北町３１７６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100207": {
-    "lat": 34.53561,
-    "lng": 135.518784,
+    "lat": 34.535831,
+    "lng": 135.518502,
     "address": "堺市中区大野芝町２９２番地",
-    "geo_title": "大阪府堺市中区大野芝町２９２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100512": {
-    "lat": 34.527504,
-    "lng": 135.498947,
+    "lat": 34.52661,
+    "lng": 135.498838,
     "address": "堺市中区深井沢町６番地１３",
-    "geo_title": "大阪府堺市中区深井沢町６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0101813": {
-    "lat": 34.521084,
-    "lng": 135.485748,
+    "lat": 34.521082,
+    "lng": 135.487089,
     "address": "堺市中区八田南之町２７７",
-    "geo_title": "大阪府堺市中区八田南之町２７７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100504": {
-    "lat": 34.525871,
-    "lng": 135.501373,
+    "lat": 34.52511,
+    "lng": 135.500949,
     "address": "堺市中区東山６２番地１",
-    "geo_title": "大阪府堺市中区東山６２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121746": {
-    "lat": 34.533455,
-    "lng": 135.510132,
+    "lat": 34.533331,
+    "lng": 135.509975,
     "address": "堺市中区土塔町３３２７番地",
-    "geo_title": "大阪府堺市中区土塔町３３２７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100728": {
     "lat": 34.541805,
@@ -1211,11 +1061,10 @@
     "source": "verified_seed"
   },
   "6100637": {
-    "lat": 34.542484,
-    "lng": 135.512299,
+    "lat": 34.546669,
+    "lng": 135.510179,
     "address": "堺市中区新家町７６６番地７",
-    "geo_title": "大阪府堺市中区新家町",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100702": {
     "lat": 34.53043,
@@ -1225,25 +1074,22 @@
     "source": "verified_seed"
   },
   "6100470": {
-    "lat": 34.520325,
-    "lng": 135.479675,
+    "lat": 34.520443,
+    "lng": 135.479534,
     "address": "堺市中区八田西町２－６－４６",
-    "geo_title": "大阪府堺市中区八田西町二丁６番４６号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100686": {
-    "lat": 34.531479,
-    "lng": 135.487457,
+    "lat": 34.530961,
+    "lng": 135.487597,
     "address": "堺市中区深井清水町２１１４番地２",
-    "geo_title": "大阪府堺市中区深井清水町２１１４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100090": {
-    "lat": 34.5219,
-    "lng": 135.503845,
+    "lat": 34.521527,
+    "lng": 135.504615,
     "address": "堺市中区東山７３３－２",
-    "geo_title": "大阪府堺市中区東山７３３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122769": {
     "lat": 34.518517,
@@ -1253,11 +1099,10 @@
     "source": "verified_seed"
   },
   "6100413": {
-    "lat": 34.530144,
-    "lng": 135.497177,
+    "lat": 34.529304,
+    "lng": 135.497143,
     "address": "堺市中区深井沢町３２８８番地メナード堺南ビル４階",
-    "geo_title": "大阪府堺市中区深井沢町３２８８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116043": {
     "lat": 34.521927,
@@ -1267,123 +1112,106 @@
     "source": "verified_seed"
   },
   "0122157": {
-    "lat": 34.52998,
-    "lng": 135.510391,
+    "lat": 34.52961,
+    "lng": 135.510336,
     "address": "堺市中区深井東町２６４８番１６",
-    "geo_title": "大阪府堺市中区深井東町２６４８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100173": {
-    "lat": 34.537319,
-    "lng": 135.487793,
+    "lat": 34.537775,
+    "lng": 135.487421,
     "address": "堺市中区深井中町７５９番地１",
-    "geo_title": "大阪府堺市中区深井中町７５９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123882": {
-    "lat": 34.526672,
+    "lat": 34.526721,
     "lng": 135.485977,
     "address": "堺市中区八田北町４６１番５",
-    "geo_title": "大阪府堺市中区八田北町４６１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100157": {
-    "lat": 34.529663,
-    "lng": 135.501556,
+    "lat": 34.529915,
+    "lng": 135.501143,
     "address": "堺市中区深井沢町３４０１番地エスト深井１０１号",
-    "geo_title": "大阪府堺市中区深井沢町３４０１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123601": {
-    "lat": 34.506332,
-    "lng": 135.506042,
+    "lat": 34.506279,
+    "lng": 135.505893,
     "address": "堺市中区深阪６－２１－２７",
-    "geo_title": "大阪府堺市中区深阪六丁２１番２７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100694": {
-    "lat": 34.509285,
-    "lng": 135.499588,
+    "lat": 34.509139,
+    "lng": 135.499505,
     "address": "堺市中区深阪二丁１１番１号吉田ビル１階",
-    "geo_title": "大阪府堺市中区深阪二丁１１番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100546": {
-    "lat": 34.521729,
-    "lng": 135.524139,
+    "lat": 34.521194,
+    "lng": 135.524308,
     "address": "堺市中区福田５４９番地７号",
-    "geo_title": "大阪府堺市中区福田５４９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117777": {
-    "lat": 34.524918,
-    "lng": 135.49144,
+    "lat": 34.524999,
+    "lng": 135.491783,
     "address": "堺市中区東八田２４番５号",
-    "geo_title": "大阪府堺市中区東八田２４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100579": {
-    "lat": 34.538803,
-    "lng": 135.511337,
+    "lat": 34.539136,
+    "lng": 135.513919,
     "address": "堺市中区大野芝町２３番地１クリニックモール堺大野芝",
-    "geo_title": "大阪府堺市中区大野芝町２３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100298": {
-    "lat": 34.534187,
-    "lng": 135.48735,
+    "lat": 34.533859,
+    "lng": 135.487616,
     "address": "堺市中区深井中町１７９４番地２",
-    "geo_title": "大阪府堺市中区深井中町１７９４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100553": {
-    "lat": 34.524837,
-    "lng": 135.481339,
+    "lat": 34.52922,
+    "lng": 135.487977,
     "address": "堺市中区八田北町５３２番地１",
-    "geo_title": "大阪府堺市中区八田北町",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0109998": {
-    "lat": 34.544296,
-    "lng": 135.49881,
+    "lat": 34.544219,
+    "lng": 135.498948,
     "address": "堺市中区土師町一丁２７番３号",
-    "geo_title": "大阪府堺市中区土師町一丁２７番３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100538": {
-    "lat": 34.527706,
-    "lng": 135.473785,
+    "lat": 34.527581,
+    "lng": 135.473812,
     "address": "堺市中区毛穴町２７９番地３",
-    "geo_title": "大阪府堺市中区毛穴町２７９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100108": {
-    "lat": 34.507092,
-    "lng": 135.501389,
+    "lat": 34.507084,
+    "lng": 135.501533,
     "address": "堺市中区深阪２丁１６番４５号",
-    "geo_title": "大阪府堺市中区深阪二丁１６番４５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi_border"
   },
   "6100488": {
-    "lat": 34.531822,
-    "lng": 135.497665,
+    "lat": 34.53147,
+    "lng": 135.497421,
     "address": "堺市中区深井清水町３９８５番地　ＨＳ深井ビル６階",
-    "geo_title": "大阪府堺市中区深井清水町３９８５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100496": {
-    "lat": 34.527588,
-    "lng": 135.505035,
+    "lat": 34.52711,
+    "lng": 135.505143,
     "address": "堺市中区深井畑山町２５４番地５",
-    "geo_title": "大阪府堺市中区深井畑山町２５４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123627": {
-    "lat": 34.51112,
-    "lng": 135.501648,
+    "lat": 34.511139,
+    "lng": 135.501588,
     "address": "堺市中区深阪１－１０－３７－１０１号",
-    "geo_title": "大阪府堺市中区深阪一丁１０番３７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100645": {
     "lat": 34.530624,
@@ -1393,151 +1221,130 @@
     "source": "verified_seed"
   },
   "6100678": {
-    "lat": 34.530144,
-    "lng": 135.497177,
+    "lat": 34.529415,
+    "lng": 135.497143,
     "address": "堺市中区深井沢町３２８７アシストビル３階",
-    "geo_title": "大阪府堺市中区深井沢町３２８７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122413": {
-    "lat": 34.533455,
-    "lng": 135.510132,
+    "lat": 34.533442,
+    "lng": 135.510197,
     "address": "堺市中区土塔町３３２５番地",
-    "geo_title": "大阪府堺市中区土塔町３３２５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100017": {
-    "lat": 34.538261,
-    "lng": 135.49353,
+    "lat": 34.538275,
+    "lng": 135.493504,
     "address": "堺市中区深井中町５２９番２福寿苑８号",
-    "geo_title": "大阪府堺市中区深井中町５２９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123247": {
-    "lat": 34.529373,
-    "lng": 135.49501,
+    "lat": 34.529387,
+    "lng": 135.495116,
     "address": "堺市中区深井沢町３１４２番地霜野ビル１階",
-    "geo_title": "大阪府堺市中区深井沢町３１４２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116753": {
-    "lat": 34.52634,
-    "lng": 135.490005,
+    "lat": 34.526998,
+    "lng": 135.488727,
     "address": "堺市中区宮園町２－１６",
-    "geo_title": "大阪府堺市中区宮園町２番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6100124": {
-    "lat": 34.53661,
-    "lng": 135.491287,
+    "lat": 34.536581,
+    "lng": 135.491754,
     "address": "堺市中区深井中町１２４８番地",
-    "geo_title": "大阪府堺市中区深井中町１２４８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118825": {
-    "lat": 34.528561,
-    "lng": 135.548508,
+    "lat": 34.527749,
+    "lng": 135.548306,
     "address": "堺市東区北野田７０７番地",
-    "geo_title": "大阪府堺市東区北野田７０７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0109758": {
-    "lat": 34.530537,
-    "lng": 135.548431,
+    "lat": 34.530943,
+    "lng": 135.548278,
     "address": "堺市東区北野田６２６番地",
-    "geo_title": "大阪府堺市東区北野田６２６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200510": {
-    "lat": 34.546127,
-    "lng": 135.523529,
+    "lat": 34.546652,
+    "lng": 135.522969,
     "address": "堺市東区野尻町５２５番地",
-    "geo_title": "大阪府堺市東区野尻町５２５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200171": {
-    "lat": 34.542412,
-    "lng": 135.526886,
+    "lat": 34.542803,
+    "lng": 135.526834,
     "address": "堺市東区日置荘西町二丁４番２８号",
-    "geo_title": "大阪府堺市東区日置荘西町二丁４番２８号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200262": {
-    "lat": 34.52737,
-    "lng": 135.548828,
+    "lat": 34.523611,
+    "lng": 135.541362,
     "address": "堺市東区北野田１０８４番地ベルヒル北野田２階　２０４－２",
-    "geo_title": "大阪府堺市東区北野田",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117470": {
-    "lat": 34.522633,
-    "lng": 135.533096,
+    "lat": 34.522472,
+    "lng": 135.532752,
     "address": "堺市東区大美野９４－２",
-    "geo_title": "大阪府堺市東区大美野９４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200072": {
-    "lat": 34.522514,
-    "lng": 135.542664,
+    "lat": 34.523389,
+    "lng": 135.542334,
     "address": "堺市東区北野田１０７７番地アミナス北野田２０４－１",
-    "geo_title": "大阪府堺市東区北野田１０７７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200676": {
-    "lat": 34.520126,
-    "lng": 135.541565,
+    "lat": 34.520111,
+    "lng": 135.541279,
     "address": "堺市東区西野４４０番地４ドゥウェルプレシャス１階",
-    "geo_title": "大阪府堺市東区西野４４０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116290": {
-    "lat": 34.524796,
-    "lng": 135.542862,
+    "lat": 34.524638,
+    "lng": 135.542973,
     "address": "堺市東区北野田１１４－６",
-    "geo_title": "大阪府堺市東区北野田１１４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123569": {
-    "lat": 34.545567,
-    "lng": 135.525055,
+    "lat": 34.545475,
+    "lng": 135.524942,
     "address": "堺市東区引野町三丁４８番地の２",
-    "geo_title": "大阪府堺市東区引野町三丁４８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200346": {
-    "lat": 34.525112,
-    "lng": 135.545914,
+    "lat": 34.525083,
+    "lng": 135.546,
     "address": "堺市東区北野田３４５番地４",
-    "geo_title": "大阪府堺市東区北野田３４５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122348": {
-    "lat": 34.548,
-    "lng": 135.521439,
+    "lat": 34.548191,
+    "lng": 135.520974,
     "address": "堺市東区白鷺町三丁１９番７号ビオス白鷺１階",
-    "geo_title": "大阪府堺市東区白鷺町三丁１９番７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200635": {
-    "lat": 34.542103,
-    "lng": 135.526062,
+    "lat": 34.542128,
+    "lng": 135.52608,
     "address": "堺市東区日置荘西町四丁３５番１０号メディカルスクエア初芝駅前２０５",
-    "geo_title": "大阪府堺市東区日置荘西町四丁３５番１０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200650": {
-    "lat": 34.542103,
-    "lng": 135.526062,
+    "lat": 34.542204,
+    "lng": 135.526122,
     "address": "堺市東区日置荘西町四丁３５番１０号メディカルスクエア初芝駅前２階",
-    "geo_title": "大阪府堺市東区日置荘西町四丁３５番１０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119476": {
-    "lat": 34.523151,
-    "lng": 135.536987,
+    "lat": 34.523277,
+    "lng": 135.536862,
     "address": "堺市東区大美野２２番地４",
-    "geo_title": "大阪府堺市東区大美野２２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200452": {
     "lat": 34.519306,
@@ -1547,46 +1354,40 @@
     "source": "verified_seed"
   },
   "6200478": {
-    "lat": 34.544544,
-    "lng": 135.532501,
+    "lat": 34.544497,
+    "lng": 135.532445,
     "address": "堺市東区日置荘西町一丁４８番１５号",
-    "geo_title": "大阪府堺市東区日置荘西町一丁４８番１５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200668": {
-    "lat": 34.542103,
-    "lng": 135.526062,
+    "lat": 34.542079,
+    "lng": 135.525957,
     "address": "堺市東区日置荘西町四丁３５番１０号メディカルスクエア初芝駅前２階",
-    "geo_title": "大阪府堺市東区日置荘西町四丁３５番１０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117439": {
-    "lat": 34.538631,
-    "lng": 135.535339,
+    "lat": 34.538498,
+    "lng": 135.535723,
     "address": "堺市東区日置荘原寺町４３番地の１",
-    "geo_title": "大阪府堺市東区日置荘原寺町４３番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200130": {
-    "lat": 34.521202,
-    "lng": 135.54213,
+    "lat": 34.521555,
+    "lng": 135.542084,
     "address": "堺市東区西野４６１番１",
-    "geo_title": "大阪府堺市東区西野４６１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119005": {
-    "lat": 34.527264,
-    "lng": 135.541107,
+    "lat": 34.524833,
+    "lng": 135.541917,
     "address": "堺市東区丈六１６０番地の１",
-    "geo_title": "大阪府堺市東区丈六１６０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200643": {
-    "lat": 34.542103,
-    "lng": 135.526062,
+    "lat": 34.54211,
+    "lng": 135.526014,
     "address": "堺市東区日置荘西町四丁３５番１０号メディカルスクエア初芝駅前１階",
-    "geo_title": "大阪府堺市東区日置荘西町四丁３５番１０号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0104783": {
     "lat": 34.549648,
@@ -1596,18 +1397,16 @@
     "source": "verified_seed"
   },
   "6200528": {
-    "lat": 34.54747,
-    "lng": 135.529938,
+    "lat": 34.547498,
+    "lng": 135.53043,
     "address": "堺市東区菩提町４丁１－６",
-    "geo_title": "大阪府堺市東区菩提町四丁１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200296": {
-    "lat": 34.549721,
-    "lng": 135.519516,
+    "lat": 34.549746,
+    "lng": 135.519613,
     "address": "堺市東区白鷺町３－３－７",
-    "geo_title": "大阪府堺市東区白鷺町三丁３番７号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6200361": {
     "lat": 34.531158,
@@ -1617,144 +1416,124 @@
     "source": "verified_seed"
   },
   "0123361": {
-    "lat": 34.55608,
-    "lng": 135.549194,
+    "lat": 34.555941,
+    "lng": 135.55111,
     "address": "堺市美原区今井３８０番地",
-    "geo_title": "大阪府堺市美原区今井３８０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123379": {
-    "lat": 34.542103,
-    "lng": 135.562027,
+    "lat": 34.542081,
+    "lng": 135.562276,
     "address": "堺市美原区黒山３９番１０号",
-    "geo_title": "大阪府堺市美原区黒山３９番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6600057": {
-    "lat": 34.53714,
-    "lng": 135.54332,
+    "lat": 34.537165,
+    "lng": 135.543139,
     "address": "堺市美原区北余部４５－２３",
-    "geo_title": "大阪府堺市美原区北余部４５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123486": {
-    "lat": 34.537506,
-    "lng": 135.542038,
+    "lat": 34.537304,
+    "lng": 135.542195,
     "address": "堺市美原区北余部４０番地の３９",
-    "geo_title": "大阪府堺市美原区北余部４０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123403": {
-    "lat": 34.534336,
-    "lng": 135.581146,
+    "lat": 34.534527,
+    "lng": 135.580914,
     "address": "堺市美原区さつき野東一丁目１番１号",
-    "geo_title": "大阪府堺市美原区さつき野東一丁目１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123429": {
-    "lat": 34.548897,
-    "lng": 135.561157,
+    "lat": 34.548275,
+    "lng": 135.561081,
     "address": "堺市美原区大保１６番地１",
-    "geo_title": "大阪府堺市美原区大保１６番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123452": {
-    "lat": 34.542751,
-    "lng": 135.557648,
+    "lat": 34.542803,
+    "lng": 135.557665,
     "address": "堺市美原区黒山４９０－１",
-    "geo_title": "大阪府堺市美原区黒山４９０番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123437": {
-    "lat": 34.532913,
-    "lng": 135.569351,
+    "lat": 34.533082,
+    "lng": 135.569387,
     "address": "堺市美原区平尾２７６５",
-    "geo_title": "大阪府堺市美原区平尾２７６５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120912": {
-    "lat": 34.493855,
-    "lng": 135.49852,
+    "lat": 34.492974,
+    "lng": 135.4997,
     "address": "堺市南区豊田１５８８番地の１",
-    "geo_title": "大阪府堺市南区豊田１５８８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116795": {
-    "lat": 34.49569,
-    "lng": 135.489685,
+    "lat": 34.495835,
+    "lng": 135.48934,
     "address": "堺市南区豊田４０番地",
-    "geo_title": "泉北陣内病院（OSM Nominatim検証済）",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120532": {
-    "lat": 34.475677,
-    "lng": 135.5047,
+    "lat": 34.474254,
+    "lng": 135.507117,
     "address": "堺市南区泉田中３１００番地の１９",
-    "geo_title": "大阪府堺市南区泉田中３１００番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400482": {
-    "lat": 34.480904,
-    "lng": 135.490067,
+    "lat": 34.480253,
+    "lng": 135.490424,
     "address": "堺市南区原山台２丁７番１号",
-    "geo_title": "大阪府堺市南区原山台二丁７番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400813": {
-    "lat": 34.49976,
-    "lng": 135.517166,
+    "lat": 34.498357,
+    "lng": 135.516001,
     "address": "堺市南区三原台１－１４－１",
-    "geo_title": "大阪府堺市南区三原台一丁１４番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400359": {
-    "lat": 34.499008,
-    "lng": 135.501694,
+    "lat": 34.497224,
+    "lng": 135.50295,
     "address": "堺市南区竹城台４丁１番１４号オフィス・キャロー１０１号",
-    "geo_title": "大阪府堺市南区竹城台四丁１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400045": {
-    "lat": 34.468105,
-    "lng": 135.486053,
+    "lat": 34.468088,
+    "lng": 135.486536,
     "address": "堺市南区城山台二丁２番１２号",
-    "geo_title": "大阪府堺市南区城山台二丁２番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400490": {
-    "lat": 34.476486,
-    "lng": 135.488693,
+    "lat": 34.475976,
+    "lng": 135.489174,
     "address": "堺市南区美木多上５５番地",
-    "geo_title": "大阪府堺市南区美木多上５５番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400797": {
-    "lat": 34.502384,
-    "lng": 135.507385,
+    "lat": 34.502575,
+    "lng": 135.507038,
     "address": "堺市南区深阪南３１４－１カネヂビル２０２号",
-    "geo_title": "大阪府堺市南区深阪南３１４番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400599": {
-    "lat": 34.473972,
-    "lng": 135.477661,
+    "lat": 34.473809,
+    "lng": 135.477286,
     "address": "堺市南区鴨谷台２丁５－１光明センタービル２階２０３号室",
-    "geo_title": "大阪府堺市南区鴨谷台二丁５番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0121001": {
-    "lat": 34.496071,
-    "lng": 135.511292,
+    "lat": 34.495863,
+    "lng": 135.510866,
     "address": "堺市南区茶山台一丁６番１号ステーションプラザ泉ケ丘３０３",
-    "geo_title": "大阪府堺市南区茶山台一丁６番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400201": {
-    "lat": 34.498135,
-    "lng": 135.516449,
+    "lat": 34.497891,
+    "lng": 135.516504,
     "address": "堺市南区三原台一丁２番２マスターズステージ泉ヶ丘１階",
-    "geo_title": "大阪府堺市南区三原台一丁２番２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400243": {
     "lat": 34.497749,
@@ -1764,88 +1543,76 @@
     "source": "verified_seed"
   },
   "6400235": {
-    "lat": 34.49221,
-    "lng": 135.486511,
+    "lat": 34.492252,
+    "lng": 135.486618,
     "address": "堺市南区桃山台四丁２番１号",
-    "geo_title": "大阪府堺市南区桃山台四丁２番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118718": {
-    "lat": 34.494129,
-    "lng": 135.52121,
+    "lat": 34.49403,
+    "lng": 135.521643,
     "address": "堺市南区高倉台二丁８番５号",
-    "geo_title": "大阪府堺市南区高倉台二丁８番５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116324": {
-    "lat": 34.463017,
-    "lng": 135.502121,
+    "lat": 34.462978,
+    "lng": 135.502201,
     "address": "堺市南区御池台三丁２番１号",
-    "geo_title": "大阪府堺市南区御池台三丁２番１号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0122355": {
-    "lat": 34.504559,
-    "lng": 135.505051,
+    "lat": 34.50564,
+    "lng": 135.505727,
     "address": "堺市南区深阪南１１２番地の２",
-    "geo_title": "大阪府堺市南区深阪南１１２番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0116118": {
-    "lat": 34.486385,
-    "lng": 135.474091,
+    "lat": 34.486447,
+    "lng": 135.474119,
     "address": "堺市南区赤坂台三丁１０番５号",
-    "geo_title": "大阪府堺市南区赤坂台三丁１０番５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0119252": {
-    "lat": 34.49688,
-    "lng": 135.50148,
+    "lat": 34.496918,
+    "lng": 135.501616,
     "address": "堺市南区竹城台三丁３番５号",
-    "geo_title": "大阪府堺市南区竹城台三丁３番５号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0123130": {
-    "lat": 34.504768,
-    "lng": 135.505936,
+    "lat": 34.505112,
+    "lng": 135.505727,
     "address": "堺市南区深阪南１６７番地",
-    "geo_title": "大阪府堺市南区深阪南１６７番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0117926": {
-    "lat": 34.493088,
-    "lng": 135.53093,
+    "lat": 34.493114,
+    "lng": 135.531003,
     "address": "堺市南区晴美台三丁１番４号",
-    "geo_title": "大阪府堺市南区晴美台三丁１番４号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400417": {
-    "lat": 34.490211,
-    "lng": 135.501328,
+    "lat": 34.489836,
+    "lng": 135.499589,
     "address": "堺市南区若松台三丁２番３号",
-    "geo_title": "大阪府堺市南区若松台三丁２番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0124120": {
-    "lat": 34.486778,
-    "lng": 135.512726,
+    "lat": 34.485781,
+    "lng": 135.515005,
     "address": "堺市南区若松台三丁３４番２２",
-    "geo_title": "大阪府堺市南区若松台三丁３４番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0109972": {
-    "lat": 34.4944,
-    "lng": 135.525024,
+    "lat": 34.494391,
+    "lng": 135.525031,
     "address": "堺市南区高倉台三丁３番２号",
-    "geo_title": "大阪府堺市南区高倉台三丁３番２号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400748": {
-    "lat": 34.498768,
-    "lng": 135.513992,
+    "lat": 34.49848,
+    "lng": 135.514297,
     "address": "堺市南区三原台一丁１番３号ジョイパーク泉ヶ丘２Ｆ",
-    "geo_title": "大阪府堺市南区三原台一丁１番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400169": {
     "lat": 34.503941,
@@ -1855,32 +1622,28 @@
     "source": "verified_seed"
   },
   "0122900": {
-    "lat": 34.483158,
-    "lng": 135.470383,
+    "lat": 34.483114,
+    "lng": 135.470481,
     "address": "堺市南区赤坂台四丁２０番３号",
-    "geo_title": "大阪府堺市南区赤坂台四丁２０番３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400631": {
-    "lat": 34.487495,
-    "lng": 135.497803,
+    "lat": 34.487947,
+    "lng": 135.498006,
     "address": "堺市南区栂１番地１",
-    "geo_title": "大阪府堺市南区栂１番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400383": {
-    "lat": 34.498478,
-    "lng": 135.491028,
+    "lat": 34.499057,
+    "lng": 135.491589,
     "address": "堺市南区大庭寺７７８番地９",
-    "geo_title": "大阪府堺市南区大庭寺７７８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400409": {
-    "lat": 34.479694,
-    "lng": 135.499466,
+    "lat": 34.478837,
+    "lng": 135.499701,
     "address": "堺市南区原山台五丁９番５号アクロスモール泉北２階",
-    "geo_title": "大阪府堺市南区原山台五丁９番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400102": {
     "lat": 34.489925,
@@ -1890,32 +1653,28 @@
     "source": "verified_seed"
   },
   "0117835": {
-    "lat": 34.498165,
-    "lng": 135.469376,
+    "lat": 34.49814,
+    "lng": 135.469175,
     "address": "堺市南区高尾二丁４４８番地",
-    "geo_title": "大阪府堺市南区高尾二丁４４８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0118171": {
-    "lat": 34.470898,
-    "lng": 135.483093,
+    "lat": 34.471004,
+    "lng": 135.483008,
     "address": "堺市南区鴨谷台３－６－２",
-    "geo_title": "大阪府堺市南区鴨谷台三丁６番",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "6400789": {
-    "lat": 34.486423,
-    "lng": 135.474625,
+    "lat": 34.486391,
+    "lng": 135.474536,
     "address": "堺市南区赤坂台３丁１０番３号",
-    "geo_title": "大阪府堺市南区赤坂台三丁１０番３号",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0120482": {
-    "lat": 34.487976,
-    "lng": 135.484512,
+    "lat": 34.487808,
+    "lng": 135.484702,
     "address": "堺市南区大森１９８番地の１中井テナントビル１階",
-    "geo_title": "大阪府堺市南区大森１９８番地",
-    "source": "verified_seed"
+    "source": "mhlw_navi"
   },
   "0106275": {
     "lat": 34.57802,
@@ -3301,11 +3060,10 @@
     "source": "mhlw_navi"
   },
   "6000118": {
-    "lat": 34.562592,
-    "lng": 135.501068,
+    "lat": 34.562384,
+    "lng": 135.501169,
     "address": "堺市堺区向陵東町三丁３番３号",
-    "geo_title": "大阪府堺市堺区向陵東町三丁３番３号",
-    "source": "gsi_api"
+    "source": "mhlw_navi_border"
   },
   "6000126": {
     "lat": 34.570995,
@@ -4017,11 +3775,10 @@
     "source": "mhlw_navi"
   },
   "6200627": {
-    "lat": 34.52737,
-    "lng": 135.548828,
+    "lat": 34.523277,
+    "lng": 135.541529,
     "address": "堺市東区北野田１０８４番地ベルヒル北野田２Ｆ２０８",
-    "geo_title": "大阪府堺市東区北野田",
-    "source": "gsi_api"
+    "source": "mhlw_navi"
   },
   "6300013": {
     "lat": 34.540413,
@@ -4263,11 +4020,10 @@
     "source": "mhlw_navi"
   },
   "6301144": {
-    "lat": 34.526146,
-    "lng": 135.456894,
+    "lat": 34.524443,
+    "lng": 135.459258,
     "address": "堺市西区鳳南町三丁１９９番地１２アリオ鳳アリオモール２階２５４０",
-    "geo_title": "大阪府堺市西区鳳南町三丁１９９番地",
-    "source": "gsi_api"
+    "source": "mhlw_navi"
   },
   "6301151": {
     "lat": 34.548855,
@@ -4284,11 +4040,10 @@
     "source": "gsi_api"
   },
   "6301177": {
-    "lat": 34.539635,
-    "lng": 135.470184,
+    "lat": 34.539544,
+    "lng": 135.470077,
     "address": "堺市西区津久野町一丁２０番１号津久野メディカビル２階２０２",
-    "geo_title": "大阪府堺市西区津久野町一丁２０番１号",
-    "source": "gsi_api"
+    "source": "mhlw_navi"
   },
   "6301185": {
     "lat": 34.539635,
@@ -4510,11 +4265,10 @@
     "source": "mhlw_navi"
   },
   "6400805": {
-    "lat": 34.497749,
-    "lng": 135.516998,
+    "lat": 34.49778,
+    "lng": 135.517171,
     "address": "堺市南区三原台一丁２番３号ルルポ泉ヶ丘２階",
-    "geo_title": "大阪府堺市南区三原台一丁２番３号",
-    "source": "gsi_api"
+    "source": "mhlw_navi"
   },
   "6400821": {
     "lat": 34.474709,
