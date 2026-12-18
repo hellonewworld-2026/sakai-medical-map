@@ -601,7 +601,12 @@ export function MapView({
       }
     }
 
-    map.fitBounds(poly.getBounds(), { padding: [60, 60], maxZoom: 16 });
+    const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+    map.fitBounds(poly.getBounds(), {
+      paddingTopLeft: isMobile ? [28, 70] : [60, 60],
+      paddingBottomRight: isMobile ? [28, 220] : [430, 80],
+      maxZoom: 16,
+    });
   }, [routeResult, routeOrigin, routeDest]);
 
   // Render Radius Circle overlay
