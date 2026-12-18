@@ -1,7 +1,18 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { BarChart3, FileDown, List, Map as MapIcon, Search } from 'lucide-react';
-import type { ActiveTab, DatasetMeta, Facility, FilterState } from './types/medical';
+import type {
+  ActiveTab,
+  ChoroplethMode,
+  DatasetMeta,
+  Facility,
+  FilterState,
+  HazardLayerId,
+  HistoryData,
+} from './types/medical';
+import { WARD_ORDER } from './constants/categories';
 import { computeWardCounts, haversineMeters, matchesAllFilters } from './utils/filters';
+import { buildShareableUrl, parseStateFromUrl } from './utils/urlSync';
+import { exportGeoJson, exportMultiSheetExcel } from './utils/exportData';
 import type { WardsGeoJson } from './utils/mapRenderer';
 import { Header } from './components/Header';
 import { MapView } from './components/MapView';
@@ -22,6 +33,8 @@ const DEFAULT_FILTER: FilterState = {
   deptMatchMode: 'OR',
   searchQuery: '',
   statusFilter: 'all',
+  hoursFilters: [],
+  selectedStandardId: null,
   boundsFilter: null,
   radiusFilter: null,
 };
@@ -33,20 +46,31 @@ const EMPTY_META: DatasetMeta = {
 };
 
 export function App() {
+  const initialUrlState = useMemo(() => parseStateFromUrl(), []);
+
   const [officialFacilities, setOfficialFacilities] = useState<Facility[]>([]);
   const [officialMeta, setOfficialMeta] = useState<DatasetMeta>(EMPTY_META);
   const [facilities, setFacilities] = useState<Facility[]>([]);
   const [meta, setMeta] = useState<DatasetMeta>(EMPTY_META);
   const [wardsGeo, setWardsGeo] = useState<WardsGeoJson | null>(null);
+  const [standardsCatalog, setStandardsCatalog] = useState<string[]>([]);
+  const [history, setHistory] = useState<HistoryData | null>(null);
   const [isCustomData, setIsCustomData] = useState(false);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
 
-  const [activeTab, setActiveTab] = useState<ActiveTab>('map');
-  const [filter, setFilter] = useState<FilterState>(DEFAULT_FILTER);
+  const [activeTab, setActiveTab] = useState<ActiveTab>(initialUrlState.tab || 'map');
+  const [filter, setFilter] = useState<FilterState>({
+    ...DEFAULT_FILTER,
+    ...initialUrlState.filterPatch,
+  });
+  const [hazards, setHazards] = useState<HazardLayerId[]>(initialUrlState.hazards || []);
+  const [choroplethMode, setChoroplethMode] = useState<ChoroplethMode>(initialUrlState.choropleth || 'none');
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
   const [selectedCode, setSelectedCode] = useState<string | null>(null);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
-  const [zoomTrigger, setZoomTrigger] = useState({ ward: 'all', seq: 0 });
+  const [zoomTrigger, setZoomTrigger] = useState({ ward: initialUrlState.filterPatch.selectedWard || 'all', seq: 0 });
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; seq: number } | null>(null);
 
   const [exportOpen, setExportOpen] = useState(false);
@@ -67,15 +91,17 @@ export function App() {
     return () => window.clearTimeout(t);
   }, [toast]);
 
-  // Initial load of official dataset + optional localStorage / ?data_url override
+  // Initial load of official dataset + standards catalog + monthly history
   useEffect(() => {
     let cancelled = false;
     async function boot() {
       try {
-        const [facRes, wardRes, metaRes] = await Promise.all([
+        const [facRes, wardRes, metaRes, stdRes, histRes] = await Promise.all([
           fetch('./data/sakai_facilities.json'),
           fetch('./data/sakai_wards.geojson'),
           fetch('./data/metadata.json'),
+          fetch('./data/standards_catalog.json').catch(() => null),
+          fetch('./data/history.json').catch(() => null),
         ]);
         if (!facRes.ok || !wardRes.ok || !metaRes.ok) {
           throw new Error('公式データファイルの読み込みに失敗しました');
@@ -86,10 +112,15 @@ export function App() {
           metaRes.json(),
         ])) as [Facility[], WardsGeoJson, DatasetMeta];
 
+        const stdData = stdRes && stdRes.ok ? ((await stdRes.json()) as string[]) : [];
+        const histData = histRes && histRes.ok ? ((await histRes.json()) as HistoryData) : null;
+
         if (cancelled) return;
         setOfficialFacilities(facData);
         setOfficialMeta(metaData);
         setWardsGeo(wardData);
+        setStandardsCatalog(Array.isArray(stdData) ? stdData : []);
+        setHistory(histData);
 
         // Check URL param override first
         const params = new URLSearchParams(window.location.search);
@@ -148,15 +179,41 @@ export function App() {
   }, [showToast]);
 
   const filteredFacilities = useMemo(() => {
-    const matched = facilities.filter((f) => matchesAllFilters(f, filter));
+    const matched = facilities.filter((f) => matchesAllFilters(f, filter, standardsCatalog));
     if (filter.radiusFilter) {
       const { lat, lng } = filter.radiusFilter;
-      return [...matched].sort((a, b) => haversineMeters(lat, lng, a.lat, a.lng) - haversineMeters(lat, lng, b.lat, b.lng));
+      return [...matched].sort(
+        (a, b) => haversineMeters(lat, lng, a.lat, a.lng) - haversineMeters(lat, lng, b.lat, b.lng)
+      );
     }
     return matched;
-  }, [facilities, filter]);
+  }, [facilities, filter, standardsCatalog]);
 
-  const wardCounts = useMemo(() => computeWardCounts(facilities, filter), [facilities, filter]);
+  const wardCounts = useMemo(
+    () => computeWardCounts(facilities, filter, standardsCatalog),
+    [facilities, filter, standardsCatalog]
+  );
+
+  // Choropleth ward values (either raw filtered counts or per-100k population)
+  const wardChoroplethValues = useMemo(() => {
+    const map: Record<string, number> = {};
+    const wardPop = meta.population?.wards || {};
+    for (const w of WARD_ORDER) {
+      const cnt = wardCounts[w] ?? 0;
+      if (choroplethMode === 'per100k') {
+        const pop = wardPop[w]?.total || 0;
+        map[w] = pop > 0 ? Number(((cnt / pop) * 100000).toFixed(1)) : 0;
+      } else {
+        map[w] = cnt;
+      }
+    }
+    return map;
+  }, [wardCounts, choroplethMode, meta.population]);
+
+  const choroplethProp = useMemo(
+    () => ({ mode: choroplethMode, wardValues: wardChoroplethValues }),
+    [choroplethMode, wardChoroplethValues]
+  );
 
   const selectedFacility = useMemo(
     () => (selectedCode ? facilities.find((f) => f.code === selectedCode) || null : null),
@@ -170,6 +227,23 @@ export function App() {
   const patchFilter = useCallback((patch: Partial<FilterState>) => {
     setFilter((prev) => ({ ...prev, ...patch }));
   }, []);
+
+  const handleToggleHazard = useCallback((id: HazardLayerId) => {
+    setHazards((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }, []);
+
+  const handleShareUrl = useCallback(() => {
+    const url = buildShareableUrl(filter, activeTab, hazards, choroplethMode);
+    window.history.replaceState(null, '', url);
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard
+        .writeText(url)
+        .then(() => showToast('現在の表示・絞り込み条件の共有URLをコピーしました'))
+        .catch(() => showToast('アドレスバーのURLを更新しました（コピーして共有できます）'));
+    } else {
+      showToast('アドレスバーのURLを更新しました（コピーして共有できます）');
+    }
+  }, [filter, activeTab, hazards, choroplethMode, showToast]);
 
   const handleSelectWard = useCallback((ward: string) => {
     setFilter((prev) => ({ ...prev, selectedWard: ward }));
@@ -236,7 +310,13 @@ export function App() {
         '総病床数',
         '病床内訳',
         '標榜診療科',
+        '診療時間概要',
         '指定区分・機能',
+        '高度急性期(機能報告)',
+        '急性期(機能報告)',
+        '回復期(機能報告)',
+        '慢性期(機能報告)',
+        '紹介率(%)',
         '郵便番号',
         '所在地',
         '電話番号',
@@ -257,7 +337,13 @@ export function App() {
             f.total_beds,
             f.beds,
             (f.departments || []).join('|'),
+            f.hours_summary || '',
             (f.labels || []).join('|'),
+            f.bed_func?.highly_acute ?? '',
+            f.bed_func?.acute ?? '',
+            f.bed_func?.recovery ?? '',
+            f.bed_func?.chronic ?? '',
+            f.outpatient?.referral_rate ?? '',
             f.zip,
             f.address,
             f.tel,
@@ -281,6 +367,19 @@ export function App() {
       showToast(`CSVファイル（${rows.length}件）を書き出しました`);
     },
     [showToast]
+  );
+
+  const handleDownloadExcel = useCallback(() => {
+    exportMultiSheetExcel(filteredFacilities, facilities, meta, filter, history);
+    showToast('分析用Excelブック（.xlsx・全5シート）を出力しました');
+  }, [filteredFacilities, facilities, meta, filter, history, showToast]);
+
+  const handleDownloadGeoJson = useCallback(
+    (rows: Facility[]) => {
+      exportGeoJson(rows, filter, standardsCatalog);
+      showToast(`GIS用GeoJSON（${rows.length}施設）をダウンロードしました`);
+    },
+    [filter, standardsCatalog, showToast]
   );
 
   if (loading) {
@@ -319,6 +418,7 @@ export function App() {
         }}
         onOpenExport={() => setExportOpen(true)}
         onOpenUpdate={() => setUpdateModal({ open: true, tab: 'kinki', editCode: null })}
+        onShareUrl={handleShareUrl}
         onResetView={handleResetView}
       />
 
@@ -331,8 +431,10 @@ export function App() {
               filteredFacilities={filteredFacilities}
               filter={filter}
               wardCounts={wardCounts}
+              standardsCatalog={standardsCatalog}
               selectedCode={selectedCode}
               mobileOpen={mobileFilterOpen}
+              collapsed={sidebarCollapsed}
               onCloseMobile={() => setMobileFilterOpen(false)}
               onChangeFilter={patchFilter}
               onSelectWard={handleSelectWard}
@@ -347,6 +449,13 @@ export function App() {
               selectedCode={selectedCode}
               zoomTrigger={zoomTrigger}
               flyTarget={flyTarget}
+              hazards={hazards}
+              choroplethMode={choroplethMode}
+              wardChoroplethValues={wardChoroplethValues}
+              sidebarCollapsed={sidebarCollapsed}
+              onToggleHazard={handleToggleHazard}
+              onChangeChoroplethMode={setChoroplethMode}
+              onToggleSidebar={() => setSidebarCollapsed((v) => !v)}
               onSelectWard={handleSelectWard}
               onSelectFacility={(code) => handleSelectFacility(code, false)}
               onChangeFilter={patchFilter}
@@ -359,6 +468,7 @@ export function App() {
             />
             <FacilityDetailCard
               facility={selectedFacility}
+              standardsCatalog={standardsCatalog}
               onClose={() => setSelectedCode(null)}
               onEdit={(code) => setUpdateModal({ open: true, tab: 'single', editCode: code })}
               onJumpCategory={(catKey) => {
@@ -391,6 +501,8 @@ export function App() {
             onEditFacility={(code) => setUpdateModal({ open: true, tab: 'single', editCode: code })}
             onOpenExport={() => setExportOpen(true)}
             onDownloadCsv={handleDownloadCsv}
+            onDownloadExcel={handleDownloadExcel}
+            onDownloadGeoJson={handleDownloadGeoJson}
           />
         )}
 
@@ -400,6 +512,7 @@ export function App() {
             filteredFacilities={filteredFacilities}
             meta={meta}
             filter={filter}
+            history={history}
             onJumpDept={(deptKey) => {
               patchFilter({ selectedDeptGroups: [deptKey], categoryKey: 'all', searchQuery: '' });
               setActiveTab('map');
@@ -408,7 +521,23 @@ export function App() {
               handleSelectWard(ward);
               setActiveTab('map');
             }}
+            onJumpWardDept={(ward, deptKey) => {
+              setFilter((prev) => ({
+                ...prev,
+                selectedWard: ward,
+                selectedDeptGroups: [deptKey],
+                categoryKey: 'all',
+                searchQuery: '',
+              }));
+              setZoomTrigger((prev) => ({ ward, seq: prev.seq + 1 }));
+              setActiveTab('map');
+            }}
+            onJumpFacility={(code) => {
+              setActiveTab('map');
+              window.setTimeout(() => handleSelectFacility(code, true), 120);
+            }}
             onOpenExport={() => setExportOpen(true)}
+            onToast={showToast}
           />
         )}
       </div>
@@ -478,7 +607,7 @@ export function App() {
           className="flex flex-col items-center justify-center gap-0.5 text-[10px] font-bold text-indigo-600 cursor-pointer"
         >
           <FileDown className="w-4 h-4" />
-          <span>PDF/PPTX</span>
+          <span>出力</span>
         </button>
       </nav>
 
@@ -491,6 +620,10 @@ export function App() {
         wardsGeo={wardsGeo}
         meta={meta}
         filter={filter}
+        hazards={hazards}
+        choropleth={choroplethProp}
+        history={history}
+        standardsCatalog={standardsCatalog}
         onToast={showToast}
       />
 

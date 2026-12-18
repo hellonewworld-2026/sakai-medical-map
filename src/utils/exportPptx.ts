@@ -1,5 +1,5 @@
 import PptxGenJS from 'pptxgenjs';
-import type { DatasetMeta, Facility, FilterState, PageOrientation } from '../types/medical';
+import type { ChoroplethMode, DatasetMeta, Facility, FilterState, HazardLayerId, PageOrientation } from '../types/medical';
 import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
 import { describeFilterSummary, formatDateJp, matchesStatus } from './filters';
 import { renderMapSnapshotDataUrl, type WardsGeoJson } from './mapRenderer';
@@ -13,10 +13,13 @@ export interface ExportOptions {
   showHospitalLabels: boolean;
   includeCover: boolean;
   includeMap: boolean;
+  includeSevenWards?: boolean;
   includeWardSummary: boolean;
   includeDeptBreakdown: boolean;
   includeFacilityList: boolean;
   maxListRows: number; // 0 = all
+  hazards?: HazardLayerId[];
+  choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
 }
 
 const FONT_JP = 'Meiryo';
@@ -37,6 +40,7 @@ export async function generatePowerPointDeck(
   const anySelected =
     options.includeCover ||
     options.includeMap ||
+    options.includeSevenWards ||
     options.includeWardSummary ||
     options.includeDeptBreakdown ||
     options.includeFacilityList;
@@ -288,6 +292,8 @@ export async function generatePowerPointDeck(
       basemap: options.basemap,
       showHospitalLabels: options.showHospitalLabels,
       showWardLabels: true,
+      hazards: options.hazards,
+      choropleth: options.choropleth,
     });
 
     const s = pptx.addSlide();
@@ -429,6 +435,160 @@ export async function generatePowerPointDeck(
         lineSpacingMultiple: 1.45,
         valign: 'top',
       });
+    }
+  }
+
+  // ==================== SLIDE 2B: 7-WARD INDIVIDUAL MAPS ====================
+  if (options.includeSevenWards) {
+    for (const w of WARD_ORDER) {
+      const wf = filteredFacilities.filter((f) => f.ward === w);
+      const wHosp = wf.filter((f) => f.type === '病院').length;
+      const wBeds = wf.reduce((sum, f) => sum + (f.total_beds || 0), 0);
+      const pop = meta.population?.wards?.[w]?.total;
+      const per100k = pop ? ((wf.length / pop) * 100000).toFixed(1) : '—';
+
+      const wMapUrl = await renderMapSnapshotDataUrl(wf, wardsGeo, {
+        width: isPortrait ? 1360 : 1520,
+        height: isPortrait ? 1160 : 1120,
+        selectedWard: w,
+        basemap: options.basemap,
+        showHospitalLabels: options.showHospitalLabels,
+        showWardLabels: true,
+        hazards: options.hazards,
+        choropleth: options.choropleth,
+      });
+
+      const s = pptx.addSlide();
+      s.background = { color: 'FFFFFF' };
+      addHeader(
+        s,
+        `堺市 ${w} 医療機関分布マップ`,
+        `${filterDesc} ｜ ${w}: ${wf.length}施設（病院${wHosp}・病床計${wBeds.toLocaleString()}床${pop ? `・人口10万対 ${per100k}` : ''}）`
+      );
+
+      const topHospitals = wf
+        .filter((f) => f.type === '病院')
+        .sort((a, b) => (b.total_beds || 0) - (a.total_beds || 0))
+        .slice(0, isPortrait ? 8 : 10);
+
+      const hospLines =
+        topHospitals.length > 0
+          ? topHospitals.map((h) => `・${h.name}（${h.total_beds || 0}床）`).join('\n')
+          : '（該当する病院なし）';
+
+      if (isPortrait) {
+        s.addImage({ data: wMapUrl, x: 0.4, y: 1.05, w: 7.47, h: 6.37 });
+        s.addShape(pptx.ShapeType.roundRect, {
+          x: 0.4,
+          y: 7.6,
+          w: 7.47,
+          h: 3.55,
+          fill: { color: LIGHT_BG },
+          line: { color: BORDER, width: 1 },
+          rectRadius: 0.08,
+        });
+        s.addText(`${w} 指標サマリー`, {
+          x: 0.56,
+          y: 7.76,
+          w: 3.1,
+          h: 0.3,
+          fontFace: FONT_JP,
+          fontSize: 11,
+          bold: true,
+          color: NAVY,
+        });
+        s.addText(
+          `抽出施設数: ${wf.length} 施設\n病院 / 診療所: ${wHosp} / ${wf.length - wHosp}\n合計病床数: ${wBeds.toLocaleString()} 床\n人口: ${pop ? `${pop.toLocaleString()} 人` : '—'}\n人口10万対施設数: ${per100k}`,
+          {
+            x: 0.56,
+            y: 8.15,
+            w: 3.1,
+            h: 2.75,
+            fontFace: FONT_JP,
+            fontSize: 9.8,
+            color: '1E293B',
+            lineSpacingMultiple: 1.45,
+            valign: 'top',
+          }
+        );
+        s.addText(`${w}の主な病院`, {
+          x: 3.8,
+          y: 7.76,
+          w: 3.9,
+          h: 0.3,
+          fontFace: FONT_JP,
+          fontSize: 11,
+          bold: true,
+          color: NAVY,
+        });
+        s.addText(hospLines, {
+          x: 3.8,
+          y: 8.15,
+          w: 3.9,
+          h: 2.75,
+          fontFace: FONT_JP,
+          fontSize: 8.6,
+          color: '334155',
+          lineSpacingMultiple: 1.32,
+          valign: 'top',
+        });
+      } else {
+        s.addImage({ data: wMapUrl, x: 0.4, y: 1.02, w: 7.82, h: 6.65 });
+        s.addShape(pptx.ShapeType.roundRect, {
+          x: 8.4,
+          y: 1.02,
+          w: 2.9,
+          h: 6.65,
+          fill: { color: LIGHT_BG },
+          line: { color: BORDER, width: 1 },
+          rectRadius: 0.08,
+        });
+        s.addText(`${w} サマリー`, {
+          x: 8.56,
+          y: 1.16,
+          w: 2.58,
+          h: 0.32,
+          fontFace: FONT_JP,
+          fontSize: 12,
+          bold: true,
+          color: NAVY,
+        });
+        s.addText(
+          `施設合計: ${wf.length} 施設\n病院: ${wHosp} ／ 診療所: ${wf.length - wHosp}\n病床計: ${wBeds.toLocaleString()} 床\n人口: ${pop ? `${pop.toLocaleString()}人` : '—'}\n人口10万対: ${per100k}`,
+          {
+            x: 8.56,
+            y: 1.56,
+            w: 2.58,
+            h: 1.85,
+            fontFace: FONT_JP,
+            fontSize: 9.2,
+            color: '1E293B',
+            lineSpacingMultiple: 1.4,
+            valign: 'top',
+          }
+        );
+        s.addText(`${w}の主な病院`, {
+          x: 8.56,
+          y: 3.52,
+          w: 2.58,
+          h: 0.28,
+          fontFace: FONT_JP,
+          fontSize: 10.5,
+          bold: true,
+          color: NAVY,
+        });
+        s.addText(hospLines, {
+          x: 8.56,
+          y: 3.86,
+          w: 2.58,
+          h: 3.65,
+          fontFace: FONT_JP,
+          fontSize: 8.3,
+          color: '334155',
+          lineSpacingMultiple: 1.32,
+          valign: 'top',
+        });
+      }
     }
   }
 

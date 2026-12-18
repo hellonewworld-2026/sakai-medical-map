@@ -1,16 +1,45 @@
-import { ExternalLink, FileDown, Building2, Stethoscope, Activity, Bed, CalendarClock } from 'lucide-react';
-import type { DatasetMeta, Facility, FilterState } from '../types/medical';
+import { useMemo, useState } from 'react';
+import {
+  Activity,
+  BarChart3,
+  Bed,
+  Building2,
+  CalendarClock,
+  Download,
+  ExternalLink,
+  FileDown,
+  FileSpreadsheet,
+  Globe,
+  Grid,
+  History,
+  Stethoscope,
+  Users,
+} from 'lucide-react';
+import type { DatasetMeta, Facility, FilterState, HistoryData } from '../types/medical';
 import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
 import { formatDateJp, matchesStatus } from '../utils/filters';
+import {
+  exportCrossTabCsv,
+  exportGeoJson,
+  exportHistoryDiffCsv,
+  exportMultiSheetExcel,
+  exportWardSummaryCsv,
+} from '../utils/exportData';
+
+type AnalyticsSubTab = 'overview' | 'crosstab' | 'bfr' | 'history';
 
 interface AnalyticsViewProps {
   allFacilities: Facility[];
   filteredFacilities: Facility[];
   meta: DatasetMeta;
   filter: FilterState;
+  history: HistoryData | null;
   onJumpDept: (deptKey: string) => void;
   onJumpWard: (ward: string) => void;
+  onJumpWardDept: (ward: string, deptKey: string) => void;
+  onJumpFacility: (code: string) => void;
   onOpenExport: () => void;
+  onToast: (msg: string) => void;
 }
 
 export function AnalyticsView({
@@ -18,36 +47,86 @@ export function AnalyticsView({
   filteredFacilities,
   meta,
   filter,
+  history,
   onJumpDept,
   onJumpWard,
+  onJumpWardDept,
+  onJumpFacility,
   onOpenExport,
+  onToast,
 }: AnalyticsViewProps) {
-  const activeAll = allFacilities.filter((f) => matchesStatus(f, filter.statusFilter));
-  const suspendedTotal = allFacilities.filter((f) => f.status === '休止').length;
-  const hospCount = activeAll.filter((f) => f.type === '病院').length;
-  const bedClinicCount = activeAll.filter((f) => f.type === '有床診療所').length;
+  const [subTab, setSubTab] = useState<AnalyticsSubTab>('overview');
+
+  const activeAll = useMemo(
+    () => allFacilities.filter((f) => matchesStatus(f, filter.statusFilter)),
+    [allFacilities, filter.statusFilter]
+  );
+  const suspendedTotal = useMemo(() => allFacilities.filter((f) => f.status === '休止').length, [allFacilities]);
+  const hospCount = useMemo(() => activeAll.filter((f) => f.type === '病院').length, [activeAll]);
+  const bedClinicCount = useMemo(() => activeAll.filter((f) => f.type === '有床診療所').length, [activeAll]);
   const clinicCount = activeAll.length - hospCount;
-  const totalBeds = activeAll.reduce((s, f) => s + (f.total_beds || 0), 0);
+  const totalBeds = useMemo(() => activeAll.reduce((s, f) => s + (f.total_beds || 0), 0), [activeAll]);
+  const onlineCount = useMemo(() => activeAll.filter((f) => f.tags.includes('online_care')).length, [activeAll]);
+  const nightCount = useMemo(() => activeAll.filter((f) => (f.hours_flags || []).includes('night')).length, [activeAll]);
   const updatedJp = formatDateJp(meta.updatedAt);
 
-  const deptRanking = DEPT_GROUPS.map((g) => ({
-    ...g,
-    total: activeAll.filter((f) => (f.dept_groups || []).includes(g.key)).length,
-    hospitals: activeAll.filter((f) => f.type === '病院' && (f.dept_groups || []).includes(g.key)).length,
-  }))
-    .filter((d) => d.total > 0)
-    .sort((a, b) => b.total - a.total);
+  const cityPop = meta.population?.cityTotal;
+  const wardPopMap = meta.population?.wards || {};
 
+  const deptRanking = useMemo(
+    () =>
+      DEPT_GROUPS.map((g) => ({
+        ...g,
+        total: activeAll.filter((f) => (f.dept_groups || []).includes(g.key)).length,
+        hospitals: activeAll.filter((f) => f.type === '病院' && (f.dept_groups || []).includes(g.key)).length,
+      }))
+        .filter((d) => d.total > 0)
+        .sort((a, b) => b.total - a.total),
+    [activeAll]
+  );
   const maxDept = Math.max(1, ...deptRanking.map((d) => d.total));
+
+  // Ward × Department cross-tab matrix
+  const crossTab = useMemo(() => {
+    const rows = DEPT_GROUPS.map((g) => {
+      const byWard: Record<string, number> = {};
+      let sum = 0;
+      for (const w of WARD_ORDER) {
+        const cnt = activeAll.filter((f) => f.ward === w && (f.dept_groups || []).includes(g.key)).length;
+        byWard[w] = cnt;
+        sum += cnt;
+      }
+      return { dept: g, byWard, sum };
+    }).filter((r) => r.sum > 0);
+    const maxCell = Math.max(
+      1,
+      ...rows.flatMap((r) => WARD_ORDER.map((w) => r.byWard[w] || 0))
+    );
+    return { rows, maxCell };
+  }, [activeAll]);
+
+  // Facilities with Bed Function or Outpatient Report
+  const bfrFacilities = useMemo(
+    () =>
+      activeAll
+        .filter((f) => f.bed_func || f.outpatient)
+        .sort((a, b) => (b.bed_func?.total || b.total_beds || 0) - (a.bed_func?.total || a.total_beds || 0)),
+    [activeAll]
+  );
+
+  const handleExcel = () => {
+    exportMultiSheetExcel(filteredFacilities, allFacilities, meta, filter, history);
+    onToast('分析用Excelブック（.xlsx・全5シート）を出力しました');
+  };
 
   return (
     <div className="flex-1 overflow-y-auto bg-slate-50 p-4 lg:p-6">
-      <div className="max-w-6xl mx-auto space-y-6">
+      <div className="max-w-7xl mx-auto space-y-5">
         {/* Top Action Banner */}
         <div className="bg-gradient-to-r from-slate-900 to-blue-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-blue-300">
-              <span>堺市 二次医療圏 医療資源ダッシュボード</span>
+              <span>堺市 二次医療圏 医療政策・統計分析ダッシュボード</span>
               {updatedJp && (
                 <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/10 text-blue-100 border border-white/20 text-[11px]">
                   <CalendarClock className="w-3 h-3" />
@@ -60,226 +139,717 @@ export function AnalyticsView({
               {meta.sourceNote}（うち休止医療機関 {suspendedTotal}施設）
             </p>
           </div>
-          <button
-            type="button"
-            onClick={onOpenExport}
-            className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-extrabold shadow-sm cursor-pointer"
-          >
-            <FileDown className="w-4 h-4 text-indigo-600" />
-            この集計をPDF / PowerPoint資料で出力
-          </button>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onClick={handleExcel}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm cursor-pointer"
+            >
+              <FileSpreadsheet className="w-4 h-4" />
+              Excel (.xlsx・5シート)
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                exportGeoJson(filteredFacilities, filter);
+                onToast(`GIS用GeoJSON（${filteredFacilities.length}施設）をダウンロードしました`);
+              }}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              GeoJSON
+            </button>
+            <button
+              type="button"
+              onClick={onOpenExport}
+              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-extrabold shadow-sm cursor-pointer"
+            >
+              <FileDown className="w-4 h-4 text-indigo-600" />
+              PDF / PowerPoint出力
+            </button>
+          </div>
         </div>
 
-        {/* KPI Cards */}
-        <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          {[
-            {
-              label: '全医科医療機関',
-              value: `${activeAll.length.toLocaleString()} 施設`,
-              sub: `現在マップ抽出: ${filteredFacilities.length}件`,
-              icon: Building2,
-              tone: 'text-blue-700 bg-blue-50',
-            },
-            {
-              label: '病院 / 診療所',
-              value: `${hospCount} / ${clinicCount}`,
-              sub: `うち有床診療所 ${bedClinicCount}施設`,
-              icon: Stethoscope,
-              tone: 'text-emerald-700 bg-emerald-50',
-            },
-            {
-              label: '救急告示 / 災害協力',
-              value: `${activeAll.filter((f) => f.tags.includes('emergency_general')).length} / ${activeAll.filter((f) => f.tags.includes('disaster_coop')).length}`,
-              sub: `救命救急・災害拠点 2病院`,
-              icon: Activity,
-              tone: 'text-red-700 bg-red-50',
-            },
-            {
-              label: '総病床数',
-              value: `${totalBeds.toLocaleString()} 床`,
-              sub: `透析実施 ${activeAll.filter((f) => f.tags.includes('dialysis')).length}施設`,
-              icon: Bed,
-              tone: 'text-indigo-700 bg-indigo-50',
-            },
-          ].map((card) => {
-            const Icon = card.icon;
+        {/* Sub-tab Navigation */}
+        <div className="flex flex-wrap items-center gap-1.5 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-2xs">
+          {(
+            [
+              { id: 'overview', label: '行政区別・人口10万対比', icon: BarChart3 },
+              { id: 'crosstab', label: '区×診療科クロス集計', icon: Grid },
+              { id: 'bfr', label: `病床機能・外来機能報告 (${bfrFacilities.length})`, icon: Activity },
+              { id: 'history', label: `月次差分・推移 (${history?.snapshots.length ?? 0})`, icon: History },
+            ] as const
+          ).map((t) => {
+            const Icon = t.icon;
+            const active = subTab === t.id;
             return (
-              <div key={card.label} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-500">{card.label}</span>
-                  <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${card.tone}`}>
-                    <Icon className="w-4 h-4" />
-                  </span>
-                </div>
-                <div className="text-2xl font-black text-slate-900 mt-2">{card.value}</div>
-                <div className="text-[11px] text-slate-500 mt-1">{card.sub}</div>
-              </div>
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => setSubTab(t.id)}
+                className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                  active ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+                }`}
+              >
+                <Icon className="w-3.5 h-3.5" />
+                <span>{t.label}</span>
+              </button>
             );
           })}
         </div>
 
-        {/* Ward Summary Table */}
-        <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
-          <div className="px-5 py-3.5 border-b border-slate-100 flex items-center justify-between">
-            <h3 className="text-sm font-extrabold text-slate-900">行政区別・機能別 医療機関数（区名タップでマップへ）</h3>
-            <span className="text-[11px] text-slate-500">全7行政区</span>
-          </div>
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs border-collapse">
-              <thead>
-                <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
-                  <th className="py-2.5 px-4 text-left font-bold">行政区</th>
-                  <th className="py-2.5 px-3 text-right font-bold">全医科計</th>
-                  <th className="py-2.5 px-3 text-right font-bold">病院</th>
-                  <th className="py-2.5 px-3 text-right font-bold">一般救急</th>
-                  <th className="py-2.5 px-3 text-right font-bold">精神救急</th>
-                  <th className="py-2.5 px-3 text-right font-bold">災害拠点</th>
-                  <th className="py-2.5 px-3 text-right font-bold">災害協力</th>
-                  <th className="py-2.5 px-3 text-right font-bold">透析実施</th>
-                  <th className="py-2.5 px-3 text-right font-bold">有床診療所</th>
-                  <th className="py-2.5 px-3 text-right font-bold">在宅支援診</th>
-                  <th className="py-2.5 px-4 text-right font-bold">総病床数</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {WARD_ORDER.map((w) => {
-                  const wf = activeAll.filter((f) => f.ward === w);
-                  return (
-                    <tr key={w} className="hover:bg-blue-50/40">
-                      <td className="py-2.5 px-4">
-                        <button
-                          type="button"
-                          onClick={() => onJumpWard(w)}
-                          className="font-extrabold text-blue-700 hover:underline cursor-pointer"
-                        >
-                          {w}
-                        </button>
+        {/* ==================== SUB-TAB 1: OVERVIEW & PER-100K ==================== */}
+        {subTab === 'overview' && (
+          <>
+            {/* KPI Cards */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+              {[
+                {
+                  label: '全医科医療機関',
+                  value: `${activeAll.length.toLocaleString()} 施設`,
+                  sub: cityPop
+                    ? `人口10万対 ${((activeAll.length / cityPop.total) * 100000).toFixed(1)}施設（病院${hospCount}・診${clinicCount}）`
+                    : `現在マップ抽出: ${filteredFacilities.length}件`,
+                  icon: Building2,
+                  tone: 'text-blue-700 bg-blue-50',
+                },
+                {
+                  label: '堺市人口・高齢化率',
+                  value: cityPop ? `${cityPop.total.toLocaleString()} 人` : '—',
+                  sub: cityPop
+                    ? `65歳以上 ${cityPop.aging_rate}% ／ 75歳以上 ${cityPop.late_elderly_rate}%（${meta.population?.asOf}）`
+                    : '堺市統計データ',
+                  icon: Users,
+                  tone: 'text-emerald-700 bg-emerald-50',
+                },
+                {
+                  label: '夜間・オンライン対応',
+                  value: `夜間 ${nightCount} ／ オンライン ${onlineCount}`,
+                  sub: `救急告示 ${activeAll.filter((f) => f.tags.includes('emergency_general')).length} ・ 災害拠点 2病院`,
+                  icon: Stethoscope,
+                  tone: 'text-teal-700 bg-teal-50',
+                },
+                {
+                  label: '総病床数（届出）',
+                  value: `${totalBeds.toLocaleString()} 床`,
+                  sub: cityPop
+                    ? `人口10万対 ${((totalBeds / cityPop.total) * 100000).toFixed(1)}床（有床診 ${bedClinicCount}）`
+                    : `透析実施 ${activeAll.filter((f) => f.tags.includes('dialysis')).length}施設`,
+                  icon: Bed,
+                  tone: 'text-indigo-700 bg-indigo-50',
+                },
+              ].map((card) => {
+                const Icon = card.icon;
+                return (
+                  <div key={card.label} className="bg-white border border-slate-200 rounded-2xl p-4 shadow-2xs">
+                    <div className="flex items-center justify-between">
+                      <span className="text-xs font-bold text-slate-500">{card.label}</span>
+                      <span className={`w-8 h-8 rounded-lg flex items-center justify-center ${card.tone}`}>
+                        <Icon className="w-4 h-4" />
+                      </span>
+                    </div>
+                    <div className="text-xl lg:text-2xl font-black text-slate-900 mt-2">{card.value}</div>
+                    <div className="text-[11px] text-slate-500 mt-1">{card.sub}</div>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Ward Summary + Per-100k Table */}
+            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    行政区別 医療資源・人口10万対指標（区名タップでマップへ）
+                  </h3>
+                  {meta.population?.asOf && (
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      人口基準: 堺市区域別年齢別人口統計表（{meta.population.asOf}）
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    exportWardSummaryCsv(allFacilities, filteredFacilities, meta, filter);
+                    onToast('行政区別・人口10万対集計CSVをダウンロードしました');
+                  }}
+                  className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                >
+                  <Download className="w-3.5 h-3.5" />
+                  行政区集計CSV
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                      <th className="py-2.5 px-3 text-left font-bold">行政区</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">人口(人)</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">高齢化率</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">全医科計</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold text-blue-700">10万対施設</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">病院</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">一般救急</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">透析</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">オンライン</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">夜間18時〜</th>
+                      <th className="py-2.5 px-2.5 text-right font-bold">総病床数</th>
+                      <th className="py-2.5 px-3 text-right font-bold text-indigo-700">10万対病床</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {WARD_ORDER.map((w) => {
+                      const wf = activeAll.filter((f) => f.ward === w);
+                      const wp = wardPopMap[w];
+                      const wBeds = wf.reduce((s, f) => s + (f.total_beds || 0), 0);
+                      const fac100k = wp?.total ? ((wf.length / wp.total) * 100000).toFixed(1) : '—';
+                      const bed100k = wp?.total ? ((wBeds / wp.total) * 100000).toFixed(1) : '—';
+                      return (
+                        <tr key={w} className="hover:bg-blue-50/40">
+                          <td className="py-2.5 px-3">
+                            <button
+                              type="button"
+                              onClick={() => onJumpWard(w)}
+                              className="font-extrabold text-blue-700 hover:underline cursor-pointer"
+                            >
+                              {w}
+                            </button>
+                          </td>
+                          <td className="py-2.5 px-2.5 text-right text-slate-600">{wp ? wp.total.toLocaleString() : '—'}</td>
+                          <td className="py-2.5 px-2.5 text-right text-slate-600">{wp ? `${wp.aging_rate}%` : '—'}</td>
+                          <td className="py-2.5 px-2.5 text-right font-extrabold text-slate-900">{wf.length}</td>
+                          <td className="py-2.5 px-2.5 text-right font-extrabold text-blue-700">{fac100k}</td>
+                          <td className="py-2.5 px-2.5 text-right">{wf.filter((f) => f.type === '病院').length}</td>
+                          <td className="py-2.5 px-2.5 text-right">{wf.filter((f) => f.tags.includes('emergency_general')).length}</td>
+                          <td className="py-2.5 px-2.5 text-right">{wf.filter((f) => f.tags.includes('dialysis')).length}</td>
+                          <td className="py-2.5 px-2.5 text-right">{wf.filter((f) => f.tags.includes('online_care')).length}</td>
+                          <td className="py-2.5 px-2.5 text-right">{wf.filter((f) => (f.hours_flags || []).includes('night')).length}</td>
+                          <td className="py-2.5 px-2.5 text-right font-semibold">{wBeds.toLocaleString()}</td>
+                          <td className="py-2.5 px-3 text-right font-extrabold text-indigo-700">{bed100k}</td>
+                        </tr>
+                      );
+                    })}
+                    <tr className="bg-blue-50/70 font-extrabold text-slate-900 border-t-2 border-blue-200">
+                      <td className="py-2.5 px-3">堺市合計</td>
+                      <td className="py-2.5 px-2.5 text-right">{cityPop ? cityPop.total.toLocaleString() : '—'}</td>
+                      <td className="py-2.5 px-2.5 text-right">{cityPop ? `${cityPop.aging_rate}%` : '—'}</td>
+                      <td className="py-2.5 px-2.5 text-right">{activeAll.length}</td>
+                      <td className="py-2.5 px-2.5 text-right text-blue-800">
+                        {cityPop ? ((activeAll.length / cityPop.total) * 100000).toFixed(1) : '—'}
                       </td>
-                      <td className="py-2.5 px-3 text-right font-extrabold text-slate-900">{wf.length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.type === '病院').length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.tags.includes('emergency_general')).length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.tags.includes('emergency_psych')).length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.tags.includes('disaster_base')).length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.tags.includes('disaster_coop')).length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.tags.includes('dialysis')).length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.type === '有床診療所').length}</td>
-                      <td className="py-2.5 px-3 text-right">{wf.filter((f) => f.tags.includes('home_support_clinic')).length}</td>
-                      <td className="py-2.5 px-4 text-right font-semibold">
-                        {wf.reduce((s, f) => s + (f.total_beds || 0), 0).toLocaleString()}
+                      <td className="py-2.5 px-2.5 text-right">{hospCount}</td>
+                      <td className="py-2.5 px-2.5 text-right">{activeAll.filter((f) => f.tags.includes('emergency_general')).length}</td>
+                      <td className="py-2.5 px-2.5 text-right">{activeAll.filter((f) => f.tags.includes('dialysis')).length}</td>
+                      <td className="py-2.5 px-2.5 text-right">{onlineCount}</td>
+                      <td className="py-2.5 px-2.5 text-right">{nightCount}</td>
+                      <td className="py-2.5 px-2.5 text-right">{totalBeds.toLocaleString()}</td>
+                      <td className="py-2.5 px-3 text-right text-indigo-800">
+                        {cityPop ? ((totalBeds / cityPop.total) * 100000).toFixed(1) : '—'}
                       </td>
                     </tr>
-                  );
-                })}
-                <tr className="bg-blue-50/70 font-extrabold text-slate-900 border-t-2 border-blue-200">
-                  <td className="py-2.5 px-4">堺市合計</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.length}</td>
-                  <td className="py-2.5 px-3 text-right">{hospCount}</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.filter((f) => f.tags.includes('emergency_general')).length}</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.filter((f) => f.tags.includes('emergency_psych')).length}</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.filter((f) => f.tags.includes('disaster_base')).length}</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.filter((f) => f.tags.includes('disaster_coop')).length}</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.filter((f) => f.tags.includes('dialysis')).length}</td>
-                  <td className="py-2.5 px-3 text-right">{bedClinicCount}</td>
-                  <td className="py-2.5 px-3 text-right">{activeAll.filter((f) => f.tags.includes('home_support_clinic')).length}</td>
-                  <td className="py-2.5 px-4 text-right">{totalBeds.toLocaleString()}</td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-        </section>
+                  </tbody>
+                </table>
+              </div>
+            </section>
 
-        {/* Department Distribution */}
-        <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h3 className="text-sm font-extrabold text-slate-900">診療科別 標榜医療機関数（タップで該当診療科をマップ表示）</h3>
-              <p className="text-[11px] text-slate-500 mt-0.5">複数診療科を標榜する医療機関は各診療科に重複計上</p>
-            </div>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
-            {deptRanking.map((d) => (
-              <button
-                key={d.key}
-                type="button"
-                onClick={() => onJumpDept(d.key)}
-                className="group text-left flex items-center gap-3 py-1 hover:bg-slate-50 rounded-lg px-2 -mx-2 cursor-pointer"
-              >
-                <span className="w-36 text-xs font-bold text-slate-700 group-hover:text-blue-700 truncate shrink-0">
-                  {d.label}
-                </span>
-                <div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden">
-                  <div
-                    className="h-full rounded-full transition-all"
-                    style={{
-                      width: `${Math.max(2, (d.total / maxDept) * 100)}%`,
-                      backgroundColor: d.color,
-                    }}
-                  />
+            {/* Department Distribution */}
+            <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
+              <div className="mb-4">
+                <h3 className="text-sm font-extrabold text-slate-900">診療科別 標榜医療機関数（タップで該当診療科をマップ表示）</h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">複数診療科を標榜する医療機関は各診療科に重複計上</p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-2.5">
+                {deptRanking.map((d) => (
+                  <button
+                    key={d.key}
+                    type="button"
+                    onClick={() => onJumpDept(d.key)}
+                    className="group text-left flex items-center gap-3 py-1 hover:bg-slate-50 rounded-lg px-2 -mx-2 cursor-pointer"
+                  >
+                    <span className="w-36 text-xs font-bold text-slate-700 group-hover:text-blue-700 truncate shrink-0">
+                      {d.label}
+                    </span>
+                    <div className="flex-1 h-4 bg-slate-100 rounded-full overflow-hidden">
+                      <div
+                        className="h-full rounded-full transition-all"
+                        style={{
+                          width: `${Math.max(2, (d.total / maxDept) * 100)}%`,
+                          backgroundColor: d.color,
+                        }}
+                      />
+                    </div>
+                    <span className="w-24 text-right text-xs font-extrabold text-slate-900 shrink-0">
+                      {d.total}件
+                      <span className="text-[10px] font-medium text-slate-400 ml-1">(病{d.hospitals})</span>
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
+
+            {/* Official Sources Reference */}
+            {meta.sources && (
+              <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
+                <h3 className="text-sm font-extrabold text-slate-900 mb-3">ベース公式データ・出典一覧</h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
+                  {meta.sources.kinkiListPage && (
+                    <a
+                      href={meta.sources.kinkiListPage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
+                    >
+                      <span className="font-bold">近畿厚生局：コード内容別医療機関一覧表（全医科）</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    </a>
+                  )}
+                  {meta.sources.kinkiStdPage && (
+                    <a
+                      href={meta.sources.kinkiStdPage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
+                    >
+                      <span className="font-bold">近畿厚生局：届出受理医療機関名簿（施設基準）</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    </a>
+                  )}
+                  {meta.sources.mhlwNaviPage && (
+                    <a
+                      href={meta.sources.mhlwNaviPage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
+                    >
+                      <span className="font-bold">厚生労働省：医療情報ネット（ナビイ）オープンデータ</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    </a>
+                  )}
+                  {meta.population?.sourceUrl && (
+                    <a
+                      href={meta.population.sourceUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
+                    >
+                      <span className="font-bold">堺市：区域別年齢別人口統計表（{meta.population.asOf}）</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    </a>
+                  )}
+                  {meta.sources.mhlwVisionPage && (
+                    <a
+                      href={meta.sources.mhlwVisionPage}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
+                    >
+                      <span className="font-bold">厚生労働省：病床機能報告・外来機能報告オープンデータ</span>
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    </a>
+                  )}
+                  {Object.entries(meta.sources.osakaSources || {}).map(([key, src]) => (
+                    <a
+                      key={key}
+                      href={src.urls[0]}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline gap-2"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold truncate">{src.title}</div>
+                        {src.as_of && <div className="text-[10.5px] text-slate-500">{src.as_of}</div>}
+                      </div>
+                      <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
+                    </a>
+                  ))}
                 </div>
-                <span className="w-24 text-right text-xs font-extrabold text-slate-900 shrink-0">
-                  {d.total}件
-                  <span className="text-[10px] font-medium text-slate-400 ml-1">(病{d.hospitals})</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </section>
+              </section>
+            )}
+          </>
+        )}
 
-        {/* Official Sources Reference */}
-        {meta.sources && (
-          <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs">
-            <h3 className="text-sm font-extrabold text-slate-900 mb-3">ベース公式データ・出典一覧</h3>
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs">
-              {meta.sources.kinkiListPage && (
-                <a
-                  href={meta.sources.kinkiListPage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
-                >
-                  <span className="font-bold">近畿厚生局：コード内容別医療機関一覧表（全医科）</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                </a>
-              )}
-              {meta.sources.kinkiStdPage && (
-                <a
-                  href={meta.sources.kinkiStdPage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
-                >
-                  <span className="font-bold">近畿厚生局：届出受理医療機関名簿（施設基準）</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                </a>
-              )}
-              {meta.sources.mhlwNaviPage && (
-                <a
-                  href={meta.sources.mhlwNaviPage}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline"
-                >
-                  <span className="font-bold">厚生労働省：医療情報ネット（ナビイ）オープンデータ</span>
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                </a>
-              )}
-              {Object.entries(meta.sources.osakaSources || {}).map(([key, src]) => (
-                <a
-                  key={key}
-                  href={src.urls[0]}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center justify-between p-2.5 rounded-xl bg-slate-50 hover:bg-blue-50 border border-slate-200 text-slate-800 no-underline gap-2"
-                >
-                  <div className="min-w-0">
-                    <div className="font-bold truncate">{src.title}</div>
-                    {src.as_of && <div className="text-[10.5px] text-slate-500">{src.as_of}</div>}
-                  </div>
-                  <ExternalLink className="w-3.5 h-3.5 text-blue-600 shrink-0" />
-                </a>
-              ))}
+        {/* ==================== SUB-TAB 2: WARD × DEPT CROSS-TAB ==================== */}
+        {subTab === 'crosstab' && (
+          <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+            <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 className="text-sm font-extrabold text-slate-900">
+                  行政区 × 診療科 クロス集計ヒートマップ（セルをクリックすると該当条件でマップ表示）
+                </h3>
+                <p className="text-[11px] text-slate-500 mt-0.5">
+                  医療過疎・診療科偏在（例：産婦人科・小児科・精神科等）の把握に活用できます。
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  exportCrossTabCsv(activeAll, meta);
+                  onToast('区×診療科クロス集計CSVをダウンロードしました');
+                }}
+                className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                クロス集計CSV
+              </button>
+            </div>
+            <div className="overflow-x-auto">
+              <table className="w-full text-xs border-collapse">
+                <thead>
+                  <tr className="bg-slate-900 text-white">
+                    <th className="py-2.5 px-3 text-left font-bold sticky left-0 bg-slate-900 z-10">診療科カテゴリ</th>
+                    {WARD_ORDER.map((w) => (
+                      <th key={w} className="py-2.5 px-2.5 text-center font-bold w-20">
+                        {w}
+                      </th>
+                    ))}
+                    <th className="py-2.5 px-3 text-right font-bold w-20">堺市計</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {crossTab.rows.map(({ dept, byWard, sum }) => (
+                    <tr key={dept.key} className="hover:bg-slate-50">
+                      <td className="py-2 px-3 font-bold text-slate-800 sticky left-0 bg-white border-r border-slate-100">
+                        {dept.label}
+                      </td>
+                      {WARD_ORDER.map((w) => {
+                        const cnt = byWard[w] || 0;
+                        const intensity = cnt === 0 ? 0 : Math.min(1, Math.pow(cnt / crossTab.maxCell, 0.55));
+                        const bg =
+                          cnt === 0
+                            ? 'bg-slate-50 text-slate-300'
+                            : intensity > 0.65
+                            ? 'bg-blue-700 text-white font-extrabold'
+                            : intensity > 0.35
+                            ? 'bg-blue-500 text-white font-bold'
+                            : intensity > 0.15
+                            ? 'bg-blue-200 text-blue-950 font-bold'
+                            : 'bg-blue-50 text-blue-900 font-semibold';
+                        return (
+                          <td key={w} className="p-1 text-center">
+                            <button
+                              type="button"
+                              disabled={cnt === 0}
+                              onClick={() => onJumpWardDept(w, dept.key)}
+                              className={`w-full py-1.5 rounded-lg text-xs transition ${bg} ${
+                                cnt > 0 ? 'cursor-pointer hover:ring-2 hover:ring-slate-900' : 'cursor-default'
+                              }`}
+                              title={cnt > 0 ? `${w}の${dept.label}（${cnt}件）をマップ表示` : '該当なし'}
+                            >
+                              {cnt}
+                            </button>
+                          </td>
+                        );
+                      })}
+                      <td className="py-2 px-3 text-right font-extrabold text-slate-900 bg-slate-50">{sum}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
           </section>
+        )}
+
+        {/* ==================== SUB-TAB 3: BED & OUTPATIENT FUNCTION REPORTS ==================== */}
+        {subTab === 'bfr' && (
+          <div className="space-y-5">
+            {meta.bfrSummary?.reported && meta.bfrSummary?.needed2025 && (
+              <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-sm font-extrabold text-slate-900">
+                      堺市二次医療圏 地域医療構想：病床機能報告（{meta.bfrSummary.fiscalYear}）vs 2025年必要病床数
+                    </h3>
+                    <p className="text-[11px] text-slate-500 mt-0.5">
+                      {[meta.bfrSummary.outflowNote, meta.bfrSummary.inflowNote].filter(Boolean).join(' ／ ')}
+                    </p>
+                  </div>
+                  <span className="text-[11px] font-bold px-2.5 py-1 rounded-full bg-indigo-50 text-indigo-800 border border-indigo-200">
+                    報告合計 {meta.bfrSummary.reported.total.toLocaleString()}床 ／ 必要数{' '}
+                    {meta.bfrSummary.needed2025.total.toLocaleString()}床
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                  {(
+                    [
+                      {
+                        label: '高度急性期',
+                        rep: meta.bfrSummary.reported.highly_acute,
+                        need: meta.bfrSummary.needed2025.highly_acute,
+                        bar: 'bg-red-500',
+                        badge: 'text-red-700 bg-red-50 border-red-200',
+                      },
+                      {
+                        label: '急性期',
+                        rep: meta.bfrSummary.reported.acute,
+                        need: meta.bfrSummary.needed2025.acute,
+                        bar: 'bg-orange-400',
+                        badge: 'text-orange-700 bg-orange-50 border-orange-200',
+                      },
+                      {
+                        label: '回復期',
+                        rep: meta.bfrSummary.reported.recovery,
+                        need: meta.bfrSummary.needed2025.recovery,
+                        bar: 'bg-emerald-500',
+                        badge: 'text-emerald-700 bg-emerald-50 border-emerald-200',
+                      },
+                      {
+                        label: '慢性期',
+                        rep: meta.bfrSummary.reported.chronic,
+                        need: meta.bfrSummary.needed2025.chronic,
+                        bar: 'bg-blue-500',
+                        badge: 'text-blue-700 bg-blue-50 border-blue-200',
+                      },
+                    ] as const
+                  ).map((item) => {
+                    const diff = item.rep - item.need;
+                    return (
+                      <div key={item.label} className="border border-slate-200 rounded-xl p-3.5 bg-slate-50/70 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className={`px-2 py-0.5 rounded-md border text-[11px] font-extrabold ${item.badge}`}>
+                            {item.label}
+                          </span>
+                          <span
+                            className={`text-[11px] font-extrabold ${
+                              diff >= 0 ? 'text-blue-700' : 'text-amber-700'
+                            }`}
+                          >
+                            {diff >= 0 ? `+${diff.toLocaleString()}` : diff.toLocaleString()}床
+                          </span>
+                        </div>
+                        <div className="text-xl font-black text-slate-900">{item.rep.toLocaleString()} 床</div>
+                        <div className="text-[11px] text-slate-500">2025年必要病床数: {item.need.toLocaleString()} 床</div>
+                        <div className="h-2 bg-slate-200 rounded-full overflow-hidden">
+                          <div
+                            className={`h-full rounded-full ${item.bar}`}
+                            style={{ width: `${Math.min(100, (item.rep / Math.max(item.rep, item.need, 1)) * 100)}%` }}
+                          />
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </section>
+            )}
+
+            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    施設別 病床機能報告・外来機能報告一覧（全{bfrFacilities.length}施設・施設名クリックで地図表示）
+                  </h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    近畿大学病院（令和7年11月堺市移転）の南河内圏域報告分も統合済
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={handleExcel}
+                  className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-bold cursor-pointer"
+                >
+                  <FileSpreadsheet className="w-3.5 h-3.5" />
+                  Excelで一括出力
+                </button>
+              </div>
+              <div className="overflow-x-auto">
+                <table className="w-full text-xs border-collapse">
+                  <thead>
+                    <tr className="bg-slate-900 text-white">
+                      <th className="py-2.5 px-3 text-left font-bold">区</th>
+                      <th className="py-2.5 px-3 text-left font-bold">医療機関名</th>
+                      <th className="py-2.5 px-2 text-right font-bold">高度急性</th>
+                      <th className="py-2.5 px-2 text-right font-bold">急性期</th>
+                      <th className="py-2.5 px-2 text-right font-bold">回復期</th>
+                      <th className="py-2.5 px-2 text-right font-bold">慢性期</th>
+                      <th className="py-2.5 px-2 text-right font-bold">救急車</th>
+                      <th className="py-2.5 px-2 text-right font-bold">全身麻酔</th>
+                      <th className="py-2.5 px-2 text-right font-bold">初診数</th>
+                      <th className="py-2.5 px-2 text-right font-bold">紹介/逆紹介</th>
+                      <th className="py-2.5 px-3 text-right font-bold">CT / MRI</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100">
+                    {bfrFacilities.map((f) => {
+                      const b = f.bed_func;
+                      const o = f.outpatient;
+                      return (
+                        <tr key={f.code} className="hover:bg-blue-50/40">
+                          <td className="py-2 px-3 font-bold text-slate-600 whitespace-nowrap">{f.ward}</td>
+                          <td className="py-2 px-3">
+                            <button
+                              type="button"
+                              onClick={() => onJumpFacility(f.code)}
+                              className="font-bold text-blue-700 hover:underline text-left cursor-pointer"
+                            >
+                              {f.name}
+                            </button>
+                          </td>
+                          <td className="py-2 px-2 text-right font-semibold text-red-700">{b?.highly_acute || '—'}</td>
+                          <td className="py-2 px-2 text-right font-semibold text-orange-700">{b?.acute || '—'}</td>
+                          <td className="py-2 px-2 text-right font-semibold text-emerald-700">{b?.recovery || '—'}</td>
+                          <td className="py-2 px-2 text-right font-semibold text-blue-700">{b?.chronic || '—'}</td>
+                          <td className="py-2 px-2 text-right">{b?.ambulance != null ? b.ambulance.toLocaleString() : '—'}</td>
+                          <td className="py-2 px-2 text-right">
+                            {b?.general_anesthesia != null ? b.general_anesthesia.toLocaleString() : '—'}
+                          </td>
+                          <td className="py-2 px-2 text-right">
+                            {o?.first_visits != null ? o.first_visits.toLocaleString() : '—'}
+                          </td>
+                          <td className="py-2 px-2 text-right whitespace-nowrap">
+                            {o?.referral_rate != null ? `${o.referral_rate}% / ${o.reverse_referral_rate ?? '—'}%` : '—'}
+                          </td>
+                          <td className="py-2 px-3 text-right whitespace-nowrap">
+                            {o ? `${o.ct_count} / ${o.mri_count}` : '—'}
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            </section>
+          </div>
+        )}
+
+        {/* ==================== SUB-TAB 4: MONTHLY DIFF & HISTORY ==================== */}
+        {subTab === 'history' && (
+          <div className="space-y-5">
+            <section className="bg-white border border-slate-200 rounded-2xl overflow-hidden shadow-2xs">
+              <div className="px-5 py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="text-sm font-extrabold text-slate-900">月次更新 推移・差分ログ（GitHub Actions自動蓄積）</h3>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    毎月1日の近畿厚生局データ自動更新時に、新規開業・廃止・休止/再開・移転・病床増減を自動で記録します。
+                  </p>
+                </div>
+                {history && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportHistoryDiffCsv(history);
+                      onToast('月次差分ログCSVをダウンロードしました');
+                    }}
+                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    月次差分CSV
+                  </button>
+                )}
+              </div>
+
+              {!history || history.snapshots.length === 0 ? (
+                <div className="p-8 text-center text-xs text-slate-400">履歴データはまだ蓄積されていません</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                        <th className="py-2.5 px-4 text-left font-bold">更新日</th>
+                        <th className="py-2.5 px-3 text-left font-bold">基準時点</th>
+                        <th className="py-2.5 px-3 text-right font-bold">総施設</th>
+                        <th className="py-2.5 px-3 text-right font-bold">病院</th>
+                        <th className="py-2.5 px-3 text-right font-bold">診療所</th>
+                        <th className="py-2.5 px-3 text-right font-bold">休止中</th>
+                        <th className="py-2.5 px-3 text-right font-bold">総病床数</th>
+                        <th className="py-2.5 px-4 text-right font-bold">新規/廃止/変更</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-100">
+                      {[...history.snapshots].reverse().map((snap) => (
+                        <tr key={snap.updatedAt} className="hover:bg-slate-50">
+                          <td className="py-2.5 px-4 font-bold text-slate-900">{snap.updatedAt}</td>
+                          <td className="py-2.5 px-3 text-slate-700">{snap.versionLabel}</td>
+                          <td className="py-2.5 px-3 text-right font-extrabold">{snap.totals.total}</td>
+                          <td className="py-2.5 px-3 text-right">{snap.totals.hospitals}</td>
+                          <td className="py-2.5 px-3 text-right">{snap.totals.clinics}</td>
+                          <td className="py-2.5 px-3 text-right text-amber-700 font-bold">{snap.totals.suspended}</td>
+                          <td className="py-2.5 px-3 text-right font-semibold">{snap.totals.totalBeds.toLocaleString()}</td>
+                          <td className="py-2.5 px-4 text-right">
+                            <span className="text-emerald-700 font-bold">+{snap.diff.added.length}</span>
+                            {' / '}
+                            <span className="text-red-700 font-bold">-{snap.diff.removed.length}</span>
+                            {' / '}
+                            <span className="text-blue-700 font-bold">
+                              Δ{snap.diff.statusChanged.length + snap.diff.moved.length + snap.diff.bedsChanged.length}
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </section>
+
+            {/* Latest Snapshot Diff Details */}
+            {history && history.snapshots.length > 0 && (() => {
+              const latest = history.snapshots[history.snapshots.length - 1];
+              const d = latest.diff;
+              const totalChanges =
+                d.added.length +
+                d.removed.length +
+                d.statusChanged.length +
+                d.moved.length +
+                d.bedsChanged.length;
+              return (
+                <section className="bg-white border border-slate-200 rounded-2xl p-5 shadow-2xs space-y-3">
+                  <h3 className="text-sm font-extrabold text-slate-900">
+                    最新更新（{latest.updatedAt}）の個別異動明細
+                  </h3>
+                  {totalChanges === 0 ? (
+                    <p className="text-xs text-slate-500">
+                      この時点からの初回記録（または前回比で個別異動なし）です。次回の月次更新から新規開業・廃止・休止/再開・移転・病床変更が自動でリスト表示されます。
+                    </p>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs">
+                      {d.added.length > 0 && (
+                        <div className="border border-emerald-200 bg-emerald-50/50 rounded-xl p-3">
+                          <div className="font-extrabold text-emerald-900 mb-1.5">新規開業・追加（{d.added.length}件）</div>
+                          <ul className="space-y-1 text-slate-700">
+                            {d.added.map((x) => (
+                              <li key={x.code}>・{x.name}（{x.ward}・{x.type}）</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {d.removed.length > 0 && (
+                        <div className="border border-red-200 bg-red-50/50 rounded-xl p-3">
+                          <div className="font-extrabold text-red-900 mb-1.5">廃止・除外（{d.removed.length}件）</div>
+                          <ul className="space-y-1 text-slate-700">
+                            {d.removed.map((x) => (
+                              <li key={x.code}>・{x.name}（{x.ward}・{x.type}）</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {d.statusChanged.length > 0 && (
+                        <div className="border border-amber-200 bg-amber-50/50 rounded-xl p-3">
+                          <div className="font-extrabold text-amber-900 mb-1.5">休止・再開（{d.statusChanged.length}件）</div>
+                          <ul className="space-y-1 text-slate-700">
+                            {d.statusChanged.map((x) => (
+                              <li key={x.code}>・{x.name}（{x.from} → {x.to}）</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                      {d.bedsChanged.length > 0 && (
+                        <div className="border border-blue-200 bg-blue-50/50 rounded-xl p-3">
+                          <div className="font-extrabold text-blue-900 mb-1.5">病床数変更（{d.bedsChanged.length}件）</div>
+                          <ul className="space-y-1 text-slate-700">
+                            {d.bedsChanged.map((x) => (
+                              <li key={x.code}>・{x.name}（{x.from}床 → {x.to}床）</li>
+                            ))}
+                          </ul>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </section>
+              );
+            })()}
+          </div>
         )}
       </div>
     </div>

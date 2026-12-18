@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Download, FileDown, MapPin, Pencil, Phone, Search } from 'lucide-react';
+import { Download, FileDown, FileSpreadsheet, Globe, MapPin, Pencil, Phone, Search } from 'lucide-react';
 import type { Facility, FilterState } from '../types/medical';
 import {
   ALL_CATEGORIES,
@@ -22,6 +22,8 @@ interface ListViewProps {
   onEditFacility: (code: string) => void;
   onOpenExport: () => void;
   onDownloadCsv: (rows: Facility[]) => void;
+  onDownloadExcel: () => void;
+  onDownloadGeoJson: (rows: Facility[]) => void;
 }
 
 export function ListView({
@@ -35,6 +37,8 @@ export function ListView({
   onEditFacility,
   onOpenExport,
   onDownloadCsv,
+  onDownloadExcel,
+  onDownloadGeoJson,
 }: ListViewProps) {
   const [pageSize, setPageSize] = useState(100);
   const totalWardMatched = Object.values(wardCounts).reduce((a, b) => a + b, 0);
@@ -114,7 +118,7 @@ export function ListView({
             {facilities.length.toLocaleString()}件
           </span>
 
-          <div className="flex items-center gap-1.5 ml-auto">
+          <div className="flex flex-wrap items-center gap-1.5 ml-auto">
             <button
               type="button"
               onClick={onGotoMapWithFilter}
@@ -130,6 +134,22 @@ export function ListView({
             >
               <Download className="w-3.5 h-3.5" />
               CSV
+            </button>
+            <button
+              type="button"
+              onClick={onDownloadExcel}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-300 text-xs font-bold cursor-pointer"
+            >
+              <FileSpreadsheet className="w-3.5 h-3.5" />
+              Excel
+            </button>
+            <button
+              type="button"
+              onClick={() => onDownloadGeoJson(facilities)}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-300 text-xs font-bold cursor-pointer"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              GeoJSON
             </button>
             <button
               type="button"

@@ -1,5 +1,49 @@
-import type { Facility } from '../types/medical';
+import type { ChoroplethMode, Facility, HazardLayerId } from '../types/medical';
 import { computeTier, TIER_LEGEND, TIER_STYLE_MAP, WARD_COLORS, WARD_LABEL_POS, WARD_ORDER } from '../constants/categories';
+
+export const HAZARD_LAYERS: {
+  id: HazardLayerId;
+  label: string;
+  shortLabel: string;
+  url: string;
+  color: string;
+  maxNativeZoom: number;
+}[] = [
+  {
+    id: 'flood',
+    label: '洪水浸水想定（想定最大規模）',
+    shortLabel: '洪水浸水',
+    url: 'https://disaportaldata.gsi.go.jp/raster/01_flood_l2_shinsuishin_data/{z}/{x}/{y}.png',
+    color: '#0284c7',
+    maxNativeZoom: 17,
+  },
+  {
+    id: 'tsunami',
+    label: '津波浸水想定',
+    shortLabel: '津波浸水',
+    url: 'https://disaportaldata.gsi.go.jp/raster/04_tsunami_newlegend_data/{z}/{x}/{y}.png',
+    color: '#7c3aed',
+    maxNativeZoom: 17,
+  },
+  {
+    id: 'landslide',
+    label: '土砂災害警戒区域（土石流）',
+    shortLabel: '土砂災害',
+    url: 'https://disaportaldata.gsi.go.jp/raster/05_dosekiryukeikaikuiki/{z}/{x}/{y}.png',
+    color: '#d97706',
+    maxNativeZoom: 17,
+  },
+];
+
+export function choroplethColor(value: number, maxVal: number): string {
+  if (maxVal <= 0 || value <= 0) return '#e2e8f0';
+  const r = Math.min(1, value / maxVal);
+  if (r >= 0.85) return '#1d4ed8';
+  if (r >= 0.65) return '#2563eb';
+  if (r >= 0.45) return '#3b82f6';
+  if (r >= 0.25) return '#60a5fa';
+  return '#bfdbfe';
+}
 
 export interface GeoJsonFeature {
   type: 'Feature';
@@ -22,6 +66,8 @@ export interface MapRenderOptions {
   basemap: 'gsi_pale' | 'gsi_std' | 'blank';
   showHospitalLabels: boolean;
   showWardLabels: boolean;
+  hazards?: HazardLayerId[];
+  choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
   title?: string;
   subtitle?: string;
 }
@@ -173,12 +219,53 @@ export async function renderMapSnapshotDataUrl(
     ctx.fillRect(0, 0, width, height);
   }
 
-  // 2. Draw Ward Polygons
+  // 1.5 Optional GSI Hazard Map Tiles (CORS-enabled)
+  if (options.hazards && options.hazards.length > 0) {
+    const xStart = Math.floor(centerTx - width / (2 * tilePx)) - 1;
+    const xEnd = Math.ceil(centerTx + width / (2 * tilePx)) + 1;
+    const yStart = Math.floor(centerTy - height / (2 * tilePx)) - 1;
+    const yEnd = Math.ceil(centerTy + height / (2 * tilePx)) + 1;
+
+    for (const hid of options.hazards) {
+      const def = HAZARD_LAYERS.find((h) => h.id === hid);
+      if (!def) continue;
+      const hz = Math.min(zoom, def.maxNativeZoom);
+      const tasks: Promise<{ img: HTMLImageElement | null; tx: number; ty: number }>[] = [];
+      for (let tx = xStart; tx <= xEnd; tx++) {
+        for (let ty = yStart; ty <= yEnd; ty++) {
+          const url = def.url
+            .replace('{z}', String(hz))
+            .replace('{x}', String(tx))
+            .replace('{y}', String(ty));
+          tasks.push(loadTileImage(url).then((img) => ({ img, tx, ty })));
+        }
+      }
+      const loaded = await Promise.all(tasks);
+      ctx.save();
+      ctx.globalAlpha = 0.56;
+      for (const { img, tx, ty } of loaded) {
+        if (!img) continue;
+        const dx = width / 2 + (tx - centerTx) * tilePx;
+        const dy = height / 2 + (ty - centerTy) * tilePx;
+        ctx.drawImage(img, dx, dy, tilePx + 0.6, tilePx + 0.6);
+      }
+      ctx.restore();
+    }
+  }
+
+  // 2. Draw Ward Polygons (with optional choropleth shading)
+  const useChoropleth = options.choropleth && options.choropleth.mode !== 'none';
+  const choroMax = useChoropleth
+    ? Math.max(1, ...Object.values(options.choropleth!.wardValues))
+    : 1;
+
   for (const feat of wardsGeo.features) {
     const w = feat.properties.ward;
     const isSel = options.selectedWard === w;
     const isDim = options.selectedWard !== 'all' && !isSel;
-    const wardColor = WARD_COLORS[w] || '#3b82f6';
+    const wardColor = useChoropleth
+      ? choroplethColor(options.choropleth!.wardValues[w] || 0, choroMax)
+      : WARD_COLORS[w] || '#3b82f6';
 
     const drawPoly = (rings: number[][][]) => {
       ctx.beginPath();
@@ -191,7 +278,15 @@ export async function renderMapSnapshotDataUrl(
         ctx.closePath();
       }
       ctx.save();
-      ctx.globalAlpha = isSel ? 0.14 : isDim ? 0.02 : 0.08;
+      ctx.globalAlpha = useChoropleth
+        ? isDim
+          ? 0.08
+          : 0.36
+        : isSel
+        ? 0.14
+        : isDim
+        ? 0.02
+        : 0.08;
       ctx.fillStyle = wardColor;
       ctx.fill('evenodd');
       ctx.restore();

@@ -93,6 +93,13 @@ export const TAG_CATALOG: { tag: string; label: string; group: string }[] = [
   { tag: 'home_support_clinic', label: '在宅療養支援診療所', group: '透析・かかりつけ' },
   { tag: 'chiiki_houkatsu_clinic', label: '地域包括診療届出', group: '透析・かかりつけ' },
   { tag: 'ped_primary_clinic', label: '小児かかりつけ診療所', group: '透析・かかりつけ' },
+  { tag: 'online_care', label: 'オンライン診療（情報通信機器）', group: '透析・かかりつけ' },
+  { tag: 'after_hours', label: '時間外対応体制加算', group: '透析・かかりつけ' },
+  { tag: 'enhanced_primary', label: '機能強化加算（かかりつけ）', group: '透析・かかりつけ' },
+  { tag: 'bfr_highly_acute', label: '高度急性期病床（病床機能報告）', group: '病棟・在宅' },
+  { tag: 'bfr_acute', label: '急性期病床（病床機能報告）', group: '病棟・在宅' },
+  { tag: 'bfr_recovery', label: '回復期病床（病床機能報告）', group: '病棟・在宅' },
+  { tag: 'bfr_chronic', label: '慢性期病床（病床機能報告）', group: '病棟・在宅' },
 ];
 
 export interface CategoryDef {
@@ -107,8 +114,8 @@ export const CATEGORY_GROUPS: { key: CategoryDef['group']; title: string; accent
   { key: 'basic', title: '施設区分（全医科データ）', accent: 'slate' },
   { key: 'emergency', title: '救急・災害医療', accent: 'red' },
   { key: 'plan', title: '医療計画上の指定・拠点', accent: 'indigo' },
-  { key: 'wards', title: '病棟・在宅機能（病院）', accent: 'blue' },
-  { key: 'specialty', title: '透析・かかりつけ診療所', accent: 'teal' },
+  { key: 'wards', title: '病床機能・病棟（病院・有床診）', accent: 'blue' },
+  { key: 'specialty', title: '透析・かかりつけ・オンライン', accent: 'teal' },
 ];
 
 export const ALL_CATEGORIES: CategoryDef[] = [
@@ -139,15 +146,22 @@ export const ALL_CATEGORIES: CategoryDef[] = [
   { key: 'dementia', label: '認知症疾患センター', group: 'plan', accent: 'indigo', match: (f) => f.tags.includes('dementia') },
   { key: 'inf_tb', label: '感染症・結核指定', group: 'plan', accent: 'indigo', match: (f) => f.tags.includes('infectious') || f.tags.includes('tuberculosis') },
 
-  // Wards & Hospital Home Care
+  // Wards & Hospital Home Care + BFR
+  { key: 'bfr_highly_acute', label: '高度急性期（機能報告）', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('bfr_highly_acute') || (f.bed_func?.highly_acute ?? 0) > 0 },
+  { key: 'bfr_acute', label: '急性期（機能報告）', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('bfr_acute') || (f.bed_func?.acute ?? 0) > 0 },
+  { key: 'bfr_recovery', label: '回復期（機能報告）', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('bfr_recovery') || (f.bed_func?.recovery ?? 0) > 0 },
+  { key: 'bfr_chronic', label: '慢性期（機能報告）', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('bfr_chronic') || (f.bed_func?.chronic ?? 0) > 0 },
   { key: 'home_support_hosp', label: '在宅療養支援病院', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('home_support_hosp') },
   { key: 'kaifukuki', label: '回復期リハ病棟', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('kaifukuki') },
   { key: 'chiiki_care_ward', label: '地域包括ケア病棟', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('chiiki_care_ward') },
   { key: 'kanwa', label: '緩和ケア病棟', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('kanwa') },
   { key: 'psych_hospital', label: '精神科病院', group: 'wards', accent: 'blue', match: (f) => f.tags.includes('psych_hospital') },
 
-  // Specialty & Primary Clinics
+  // Specialty & Primary Clinics & Online Care
   { key: 'dialysis', label: '透析実施・管理', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('dialysis') },
+  { key: 'online_care', label: 'オンライン診療届出', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('online_care') },
+  { key: 'after_hours', label: '時間外対応体制加算', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('after_hours') },
+  { key: 'enhanced_primary', label: '機能強化加算', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('enhanced_primary') },
   { key: 'home_support_clinic', label: '在宅療養支援診', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('home_support_clinic') },
   { key: 'chiiki_houkatsu_clinic', label: '地域包括診療届出', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('chiiki_houkatsu_clinic') },
   { key: 'ped_primary_clinic', label: '小児かかりつけ診', group: 'specialty', accent: 'teal', match: (f) => f.tags.includes('ped_primary_clinic') },

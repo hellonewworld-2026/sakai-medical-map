@@ -128,6 +128,7 @@ export async function generatePdfReport(
   const totalPages =
     (options.includeCover ? 1 : 0) +
     (options.includeMap ? 1 : 0) +
+    (options.includeSevenWards ? WARD_ORDER.length : 0) +
     (hasStatsPage ? 1 : 0) +
     listPageCount;
 
@@ -256,6 +257,8 @@ export async function generatePdfReport(
       basemap: options.basemap,
       showHospitalLabels: options.showHospitalLabels,
       showWardLabels: true,
+      hazards: options.hazards,
+      choropleth: options.choropleth,
     });
     const mapImg = await loadImage(mapUrl);
 
@@ -416,6 +419,150 @@ export async function generatePdfReport(
     }
 
     pages.push(c.toDataURL('image/jpeg', 0.92));
+  }
+
+  // ==================== 7-WARD INDIVIDUAL MAP PAGES ====================
+  if (options.includeSevenWards) {
+    for (const w of WARD_ORDER) {
+      currentPage++;
+      const wf = filteredFacilities.filter((f) => f.ward === w);
+      const wHosp = wf.filter((f) => f.type === '病院').length;
+      const wBeds = wf.reduce((s, f) => s + (f.total_beds || 0), 0);
+      const pop = meta.population?.wards?.[w]?.total;
+      const per100k = pop ? ((wf.length / pop) * 100000).toFixed(1) : '—';
+
+      const wMapUrl = await renderMapSnapshotDataUrl(wf, wardsGeo, {
+        width: isPortrait ? 1344 : 1440,
+        height: isPortrait ? 1140 : 1070,
+        selectedWard: w,
+        basemap: options.basemap,
+        showHospitalLabels: options.showHospitalLabels,
+        showWardLabels: true,
+        hazards: options.hazards,
+        choropleth: options.choropleth,
+      });
+      const wMapImg = await loadImage(wMapUrl);
+
+      const [c, ctx] = makePageCanvas(PAGE_W, PAGE_H);
+      drawPageChrome(
+        ctx,
+        PAGE_W,
+        PAGE_H,
+        `堺市 ${w} 医療機関分布マップ`,
+        `${filterDesc} ｜ ${w}: ${wf.length}施設（病院${wHosp}・病床計${wBeds.toLocaleString()}床${pop ? `・人口10万対 ${per100k}` : ''}）`,
+        meta,
+        updatedJp,
+        currentPage,
+        totalPages
+      );
+
+      const topHospitals = wf
+        .filter((f) => f.type === '病院')
+        .sort((a, b) => (b.total_beds || 0) - (a.total_beds || 0))
+        .slice(0, 10);
+
+      if (isPortrait) {
+        ctx.drawImage(wMapImg, PAD, 152, PAGE_W - PAD * 2, 1140);
+        const boxY = 1318;
+        const boxH = 620;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(PAD, boxY, PAGE_W - PAD * 2, boxH, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        const leftX = PAD + 28;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 24px ${FONT_STACK}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${w} 医療資源サマリー`, leftX, boxY + 24);
+
+        const rows = [
+          ['抽出施設数', `${wf.length} 施設`],
+          ['病院 / 診療所', `${wHosp} / ${wf.length - wHosp}`],
+          ['合計病床数', `${wBeds.toLocaleString()} 床`],
+          ['区人口', pop ? `${pop.toLocaleString()} 人` : '—'],
+          ['人口10万対 施設数', `${per100k} 件`],
+        ];
+        rows.forEach(([k, v], idx) => {
+          const ry = boxY + 72 + idx * 58;
+          ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f1f5f9';
+          ctx.fillRect(leftX, ry, 540, 48);
+          ctx.fillStyle = '#475569';
+          ctx.font = `600 19px ${FONT_STACK}`;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(k, leftX + 16, ry + 24);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `800 20px ${FONT_STACK}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(v, leftX + 524, ry + 24);
+          ctx.textAlign = 'left';
+        });
+
+        const rightX = leftX + 580;
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 24px ${FONT_STACK}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${w}の主な病院`, rightX, boxY + 24);
+        topHospitals.forEach((h, idx) => {
+          ctx.fillStyle = '#334155';
+          ctx.font = `600 18px ${FONT_STACK}`;
+          ctx.fillText(truncateText(ctx, `・${h.name}（${h.total_beds || 0}床）`, PAGE_W - PAD - rightX - 24), rightX, boxY + 76 + idx * 46);
+        });
+      } else {
+        ctx.drawImage(wMapImg, PAD, 152, 1430, 1062);
+        const sx = 1510;
+        const sw = PAGE_W - sx - PAD;
+        ctx.fillStyle = '#f8fafc';
+        ctx.strokeStyle = '#cbd5e1';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.roundRect(sx, 152, sw, 1062, 16);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 24px ${FONT_STACK}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${w} サマリー`, sx + 24, 178);
+
+        const rows = [
+          ['抽出施設', `${wf.length} 施設`],
+          ['病院 / 診', `${wHosp} / ${wf.length - wHosp}`],
+          ['病床計', `${wBeds.toLocaleString()} 床`],
+          ['区人口', pop ? `${pop.toLocaleString()}人` : '—'],
+          ['人口10万対', `${per100k} 件`],
+        ];
+        rows.forEach(([k, v], idx) => {
+          const ry = 224 + idx * 54;
+          ctx.fillStyle = idx % 2 === 0 ? '#ffffff' : '#f1f5f9';
+          ctx.fillRect(sx + 18, ry, sw - 36, 46);
+          ctx.fillStyle = '#475569';
+          ctx.font = `600 18px ${FONT_STACK}`;
+          ctx.textBaseline = 'middle';
+          ctx.fillText(k, sx + 28, ry + 23);
+          ctx.fillStyle = '#0f172a';
+          ctx.font = `800 19px ${FONT_STACK}`;
+          ctx.textAlign = 'right';
+          ctx.fillText(v, sx + sw - 28, ry + 23);
+          ctx.textAlign = 'left';
+        });
+
+        ctx.fillStyle = '#0f172a';
+        ctx.font = `800 22px ${FONT_STACK}`;
+        ctx.textBaseline = 'top';
+        ctx.fillText(`${w}の主な病院`, sx + 24, 520);
+        topHospitals.forEach((h, idx) => {
+          ctx.fillStyle = '#334155';
+          ctx.font = `600 17px ${FONT_STACK}`;
+          ctx.fillText(truncateText(ctx, `・${h.name}（${h.total_beds || 0}床）`, sw - 44), sx + 24, 562 + idx * 46);
+        });
+      }
+
+      pages.push(c.toDataURL('image/jpeg', 0.92));
+    }
   }
 
   // ==================== STATISTICS PAGE (WARD &/OR DEPT) ====================

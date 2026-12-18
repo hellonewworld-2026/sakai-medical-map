@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, FileDown, List, Map as MapIcon, RefreshCw, RotateCcw } from 'lucide-react';
+import { BarChart3, CalendarClock, FileDown, List, Map as MapIcon, RefreshCw, RotateCcw, Share2 } from 'lucide-react';
 import type { ActiveTab, DatasetMeta } from '../types/medical';
 import { formatDateJp } from '../utils/filters';
 
@@ -13,6 +13,7 @@ interface HeaderProps {
   onTabChange: (tab: ActiveTab) => void;
   onOpenExport: () => void;
   onOpenUpdate: () => void;
+  onShareUrl: () => void;
   onResetView: () => void;
 }
 
@@ -27,6 +28,7 @@ export function Header({
   onTabChange,
   onOpenExport,
   onOpenUpdate,
+  onShareUrl,
   onResetView,
 }: HeaderProps) {
   const updatedJp = formatDateJp(meta.updatedAt);
@@ -101,9 +103,19 @@ export function Header({
         <div className="flex items-center gap-1.5 shrink-0">
           <button
             type="button"
+            onClick={onShareUrl}
+            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
+            title="現在の絞り込み条件・ハザード表示を含む共有URLをコピー"
+          >
+            <Share2 className="w-3.5 h-3.5 text-blue-700" />
+            <span className="hidden md:inline">URL共有</span>
+          </button>
+
+          <button
+            type="button"
             onClick={onOpenExport}
             className="inline-flex items-center gap-1.5 px-2.5 lg:px-3 py-1.5 rounded-lg text-xs font-bold bg-indigo-600 hover:bg-indigo-700 text-white transition cursor-pointer shadow-xs"
-            title="PDF・PowerPoint資料出力"
+            title="PDF・PowerPoint・Excel・GeoJSON出力"
           >
             <FileDown className="w-3.5 h-3.5" />
             <span className="hidden sm:inline">PDF / PPTX出力</span>
@@ -123,7 +135,7 @@ export function Header({
           <button
             type="button"
             onClick={onResetView}
-            className="hidden lg:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
+            className="hidden xl:inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold bg-slate-50 hover:bg-slate-200 text-slate-700 border border-slate-300 transition cursor-pointer"
             title="堺市全域へ戻す"
           >
             <RotateCcw className="w-3.5 h-3.5" />

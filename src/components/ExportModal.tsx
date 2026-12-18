@@ -2,7 +2,10 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   BarChart3,
   FileDown,
+  FileSpreadsheet,
   FileText,
+  Globe,
+  Grid,
   Image as ImageIcon,
   LayoutPanelLeft,
   LayoutPanelTop,
@@ -13,11 +16,22 @@ import {
   Sparkles,
   X,
 } from 'lucide-react';
-import type { DatasetMeta, ExportPreset, Facility, FilterState, PageOrientation } from '../types/medical';
+import type {
+  ChoroplethMode,
+  DatasetMeta,
+  ExportPreset,
+  Facility,
+  FilterState,
+  HazardLayerId,
+  HistoryData,
+  PageOrientation,
+} from '../types/medical';
 import { describeFilterSummary, formatDateJp } from '../utils/filters';
 import { generatePowerPointDeck, type ExportOptions } from '../utils/exportPptx';
 import { generatePdfReport } from '../utils/exportPdf';
-import { renderMapSnapshotDataUrl, type WardsGeoJson } from '../utils/mapRenderer';
+import { exportGeoJson, exportMultiSheetExcel } from '../utils/exportData';
+import { HAZARD_LAYERS, renderMapSnapshotDataUrl, type WardsGeoJson } from '../utils/mapRenderer';
+import { WARD_ORDER } from '../constants/categories';
 
 interface ExportModalProps {
   open: boolean;
@@ -27,6 +41,10 @@ interface ExportModalProps {
   wardsGeo: WardsGeoJson | null;
   meta: DatasetMeta;
   filter: FilterState;
+  hazards: HazardLayerId[];
+  choropleth: { mode: ChoroplethMode; wardValues: Record<string, number> };
+  history: HistoryData | null;
+  standardsCatalog: string[];
   onToast: (msg: string) => void;
 }
 
@@ -38,6 +56,10 @@ export function ExportModal({
   wardsGeo,
   meta,
   filter,
+  hazards,
+  choropleth,
+  history,
+  standardsCatalog,
   onToast,
 }: ExportModalProps) {
   const [preset, setPreset] = useState<ExportPreset>('full');
@@ -47,42 +69,56 @@ export function ExportModal({
   const [author, setAuthor] = useState('');
   const [basemap, setBasemap] = useState<'gsi_pale' | 'gsi_std' | 'blank'>('gsi_pale');
   const [showHospitalLabels, setShowHospitalLabels] = useState(true);
+  const [includeHazards, setIncludeHazards] = useState(true);
   const [includeCover, setIncludeCover] = useState(true);
   const [includeMap, setIncludeMap] = useState(true);
+  const [includeSevenWards, setIncludeSevenWards] = useState(false);
   const [includeWardSummary, setIncludeWardSummary] = useState(true);
   const [includeDeptBreakdown, setIncludeDeptBreakdown] = useState(true);
   const [includeFacilityList, setIncludeFacilityList] = useState(true);
   const [maxListRows, setMaxListRows] = useState(60);
-  const [busyMode, setBusyMode] = useState<null | 'pptx' | 'pdf' | 'png'>(null);
+  const [busyMode, setBusyMode] = useState<null | 'pptx' | 'pdf' | 'png' | 'xlsx'>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
 
-  const filterSummary = describeFilterSummary(filter);
+  const filterSummary = describeFilterSummary(filter, standardsCatalog);
   const updatedJp = formatDateJp(meta.updatedAt) || meta.updatedAt;
+  const activeHazards = includeHazards ? hazards : [];
 
   const applyPreset = (p: ExportPreset) => {
     setPreset(p);
     if (p === 'full') {
       setIncludeCover(true);
       setIncludeMap(true);
+      setIncludeSevenWards(false);
       setIncludeWardSummary(true);
       setIncludeDeptBreakdown(true);
       setIncludeFacilityList(true);
     } else if (p === 'map_only') {
       setIncludeCover(false);
       setIncludeMap(true);
+      setIncludeSevenWards(false);
+      setIncludeWardSummary(false);
+      setIncludeDeptBreakdown(false);
+      setIncludeFacilityList(false);
+    } else if (p === 'seven_wards') {
+      setIncludeCover(false);
+      setIncludeMap(true);
+      setIncludeSevenWards(true);
       setIncludeWardSummary(false);
       setIncludeDeptBreakdown(false);
       setIncludeFacilityList(false);
     } else if (p === 'stats_only') {
       setIncludeCover(false);
       setIncludeMap(false);
+      setIncludeSevenWards(false);
       setIncludeWardSummary(true);
       setIncludeDeptBreakdown(true);
       setIncludeFacilityList(false);
     } else if (p === 'list_only') {
       setIncludeCover(false);
       setIncludeMap(false);
+      setIncludeSevenWards(false);
       setIncludeWardSummary(false);
       setIncludeDeptBreakdown(false);
       setIncludeFacilityList(true);
@@ -101,6 +137,8 @@ export function ExportModal({
       basemap,
       showHospitalLabels,
       showWardLabels: true,
+      hazards: activeHazards,
+      choropleth,
     })
       .then((url) => {
         if (!cancelled) setPreviewUrl(url);
@@ -112,7 +150,19 @@ export function ExportModal({
     return () => {
       cancelled = true;
     };
-  }, [open, basemap, orientation, showHospitalLabels, filteredFacilities, wardsGeo, filter.selectedWard, filterSummary]);
+  }, [
+    open,
+    basemap,
+    orientation,
+    showHospitalLabels,
+    includeHazards,
+    hazards,
+    choropleth,
+    filteredFacilities,
+    wardsGeo,
+    filter.selectedWard,
+    filterSummary,
+  ]);
 
   const pageEstimate = useMemo(() => {
     const listCount = includeFacilityList
@@ -125,18 +175,21 @@ export function ExportModal({
     const pptxSlides =
       (includeCover ? 1 : 0) +
       (includeMap ? 1 : 0) +
+      (includeSevenWards ? WARD_ORDER.length : 0) +
       (includeWardSummary ? 1 : 0) +
       (includeDeptBreakdown ? 1 : 0) +
       pptxListSlides;
     const pdfPages =
       (includeCover ? 1 : 0) +
       (includeMap ? 1 : 0) +
+      (includeSevenWards ? WARD_ORDER.length : 0) +
       (includeWardSummary || includeDeptBreakdown ? 1 : 0) +
       pdfListPages;
     return { pptxSlides, pdfPages };
   }, [
     includeCover,
     includeMap,
+    includeSevenWards,
     includeWardSummary,
     includeDeptBreakdown,
     includeFacilityList,
@@ -156,10 +209,13 @@ export function ExportModal({
     showHospitalLabels,
     includeCover,
     includeMap,
+    includeSevenWards,
     includeWardSummary,
     includeDeptBreakdown,
     includeFacilityList,
     maxListRows,
+    hazards: activeHazards,
+    choropleth,
   });
 
   const handleExportPptx = async () => {
@@ -199,6 +255,8 @@ export function ExportModal({
         basemap,
         showHospitalLabels,
         showWardLabels: true,
+        hazards: activeHazards,
+        choropleth,
       });
       const a = document.createElement('a');
       a.href = dataUrl;
@@ -215,6 +273,23 @@ export function ExportModal({
     } finally {
       setBusyMode(null);
     }
+  };
+
+  const handleExportExcel = () => {
+    setBusyMode('xlsx');
+    try {
+      exportMultiSheetExcel(filteredFacilities, allFacilities, meta, filter, history);
+      onToast('分析用Excelブック（.xlsx・全5シート）を出力しました');
+    } catch (e) {
+      onToast('Excel生成エラー: ' + (e instanceof Error ? e.message : String(e)));
+    } finally {
+      setBusyMode(null);
+    }
+  };
+
+  const handleExportGeoJson = () => {
+    exportGeoJson(filteredFacilities, filter, standardsCatalog);
+    onToast(`GIS用GeoJSON（${filteredFacilities.length}施設）をダウンロードしました`);
   };
 
   const noneSelected = pageEstimate.pptxSlides === 0 && pageEstimate.pdfPages === 0;
@@ -259,6 +334,7 @@ export function ExportModal({
               [
                 { id: 'full', label: 'フル資料', icon: Sparkles },
                 { id: 'map_only', label: '地図のみ', icon: MapIcon },
+                { id: 'seven_wards', label: '7区一括マップ', icon: Grid },
                 { id: 'stats_only', label: '統計資料のみ', icon: BarChart3 },
                 { id: 'list_only', label: '一覧表のみ', icon: List },
               ] as const
@@ -316,11 +392,11 @@ export function ExportModal({
           <div className="lg:col-span-7 space-y-3">
             <div className="flex items-center justify-between">
               <span className="font-extrabold text-slate-800">
-                {includeMap
+                {includeMap || includeSevenWards
                   ? `出力マップ プレビュー（A4${orientation === 'portrait' ? '縦' : '横'}レイアウト最適化）`
                   : '地図ページは現在オフです（統計・一覧のみ出力）'}
               </span>
-              {includeMap && (
+              {(includeMap || includeSevenWards) && (
                 <div className="flex items-center gap-1">
                   {(
                     [
@@ -348,7 +424,11 @@ export function ExportModal({
 
             <div
               className={`relative bg-slate-100 rounded-xl border border-slate-200 overflow-hidden flex items-center justify-center transition-all ${
-                !includeMap ? 'opacity-45 grayscale aspect-[16/10]' : orientation === 'portrait' ? 'aspect-[7/6]' : 'aspect-[16/10]'
+                !(includeMap || includeSevenWards)
+                  ? 'opacity-45 grayscale aspect-[16/10]'
+                  : orientation === 'portrait'
+                  ? 'aspect-[7/6]'
+                  : 'aspect-[16/10]'
               }`}
             >
               {previewUrl ? (
@@ -363,16 +443,32 @@ export function ExportModal({
               )}
             </div>
 
-            {includeMap && (
-              <label className="inline-flex items-center gap-2 text-slate-700 font-semibold cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={showHospitalLabels}
-                  onChange={(e) => setShowHospitalLabels(e.target.checked)}
-                  className="rounded border-slate-300"
-                />
-                <span>主要病院の名称ラベルを地図上に表示する（重複回避配置）</span>
-              </label>
+            {(includeMap || includeSevenWards) && (
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5">
+                <label className="inline-flex items-center gap-2 text-slate-700 font-semibold cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={showHospitalLabels}
+                    onChange={(e) => setShowHospitalLabels(e.target.checked)}
+                    className="rounded border-slate-300"
+                  />
+                  <span>主要病院の名称ラベルを地図上に表示</span>
+                </label>
+                {hazards.length > 0 && (
+                  <label className="inline-flex items-center gap-2 text-sky-800 font-semibold cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={includeHazards}
+                      onChange={(e) => setIncludeHazards(e.target.checked)}
+                      className="rounded border-sky-300"
+                    />
+                    <span>
+                      ハザードマップ重ね合わせを反映（
+                      {hazards.map((h) => HAZARD_LAYERS.find((x) => x.id === h)?.shortLabel || h).join('・')}）
+                    </span>
+                  </label>
+                )}
+              </div>
             )}
           </div>
 
@@ -436,7 +532,18 @@ export function ExportModal({
                     setPreset('custom');
                   }}
                 />
-                <span>医療機関分布マップ＋抽出サマリー</span>
+                <span>医療機関分布マップ（堺市全体）＋抽出サマリー</span>
+              </label>
+              <label className="flex items-center gap-2 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={includeSevenWards}
+                  onChange={(e) => {
+                    setIncludeSevenWards(e.target.checked);
+                    setPreset('custom');
+                  }}
+                />
+                <span>行政区別 拡大マップ（全7区一括・7頁/スライド）</span>
               </label>
               <label className="flex items-center gap-2 cursor-pointer">
                 <input
@@ -500,15 +607,37 @@ export function ExportModal({
 
         {/* Footer Buttons */}
         <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
-          <button
-            type="button"
-            disabled={!!busyMode}
-            onClick={handleExportPng}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
-          >
-            {busyMode === 'png' ? <Loader2 className="w-4 h-4 animate-spin" /> : <ImageIcon className="w-4 h-4" />}
-            地図画像のみ (.png)
-          </button>
+          <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              disabled={!!busyMode}
+              onClick={handleExportPng}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white hover:bg-slate-100 border border-slate-300 text-slate-700 text-xs font-bold cursor-pointer disabled:opacity-50"
+            >
+              {busyMode === 'png' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ImageIcon className="w-3.5 h-3.5" />}
+              地図PNG
+            </button>
+            <button
+              type="button"
+              disabled={!!busyMode}
+              onClick={handleExportExcel}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-300 text-emerald-800 text-xs font-bold cursor-pointer disabled:opacity-50"
+              title="行政区別・区×診療科クロス・病床/外来機能・抽出一覧・月次推移の5シートExcelを出力"
+            >
+              {busyMode === 'xlsx' ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <FileSpreadsheet className="w-3.5 h-3.5" />}
+              Excel (.xlsx・5シート)
+            </button>
+            <button
+              type="button"
+              disabled={!!busyMode}
+              onClick={handleExportGeoJson}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-300 text-sky-800 text-xs font-bold cursor-pointer disabled:opacity-50"
+              title="QGIS等でそのまま読み込めるGeoJSON形式で出力"
+            >
+              <Globe className="w-3.5 h-3.5" />
+              GeoJSON
+            </button>
+          </div>
 
           <div className="flex flex-wrap items-center gap-2">
             <button

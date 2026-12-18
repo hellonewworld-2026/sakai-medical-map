@@ -1,6 +1,15 @@
 import type { Facility, FilterState, StatusFilter } from '../types/medical';
 import { DEPT_GROUP_MAP, getCategoryDef, WARD_ORDER } from '../constants/categories';
 
+export const HOURS_FILTER_OPTIONS = [
+  { key: 'night', label: '夜間(18時以降)', shortLabel: '夜間' },
+  { key: 'sat_am', label: '土曜診療', shortLabel: '土曜' },
+  { key: 'sat_pm', label: '土曜午後', shortLabel: '土午後' },
+  { key: 'sun_hol', label: '日曜・祝日', shortLabel: '日祝' },
+  { key: 'online_care', label: 'オンライン診療', shortLabel: 'オンライン' },
+  { key: 'after_hours', label: '時間外対応加算', shortLabel: '時間外加算' },
+] as const;
+
 export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: number): number {
   const R = 6371000;
   const toRad = (deg: number) => (deg * Math.PI) / 180;
@@ -38,12 +47,34 @@ export function matchesSpatialFilters(f: Facility, filter: FilterState): boolean
   return true;
 }
 
-export function matchesWithoutWard(f: Facility, filter: FilterState): boolean {
+export function matchesHoursAndStandard(f: Facility, filter: FilterState): boolean {
+  if (filter.hoursFilters && filter.hoursFilters.length > 0) {
+    const hFlags = f.hours_flags || [];
+    const tags = f.tags || [];
+    for (const key of filter.hoursFilters) {
+      if (key === 'online_care' || key === 'after_hours') {
+        if (!tags.includes(key)) return false;
+      } else {
+        if (!hFlags.includes(key)) return false;
+      }
+    }
+  }
+  if (filter.selectedStandardId !== null && filter.selectedStandardId !== undefined) {
+    if (!(f.std_ids || []).includes(filter.selectedStandardId)) {
+      return false;
+    }
+  }
+  return true;
+}
+
+export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCatalog?: string[]): boolean {
   if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) {
     return false;
   }
-
   if (!matchesSpatialFilters(f, filter)) {
+    return false;
+  }
+  if (!matchesHoursAndStandard(f, filter)) {
     return false;
   }
 
@@ -68,6 +99,10 @@ export function matchesWithoutWard(f: Facility, filter: FilterState): boolean {
   const q = filter.searchQuery.trim().toLowerCase();
   if (q) {
     const terms = q.split(/[\s　]+/).filter(Boolean);
+    const stdText =
+      standardsCatalog && f.std_ids
+        ? f.std_ids.map((id) => standardsCatalog[id] || '').join(' ')
+        : (f.highlight_stds || []).join(' ');
     const hay = [
       f.name,
       f.address,
@@ -76,9 +111,10 @@ export function matchesWithoutWard(f: Facility, filter: FilterState): boolean {
       f.code,
       f.status,
       f.status === '休止' ? '休止中 休止医療機関' : '現存 稼働中',
+      f.hours_summary || '',
       ...(f.departments || []),
       ...(f.labels || []),
-      ...(f.highlight_stds || []),
+      stdText,
     ]
       .join(' ')
       .toLowerCase();
@@ -90,18 +126,22 @@ export function matchesWithoutWard(f: Facility, filter: FilterState): boolean {
   return true;
 }
 
-export function matchesAllFilters(f: Facility, filter: FilterState): boolean {
+export function matchesAllFilters(f: Facility, filter: FilterState, standardsCatalog?: string[]): boolean {
   if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) {
     return false;
   }
-  return matchesWithoutWard(f, filter);
+  return matchesWithoutWard(f, filter, standardsCatalog);
 }
 
-export function computeWardCounts(facilities: Facility[], filter: FilterState): Record<string, number> {
+export function computeWardCounts(
+  facilities: Facility[],
+  filter: FilterState,
+  standardsCatalog?: string[]
+): Record<string, number> {
   const counts: Record<string, number> = {};
   for (const w of WARD_ORDER) counts[w] = 0;
   for (const f of facilities) {
-    if (matchesWithoutWard(f, filter) && counts[f.ward] !== undefined) {
+    if (matchesWithoutWard(f, filter, standardsCatalog) && counts[f.ward] !== undefined) {
       counts[f.ward]++;
     }
   }
@@ -120,7 +160,7 @@ export function formatDistanceJp(meters: number): string {
   return `${(meters / 1000).toFixed(1)}km`;
 }
 
-export function describeFilterSummary(filter: FilterState): string {
+export function describeFilterSummary(filter: FilterState, standardsCatalog?: string[]): string {
   const parts: string[] = [];
   parts.push(filter.selectedWard === 'all' ? '堺市全域（全7区）' : `堺市 ${filter.selectedWard}`);
   parts.push(getCategoryDef(filter.categoryKey).label);
@@ -132,6 +172,15 @@ export function describeFilterSummary(filter: FilterState): string {
   if (filter.selectedDeptGroups.length > 0) {
     const names = filter.selectedDeptGroups.map((k) => DEPT_GROUP_MAP[k]?.shortLabel || k);
     parts.push(`診療科: ${names.join(filter.deptMatchMode === 'AND' ? ' かつ ' : '・')}`);
+  }
+  if (filter.hoursFilters && filter.hoursFilters.length > 0) {
+    const hNames = filter.hoursFilters.map(
+      (k) => HOURS_FILTER_OPTIONS.find((o) => o.key === k)?.shortLabel || k
+    );
+    parts.push(`診療条件: ${hNames.join('・')}`);
+  }
+  if (filter.selectedStandardId !== null && standardsCatalog?.[filter.selectedStandardId]) {
+    parts.push(`届出基準「${standardsCatalog[filter.selectedStandardId]}」`);
   }
   if (filter.radiusFilter) {
     parts.push(`指定地点から半径${formatDistanceJp(filter.radiusFilter.radiusMeters)}以内`);

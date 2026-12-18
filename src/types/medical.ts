@@ -11,7 +11,35 @@ export type FacilityTier =
 
 export type StatusFilter = 'all' | 'active' | 'suspended';
 export type PageOrientation = 'landscape' | 'portrait';
-export type ExportPreset = 'full' | 'map_only' | 'stats_only' | 'list_only' | 'custom';
+export type ExportPreset = 'full' | 'map_only' | 'stats_only' | 'list_only' | 'seven_wards' | 'custom';
+export type HazardLayerId = 'flood' | 'tsunami' | 'landslide';
+export type ChoroplethMode = 'none' | 'count' | 'per100k';
+
+export interface BedFuncReport {
+  year: string;
+  total: number;
+  highly_acute: number;
+  acute: number;
+  recovery: number;
+  chronic: number;
+  inactive: number;
+  ambulance: number | null;
+  general_anesthesia: number | null;
+  deliveries: number | null;
+  surgeries: number | null;
+}
+
+export interface OutpatientReport {
+  year: string;
+  first_visits: number | null;
+  referrals: number | null;
+  reverse_referrals: number | null;
+  referral_rate: number | null;
+  reverse_referral_rate: number | null;
+  ct_count: number;
+  mri_count: number;
+  ambulance: number | null;
+}
 
 export interface Facility {
   code: string;
@@ -30,11 +58,16 @@ export interface Facility {
   labels: string[];
   dialysis_stds: string[];
   highlight_stds: string[];
+  std_ids?: number[];
   start_dates: Record<string, string>;
   website?: string;
   closed_days?: string[];
+  hours_flags?: string[];
+  hours_summary?: string;
   doctors_ft?: number;
   doctors_pt?: number;
+  bed_func?: BedFuncReport;
+  outpatient?: OutpatientReport;
   tier: FacilityTier;
   lat: number;
   lng: number;
@@ -51,6 +84,68 @@ export interface WardSummaryItem {
   home_support_clinic: number;
 }
 
+export interface PopulationCounts {
+  total: number;
+  age_0_14: number;
+  age_15_64: number;
+  age_65_plus: number;
+  age_75_plus: number;
+  aging_rate: number;
+  late_elderly_rate: number;
+}
+
+export interface PopulationMeta {
+  asOf: string;
+  sourceUrl: string;
+  cityTotal: PopulationCounts;
+  wards: Record<string, PopulationCounts>;
+}
+
+export interface BfrRegionSummary {
+  fiscalYear: string;
+  reported?: {
+    total: number;
+    highly_acute: number;
+    acute: number;
+    recovery: number;
+    chronic: number;
+    inactive: number;
+  };
+  needed2025?: {
+    total: number;
+    highly_acute: number;
+    acute: number;
+    recovery: number;
+    chronic: number;
+  };
+  outflowNote?: string;
+  inflowNote?: string;
+}
+
+export interface HistorySnapshot {
+  versionLabel: string;
+  updatedAt: string;
+  totals: {
+    total: number;
+    active: number;
+    suspended: number;
+    hospitals: number;
+    clinics: number;
+    totalBeds: number;
+  };
+  diff: {
+    added: { code: string; name: string; ward: string; type: string }[];
+    removed: { code: string; name: string; ward: string; type: string }[];
+    statusChanged: { code: string; name: string; ward: string; from: string; to: string }[];
+    moved: { code: string; name: string; ward: string; from: string; to: string }[];
+    bedsChanged: { code: string; name: string; ward: string; from: number; to: number }[];
+  };
+}
+
+export interface HistoryData {
+  snapshots: HistorySnapshot[];
+}
+
 export interface DatasetMeta {
   versionLabel: string;
   updatedAt: string;
@@ -65,14 +160,25 @@ export interface DatasetMeta {
     clinicsNoBeds: number;
     clinicsTotal: number;
     naviMatched?: number;
+    bfrMatched?: number;
+    outpatientMatched?: number;
+    onlineCare?: number;
+    nightCare?: number;
+    satPmCare?: number;
+    sunHolCare?: number;
     fallbackCentroids?: number;
   };
   wardSummary?: Record<string, WardSummaryItem>;
   deptGroupCounts?: Record<string, number>;
+  population?: PopulationMeta;
+  bfrSummary?: BfrRegionSummary;
   sources?: {
     kinkiListPage?: string;
     kinkiStdPage?: string;
     mhlwNaviPage?: string;
+    mhlwVisionPage?: string;
+    mhlwOutpatientPage?: string;
+    sakaiPopPage?: string;
     osakaSources?: Record<string, { title: string; as_of: string; urls: string[] }>;
   };
 }
@@ -98,6 +204,8 @@ export interface FilterState {
   deptMatchMode: 'OR' | 'AND';
   searchQuery: string;
   statusFilter: StatusFilter;
+  hoursFilters: string[]; // 'night' | 'sat_am' | 'sat_pm' | 'sun_hol' | 'online_care' | 'after_hours'
+  selectedStandardId: number | null;
   boundsFilter: MapBounds | null;
   radiusFilter: RadiusFilter | null;
 }

@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, PauseCircle, RotateCcw, Search, Stethoscope, X } from 'lucide-react';
+import { ChevronDown, ChevronUp, Clock, FileCheck2, PauseCircle, RotateCcw, Search, Stethoscope, X } from 'lucide-react';
 import type { Facility, FilterState, StatusFilter } from '../types/medical';
 import {
   ALL_CATEGORIES,
@@ -11,15 +11,23 @@ import {
   TIER_STYLE_MAP,
   WARD_ORDER,
 } from '../constants/categories';
-import { formatDistanceJp, haversineMeters, matchesSpatialFilters, matchesStatus } from '../utils/filters';
+import {
+  formatDistanceJp,
+  haversineMeters,
+  HOURS_FILTER_OPTIONS,
+  matchesSpatialFilters,
+  matchesStatus,
+} from '../utils/filters';
 
 interface FilterSidebarProps {
   allFacilities: Facility[];
   filteredFacilities: Facility[];
   filter: FilterState;
   wardCounts: Record<string, number>;
+  standardsCatalog: string[];
   selectedCode: string | null;
   mobileOpen: boolean;
+  collapsed?: boolean;
   onCloseMobile: () => void;
   onChangeFilter: (patch: Partial<FilterState>) => void;
   onSelectWard: (ward: string) => void;
@@ -40,8 +48,10 @@ export function FilterSidebar({
   filteredFacilities,
   filter,
   wardCounts,
+  standardsCatalog,
   selectedCode,
   mobileOpen,
+  collapsed = false,
   onCloseMobile,
   onChangeFilter,
   onSelectWard,
@@ -50,6 +60,8 @@ export function FilterSidebar({
 }: FilterSidebarProps) {
   const [showAllDepts, setShowAllDepts] = useState(false);
   const [showFuncCats, setShowFuncCats] = useState(true);
+  const [showStdSearch, setShowStdSearch] = useState(false);
+  const [stdQuery, setStdQuery] = useState('');
   const [visibleLimit, setVisibleLimit] = useState(80);
 
   // Status counts in current ward + spatial filter
@@ -82,6 +94,51 @@ export function FilterSidebar({
     return counts;
   }, [allFacilities, filter]);
 
+  // Hours & online counts
+  const hoursCounts = useMemo(() => {
+    const map: Record<string, number> = {};
+    for (const opt of HOURS_FILTER_OPTIONS) map[opt.key] = 0;
+    for (const f of allFacilities) {
+      if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
+      if (!matchesSpatialFilters(f, filter)) continue;
+      if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
+      const flags = f.hours_flags || [];
+      if (flags.includes('night')) map.night++;
+      if (flags.includes('sat_am')) map.sat_am++;
+      if (flags.includes('sat_pm')) map.sat_pm++;
+      if (flags.includes('sun_hol')) map.sun_hol++;
+      if (f.tags.includes('online_care')) map.online_care++;
+      if (f.tags.includes('after_hours')) map.after_hours++;
+    }
+    return map;
+  }, [allFacilities, filter]);
+
+  // Full 675 facility-standards counts
+  const stdCounts = useMemo(() => {
+    const counts = new Map<number, number>();
+    for (const f of allFacilities) {
+      if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
+      if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
+      for (const id of f.std_ids || []) {
+        counts.set(id, (counts.get(id) || 0) + 1);
+      }
+    }
+    return counts;
+  }, [allFacilities, filter.statusFilter, filter.categoryKey, filter.selectedWard]);
+
+  const matchingStandards = useMemo(() => {
+    const q = stdQuery.trim().toLowerCase();
+    const list: { id: number; name: string; count: number }[] = [];
+    for (let i = 0; i < standardsCatalog.length; i++) {
+      const name = standardsCatalog[i];
+      if (q && !name.toLowerCase().includes(q)) continue;
+      const count = stdCounts.get(i) || 0;
+      if (count > 0 || q) list.push({ id: i, name, count });
+    }
+    list.sort((a, b) => b.count - a.count);
+    return list.slice(0, 40);
+  }, [standardsCatalog, stdQuery, stdCounts]);
+
   // Base set matching current ward + status + spatial + dept filter (for category chip counts)
   const catCounts = useMemo(() => {
     const baseAllStatus = allFacilities.filter((f) => {
@@ -110,6 +167,13 @@ export function FilterSidebar({
     setVisibleLimit(80);
   };
 
+  const toggleHours = (key: string) => {
+    const cur = filter.hoursFilters || [];
+    const next = cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key];
+    onChangeFilter({ hoursFilters: next });
+    setVisibleLimit(80);
+  };
+
   const handleStatusChange = (st: StatusFilter) => {
     const patch: Partial<FilterState> = { statusFilter: st };
     if (st === 'active' && filter.categoryKey === 'suspended') {
@@ -126,6 +190,8 @@ export function FilterSidebar({
     filter.categoryKey !== 'all' ||
     filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
+    (filter.hoursFilters && filter.hoursFilters.length > 0) ||
+    filter.selectedStandardId !== null ||
     filter.searchQuery.trim() !== '' ||
     Boolean(filter.boundsFilter) ||
     Boolean(filter.radiusFilter);
@@ -144,7 +210,9 @@ export function FilterSidebar({
       )}
 
       <aside
-        className={`no-print fixed lg:static left-0 right-0 bottom-14 lg:bottom-auto h-[80dvh] lg:h-full lg:w-[395px] xl:w-[415px] bg-white lg:border-r border-slate-200 rounded-t-2xl lg:rounded-none shadow-2xl lg:shadow-none flex flex-col z-50 lg:z-10 transition-transform duration-200 ${
+        className={`no-print fixed lg:static left-0 right-0 bottom-14 lg:bottom-auto h-[80dvh] lg:h-full ${
+          collapsed ? 'lg:hidden' : 'lg:w-[395px] xl:w-[415px]'
+        } bg-white lg:border-r border-slate-200 rounded-t-2xl lg:rounded-none shadow-2xl lg:shadow-none flex flex-col z-50 lg:z-10 transition-transform duration-200 ${
           mobileOpen ? 'translate-y-0' : 'translate-y-[115%] lg:translate-y-0'
         }`}
       >
@@ -335,6 +403,116 @@ export function FilterSidebar({
               )}
             </button>
           </div>
+
+          {/* Opening Hours & Online Consultation Filters */}
+          <div className="bg-white border border-emerald-100 rounded-xl p-2.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <div className="flex items-center gap-1 text-[11px] font-extrabold text-emerald-900">
+                <Clock className="w-3.5 h-3.5 text-emerald-600" />
+                <span>診療時間・オンライン対応（AND条件）</span>
+              </div>
+              {filter.hoursFilters && filter.hoursFilters.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChangeFilter({ hoursFilters: [] })}
+                  className="text-[10px] font-bold text-slate-500 hover:text-red-600 cursor-pointer"
+                >
+                  解除
+                </button>
+              )}
+            </div>
+            <div className="flex flex-wrap gap-1">
+              {HOURS_FILTER_OPTIONS.map((opt) => {
+                const active = (filter.hoursFilters || []).includes(opt.key);
+                const cnt = hoursCounts[opt.key] ?? 0;
+                return (
+                  <button
+                    key={opt.key}
+                    type="button"
+                    onClick={() => toggleHours(opt.key)}
+                    className={`px-2 py-1 rounded-lg text-[10.5px] font-bold border transition cursor-pointer ${
+                      active
+                        ? 'bg-emerald-600 border-emerald-600 text-white shadow-2xs'
+                        : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-emerald-50 hover:border-emerald-200'
+                    }`}
+                  >
+                    {opt.shortLabel}
+                    <span className="ml-1 opacity-75 text-[9.5px]">{cnt}</span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Full 675 Facility Standards Search (Kinki Bureau) */}
+          {standardsCatalog.length > 0 && (
+            <div className="bg-white border border-violet-100 rounded-xl p-2.5 shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setShowStdSearch((v) => !v)}
+                className="w-full flex items-center justify-between text-[11px] font-extrabold text-violet-900 cursor-pointer"
+              >
+                <span className="inline-flex items-center gap-1">
+                  <FileCheck2 className="w-3.5 h-3.5 text-violet-600" />
+                  <span>届出施設基準 詳細検索（全{standardsCatalog.length}種）</span>
+                </span>
+                {showStdSearch ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+
+              {filter.selectedStandardId !== null && standardsCatalog[filter.selectedStandardId] && (
+                <div className="mt-1.5 flex items-center justify-between gap-1.5 bg-violet-50 border border-violet-200 rounded-lg px-2 py-1 text-[10.5px] font-bold text-violet-900">
+                  <span className="truncate">{standardsCatalog[filter.selectedStandardId]}</span>
+                  <button
+                    type="button"
+                    onClick={() => onChangeFilter({ selectedStandardId: null })}
+                    className="text-violet-500 hover:text-red-600 shrink-0 cursor-pointer"
+                    aria-label="施設基準の選択を解除"
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              )}
+
+              {showStdSearch && (
+                <div className="mt-2 space-y-1.5">
+                  <input
+                    type="search"
+                    value={stdQuery}
+                    onChange={(e) => setStdQuery(e.target.value)}
+                    placeholder="例: 特定集中治療室, 機能強化, 緩和ケア, 在宅..."
+                    className="w-full px-2.5 py-1.5 text-[11px] bg-slate-50 border border-slate-200 rounded-lg focus:outline-none focus:border-violet-500"
+                  />
+                  <div className="max-h-36 overflow-y-auto divide-y divide-slate-100 border border-slate-100 rounded-lg">
+                    {matchingStandards.length === 0 ? (
+                      <div className="p-2 text-center text-[10.5px] text-slate-400">該当する基準がありません</div>
+                    ) : (
+                      matchingStandards.map((item) => {
+                        const active = filter.selectedStandardId === item.id;
+                        return (
+                          <button
+                            key={item.id}
+                            type="button"
+                            onClick={() => {
+                              onChangeFilter({ selectedStandardId: active ? null : item.id });
+                              setVisibleLimit(80);
+                            }}
+                            className={`w-full text-left px-2 py-1.5 text-[10.5px] flex items-center justify-between gap-2 cursor-pointer ${
+                              active ? 'bg-violet-600 text-white font-bold' : 'hover:bg-violet-50 text-slate-700'
+                            }`}
+                          >
+                            <span className="truncate">{item.name}</span>
+                            <span className={`shrink-0 text-[10px] font-bold ${active ? 'text-violet-100' : 'text-slate-400'}`}>
+                              {item.count}
+                            </span>
+                          </button>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Functional / Designation Categories */}
           <div>

@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
 """
-堺市 医療機関マップ 公式データ自動更新パイプライン
+堺市 医療機関マップ 公式データ自動更新パイプライン v3
 
 以下の公式データソースを自動取得・突合・ジオコーディング・検証し、
-public/data/sakai_facilities.json および public/data/metadata.json を生成します。
+public/data/sakai_facilities.json, metadata.json, standards_catalog.json, history.json を生成します。
 
-1. 近畿厚生局 コード内容別医療機関一覧表（医科・医科併設 Excel） -> 堺市内全医科医療機関・病床・診療科
-2. 近畿厚生局 届出受理医療機関名簿（施設基準・医科 Excel） -> 透析・在宅・回復期・地域包括ケア・緩和ケア等の届出基準
-3. 厚生労働省 医療情報ネット（ナビイ）オープンデータ（病院・診療所 CSV） -> 正式診療科目名・座標・公式HP・休診日
-4. 大阪府公式指定マスタ（config/osaka_designations.yaml） -> 救急告示・災害拠点・地域医療支援・がん拠点・紹介受診重点・周産期・小児・認知症等
-5. 国土地理院 住所検索API -> 未登録施設の緯度経度補完（堺市7区ポリゴン包含検証付）
+1. 近畿厚生局 コード内容別医療機関一覧表（医科・医科併設 Excel） -> 堺市内全医科医療機関・病床・診療科・稼働/休止
+2. 近畿厚生局 届出受理医療機関名簿（施設基準・医科 Excel） -> 全675施設基準（透析・在宅・オンライン診療・時間外・病棟等）
+3. 厚生労働省 医療情報ネット（ナビイ）オープンデータ（病院・診療所 CSV） -> 正式診療科目名・診療時間（土曜午後/日祝/夜間）・座標・HP
+4. 厚生労働省 病床機能報告（地域別の病床機能等の見える化 Excel） -> 4機能別病床数（高度急性期/急性期/回復期/慢性期）・救急車受入・手術・分娩
+5. 厚生労働省 外来機能報告（年間値 Excel） -> 初診・紹介/逆紹介率・CT/MRI台数
+6. 堺市 区域別年齢別人口統計表（公式XLS） -> 7区別総人口・年齢3区分・75歳以上人口・高齢化率
+7. 大阪府公式指定マスタ（config/osaka_designations.yaml） -> 救急告示・災害拠点・地域医療支援・がん拠点・紹介受診重点・周産期・小児・認知症等
+8. 月次差分履歴ログ（public/data/history.json） -> 新規開業・休止/再開・廃止・移転・病床変更の自動蓄積
 """
 
 from __future__ import annotations
@@ -18,7 +21,6 @@ import argparse
 import csv
 import io
 import json
-import os
 import re
 import time
 import unicodedata
@@ -30,6 +32,7 @@ from pathlib import Path
 from typing import Any
 
 import openpyxl
+import xlrd
 import yaml
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
@@ -40,9 +43,12 @@ DATA_DIR = REPO_ROOT / "public" / "data"
 KINKI_LIST_PAGE = "https://kouseikyoku.mhlw.go.jp/kinki/tyousa/shinkishitei.html"
 KINKI_STD_PAGE = "https://kouseikyoku.mhlw.go.jp/kinki/gyomu/gyomu/hoken_kikan/shitei_jokyo_00004.html"
 MHLW_NAVI_PAGE = "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/newpage_43373.html"
+MHLW_VISION_PAGE = "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000080850_00014.html"
+MHLW_OUTPATIENT_INDEX = "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000095525_00013.html"
+SAKAI_POP_XLS = "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.files/SPSR0702.xls"
 GSI_SEARCH_URL = "https://msearch.gsi.go.jp/address-search/AddressSearch?q="
 
-USER_AGENT = "SakaiMedicalMapPipeline/2.0 (+https://github.com/hellonewworld-2026/sakai-medical-map)"
+USER_AGENT = "SakaiMedicalMapPipeline/3.0 (+https://github.com/hellonewworld-2026/sakai-medical-map)"
 WARDS = ["堺区", "北区", "西区", "中区", "東区", "美原区", "南区"]
 WARD_CENTROIDS = {
     "堺区": (34.5733, 135.4830),
@@ -69,7 +75,6 @@ def norm_str(s: str) -> str:
 def norm_match_key(s: str) -> str:
     s = norm_str(s)
     s = re.sub(r"[\s　・\-－ー（）()「」『』.,、。]", "", s)
-    # Remove common corporate prefixes for fuzzy facility name matching
     s = re.sub(
         r"^(医療法人社団|医療法人財団|社会医療法人|医療法人|公益財団法人|一般財団法人|一般社団法人|独立行政法人労働者健康安全機構|独立行政法人国立病院機構|独立行政法人|学校法人|社会福祉法人|地方独立行政法人)",
         "",
@@ -101,6 +106,30 @@ def extract_zip_and_addr(raw: str) -> tuple[str, str]:
         addr = m.group(2).strip()
         return z, addr
     return "", s
+
+
+def to_int(val: Any) -> int | None:
+    if val is None:
+        return None
+    s = norm_str(str(val)).replace(",", "")
+    if not s or s in ("-", "*", "－", "―", "未報告"):
+        return None
+    try:
+        return int(round(float(s)))
+    except ValueError:
+        return None
+
+
+def to_float(val: Any) -> float | None:
+    if val is None:
+        return None
+    s = norm_str(str(val)).replace(",", "").replace("%", "")
+    if not s or s in ("-", "*", "－", "―", "未報告"):
+        return None
+    try:
+        return round(float(s), 1)
+    except ValueError:
+        return None
 
 
 # ---------- Geometry: Point in Ward Polygon ----------
@@ -202,6 +231,38 @@ def discover_navi_urls() -> dict[str, str]:
     }
 
 
+def discover_bfr_and_outpatient_urls() -> dict[str, str]:
+    out = {"bfr_viz3": "", "bfr_year": "令和7年度", "outpatient_annual": "", "outpatient_year": "令和7年度"}
+    try:
+        v_html = http_get(MHLW_VISION_PAGE, timeout=30).decode("utf-8", errors="ignore")
+        m_viz = re.search(r'href=["\']([^"\']+\.xlsx)["\'][^>]*>[^<]*③構想区域の医療機関', v_html, re.S)
+        if m_viz:
+            out["bfr_viz3"] = urllib.parse.urljoin(MHLW_VISION_PAGE, m_viz.group(1))
+        m_yr = re.search(r"地域別の病床機能等の見える化[（(](令和[0-9０-９]+年度)[）)]", v_html)
+        if m_yr:
+            out["bfr_year"] = norm_str(m_yr.group(1))
+    except Exception:
+        pass
+
+    try:
+        o_html = http_get(MHLW_OUTPATIENT_INDEX, timeout=30).decode("utf-8", errors="ignore")
+        # Pick the latest 令和N年度外来機能報告の結果 link
+        matches = re.findall(r'href=["\']([^"\']*open_data[^"\']*\.html)["\'][^>]*>([^<]*外来機能報告[^<]*)<', o_html)
+        if matches:
+            latest_href, latest_txt = matches[-1]
+            m_yr = re.search(r"令和[0-9０-９]+年度", latest_txt)
+            if m_yr:
+                out["outpatient_year"] = norm_str(m_yr.group(0))
+            page_url = urllib.parse.urljoin(MHLW_OUTPATIENT_INDEX, latest_href)
+            p_html = http_get(page_url, timeout=30).decode("utf-8", errors="ignore")
+            m_ann = re.search(r'href=["\']([^"\']+\.xlsx)["\'][^>]*>[^<]*報告様式[１1][（(]年間[）)]', p_html, re.S)
+            if m_ann:
+                out["outpatient_annual"] = urllib.parse.urljoin(page_url, m_ann.group(1))
+    except Exception:
+        pass
+    return out
+
+
 def ensure_download(url: str, dest: Path, force: bool = False) -> Path:
     if dest.exists() and not force:
         return dest
@@ -212,10 +273,6 @@ def ensure_download(url: str, dest: Path, force: bool = False) -> Path:
 
 
 # ---------- Parsers ----------
-BED_LINE_RE = re.compile(r"^(一般|療養|精神|結核|感染)[^\d]*(\d+)")
-DOC_LINE_RE = re.compile(r"^(常\s*勤|非常勤|\(医|\(歯)[:：]?\s*(\d+)")
-
-
 def parse_kikanzentai_xlsx(xlsx_path: Path) -> tuple[list[dict[str, Any]], str]:
     wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
     ws = wb.active
@@ -299,7 +356,6 @@ def _consume_col8(cur: dict[str, Any], text: str) -> None:
         return
     tn = norm_str(t)
 
-    # Case 1: Single-line bed breakdown (including comma-formatted counts like "療養 1,024" or "一般(感染) 7")
     m_bed = re.match(r"^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?\s+([\d,]+)$", tn)
     if m_bed:
         label = _normalize_bed_label(tn)
@@ -309,12 +365,10 @@ def _consume_col8(cur: dict[str, Any], text: str) -> None:
         cur["pending_bed_label"] = ""
         return
 
-    # Case 2: Standalone bed label wrapped across two rows (e.g. "一般（感染）" followed by "7" on next row)
     if re.match(r"^(一般|療養|精神|結核|感染)(?:[（(][^）)]+[）)])?$", tn):
         cur["pending_bed_label"] = _normalize_bed_label(tn)
         return
 
-    # Case 3: Standalone number continuing a pending wrapped bed label
     if cur.get("pending_bed_label") and re.match(r"^[\d,]+$", tn):
         cnt = int(tn.replace(",", ""))
         cur["bed_parts"].append(f"{cur['pending_bed_label']} {cnt}")
@@ -325,7 +379,6 @@ def _consume_col8(cur: dict[str, Any], text: str) -> None:
     cur["pending_bed_label"] = ""
     if re.match(r"^(令和|平成|昭和|令|平|昭)\s*\d+", tn):
         return
-    # Otherwise, department tokens (split on spaces / full-width spaces / commas)
     for tok in re.split(r"[\s　、,]+", t):
         tok = tok.strip()
         if not tok or tok.replace(",", "").isdigit():
@@ -365,6 +418,18 @@ def parse_sisetukijun_xlsx(xlsx_path: Path) -> dict[str, list[dict[str, str]]]:
     return by_code
 
 
+def _parse_hhmm(val: str) -> int | None:
+    s = norm_str(val)
+    m = re.match(r"^(\d{1,2}):(\d{2})", s)
+    if not m:
+        return None
+    return int(m.group(1)) * 60 + int(m.group(2))
+
+
+def _fmt_hhmm(mins: int) -> str:
+    return f"{mins // 60}:{mins % 60:02d}"
+
+
 def parse_navi_zips(
     hosp_info_zip: Path, hosp_spec_zip: Path, clinic_info_zip: Path, clinic_spec_zip: Path
 ) -> list[dict[str, Any]]:
@@ -391,6 +456,8 @@ def parse_navi_zips(
                     closed = [
                         d for d in day_names if (row.get(f"毎週決まった曜日に休診（{d}）") or "").strip() == "1"
                     ]
+                    if (row.get("祝日に休診") or "").strip() == "1":
+                        closed.append("祝")
                     tel = ""
                     for k in row.keys():
                         if "電話番号" in k and row.get(k):
@@ -407,6 +474,14 @@ def parse_navi_zips(
                         "closed_days": closed,
                         "tel": tel,
                         "departments": [],
+                        "sat_am": False,
+                        "sat_pm": False,
+                        "sun_hol": False,
+                        "night": False,
+                        "weekday_min_start": None,
+                        "weekday_max_end": None,
+                        "sat_min_start": None,
+                        "sat_max_end": None,
                     }
 
     for zp in (hosp_spec_zip, clinic_spec_zip):
@@ -417,13 +492,251 @@ def parse_navi_zips(
                 reader = csv.DictReader(io.TextIOWrapper(cf, encoding="utf-8-sig"))
                 for row in reader:
                     fid = (row.get("ID") or "").strip()
-                    if fid not in sakai_by_id:
+                    rec = sakai_by_id.get(fid)
+                    if not rec:
                         continue
                     dept = (row.get("診療科目名") or "").strip()
-                    if dept and dept not in sakai_by_id[fid]["departments"]:
-                        sakai_by_id[fid]["departments"].append(dept)
+                    if dept and dept not in rec["departments"]:
+                        rec["departments"].append(dept)
+
+                    # Weekday hours (Mon-Fri)
+                    for d in ("月", "火", "水", "木", "金"):
+                        st = _parse_hhmm(row.get(f"{d}_診療開始時間") or row.get(f"{d}_外来受付開始時間") or "")
+                        en = _parse_hhmm(row.get(f"{d}_診療終了時間") or row.get(f"{d}_外来受付終了時間") or "")
+                        if st is not None:
+                            if rec["weekday_min_start"] is None or st < rec["weekday_min_start"]:
+                                rec["weekday_min_start"] = st
+                        if en is not None:
+                            if rec["weekday_max_end"] is None or en > rec["weekday_max_end"]:
+                                rec["weekday_max_end"] = en
+                            if en >= 18 * 60:
+                                rec["night"] = True
+
+                    # Saturday hours
+                    sat_st = _parse_hhmm(row.get("土_診療開始時間") or row.get("土_外来受付開始時間") or "")
+                    sat_en = _parse_hhmm(row.get("土_診療終了時間") or row.get("土_外来受付終了時間") or "")
+                    if sat_st is not None or sat_en is not None:
+                        rec["sat_am"] = True
+                        if sat_st is not None and (rec["sat_min_start"] is None or sat_st < rec["sat_min_start"]):
+                            rec["sat_min_start"] = sat_st
+                        if sat_en is not None and (rec["sat_max_end"] is None or sat_en > rec["sat_max_end"]):
+                            rec["sat_max_end"] = sat_en
+                        if (sat_en is not None and sat_en >= 13 * 60 + 30) or (sat_st is not None and sat_st >= 13 * 60):
+                            rec["sat_pm"] = True
+
+                    # Sunday / Holiday hours
+                    for d in ("日", "祝"):
+                        st = _parse_hhmm(row.get(f"{d}_診療開始時間") or row.get(f"{d}_外来受付開始時間") or "")
+                        en = _parse_hhmm(row.get(f"{d}_診療終了時間") or row.get(f"{d}_外来受付終了時間") or "")
+                        if st is not None or en is not None:
+                            rec["sun_hol"] = True
+
+    for rec in sakai_by_id.values():
+        parts = []
+        if rec["weekday_min_start"] is not None and rec["weekday_max_end"] is not None:
+            parts.append(f"平日 {_fmt_hhmm(rec['weekday_min_start'])}〜{_fmt_hhmm(rec['weekday_max_end'])}")
+        if rec["sat_min_start"] is not None and rec["sat_max_end"] is not None:
+            parts.append(f"土 {_fmt_hhmm(rec['sat_min_start'])}〜{_fmt_hhmm(rec['sat_max_end'])}")
+        if rec["sun_hol"]:
+            parts.append("日祝診療あり")
+        rec["hours_summary"] = " ／ ".join(parts)
 
     return list(sakai_by_id.values())
+
+
+# ---------- Sakai City Population Parser (SPSR0702.xls) ----------
+def parse_sakai_population_xls(xls_path: Path) -> dict[str, Any]:
+    wb = xlrd.open_workbook(str(xls_path))
+    sh = wb.sheet_by_index(0)
+
+    as_of = ""
+    for c in range(sh.ncols):
+        v = str(sh.cell_value(0, c) or "").strip()
+        if "現在" in v:
+            as_of = norm_str(v)
+            break
+
+    wards_data: dict[str, dict[str, Any]] = {}
+
+    def parse_block(header_row: int, end_row: int) -> None:
+        ward_cols: list[tuple[str, int]] = []
+        for c in range(1, sh.ncols):
+            v = str(sh.cell_value(header_row, c) or "").strip()
+            if v.endswith("区域"):
+                w = v.replace("区域", "区")
+                if w in WARDS:
+                    ward_cols.append((w, c))
+        for w, col in ward_cols:
+            age_0_14 = 0
+            age_15_64 = 0
+            age_65_plus = 0
+            age_75_plus = 0
+            total = 0
+            for r in range(header_row + 2, end_row):
+                a_raw = sh.cell_value(r, 0)
+                a_str = str(a_raw).strip()
+                if a_str in ("合計", "総数"):
+                    total = int(round(float(sh.cell_value(r, col) or 0)))
+                    break
+                try:
+                    age = int(float(a_raw))
+                except (ValueError, TypeError):
+                    if "100" in a_str or "以上" in a_str:
+                        age = 100
+                    else:
+                        continue
+                val = int(round(float(sh.cell_value(r, col) or 0)))
+                if age <= 14:
+                    age_0_14 += val
+                elif age <= 64:
+                    age_15_64 += val
+                else:
+                    age_65_plus += val
+                    if age >= 75:
+                        age_75_plus += val
+            if total == 0:
+                total = age_0_14 + age_15_64 + age_65_plus
+            wards_data[w] = {
+                "total": total,
+                "age_0_14": age_0_14,
+                "age_15_64": age_15_64,
+                "age_65_plus": age_65_plus,
+                "age_75_plus": age_75_plus,
+                "aging_rate": round(age_65_plus / total * 100, 1) if total else 0.0,
+                "late_elderly_rate": round(age_75_plus / total * 100, 1) if total else 0.0,
+            }
+
+    # Find all block header rows containing '区域'
+    header_rows = []
+    for r in range(sh.nrows):
+        if any("区域" in str(sh.cell_value(r, c) or "") for c in range(1, sh.ncols)):
+            header_rows.append(r)
+    for idx, hr in enumerate(header_rows):
+        er = header_rows[idx + 1] if idx + 1 < len(header_rows) else sh.nrows
+        parse_block(hr, er)
+
+    city_total = sum(v["total"] for v in wards_data.values())
+    city_0_14 = sum(v["age_0_14"] for v in wards_data.values())
+    city_15_64 = sum(v["age_15_64"] for v in wards_data.values())
+    city_65 = sum(v["age_65_plus"] for v in wards_data.values())
+    city_75 = sum(v["age_75_plus"] for v in wards_data.values())
+
+    return {
+        "asOf": as_of or "令和8年10月末現在",
+        "sourceUrl": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
+        "cityTotal": {
+            "total": city_total,
+            "age_0_14": city_0_14,
+            "age_15_64": city_15_64,
+            "age_65_plus": city_65,
+            "age_75_plus": city_75,
+            "aging_rate": round(city_65 / city_total * 100, 1) if city_total else 0.0,
+            "late_elderly_rate": round(city_75 / city_total * 100, 1) if city_total else 0.0,
+        },
+        "wards": wards_data,
+    }
+
+
+# ---------- MHLW Bed Function Report (viz3) Parser ----------
+def parse_bfr_viz3(xlsx_path: Path, fiscal_year: str) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
+    by_name: dict[str, dict[str, Any]] = {}
+    region_summary: dict[str, Any] = {"fiscalYear": fiscal_year}
+
+    # Scan Sakai sheet + Minami-Kawachi sheet (for Kindai Hospital which relocated to Sakai in Nov 2025)
+    target_sheets = [s for s in wb.sheetnames if "堺" in s or "南河内" in s]
+    for sname in target_sheets:
+        ws = wb[sname]
+        is_sakai = "堺" in sname
+        for r_idx, row in enumerate(ws.iter_rows(values_only=True), 1):
+            if is_sakai and r_idx == 7:
+                region_summary["reported"] = {
+                    "total": to_int(row[8]) or 0,
+                    "highly_acute": to_int(row[9]) or 0,
+                    "acute": to_int(row[10]) or 0,
+                    "recovery": to_int(row[11]) or 0,
+                    "chronic": to_int(row[12]) or 0,
+                    "inactive": to_int(row[13]) or 0,
+                }
+            elif is_sakai and r_idx == 8:
+                region_summary["needed2025"] = {
+                    "total": to_int(row[8]) or 0,
+                    "highly_acute": to_int(row[9]) or 0,
+                    "acute": to_int(row[10]) or 0,
+                    "recovery": to_int(row[11]) or 0,
+                    "chronic": to_int(row[12]) or 0,
+                }
+                for cell in row[24:34]:
+                    cs = str(cell or "")
+                    if "流出" in cs:
+                        region_summary["outflowNote"] = cs
+                    if "流入" in cs:
+                        region_summary["inflowNote"] = cs
+            elif r_idx >= 14:
+                rank = to_int(row[0])
+                name = str(row[1] or "").strip()
+                if rank is None or not name:
+                    continue
+                nk = norm_match_key(name)
+                if not is_sakai and "近畿大学" not in name:
+                    continue
+                by_name[nk] = {
+                    "year": fiscal_year,
+                    "total": to_int(row[8]) or 0,
+                    "highly_acute": to_int(row[9]) or 0,
+                    "acute": to_int(row[10]) or 0,
+                    "recovery": to_int(row[11]) or 0,
+                    "chronic": to_int(row[12]) or 0,
+                    "inactive": to_int(row[13]) or 0,
+                    "ambulance": to_int(row[22]),
+                    "general_anesthesia": to_int(row[23]),
+                    "deliveries": to_int(row[24]),
+                    "surgeries": to_int(row[25]),
+                }
+    wb.close()
+    return by_name, region_summary
+
+
+# ---------- MHLW Outpatient Function Report (Annual) Parser ----------
+def parse_outpatient_annual(xlsx_path: Path, fiscal_year: str) -> dict[str, dict[str, Any]]:
+    wb = openpyxl.load_workbook(xlsx_path, read_only=True, data_only=True)
+    ws = wb.active
+    by_code: dict[str, dict[str, Any]] = {}
+    by_name: dict[str, dict[str, Any]] = {}
+
+    for r_idx, row in enumerate(ws.iter_rows(values_only=True), 1):
+        if r_idx <= 6:
+            continue
+        pref = str(row[3] or "").strip()
+        if pref != "27":
+            continue
+        area = str(row[5] or "")
+        city = str(row[9] or "")
+        name = str(row[2] or "").strip()
+        if "堺" not in area and "堺" not in city and "近畿大学" not in name:
+            continue
+
+        code10 = norm_str(str(row[10] or "")).replace("-", "")
+        code7 = code10[-7:] if len(code10) >= 7 else ""
+        ct_cnt = sum((to_int(row[i]) or 0) for i in (91, 92, 93) if len(row) > i)
+        mri_cnt = sum((to_int(row[i]) or 0) for i in (95, 96, 97) if len(row) > i)
+        rec = {
+            "year": fiscal_year,
+            "first_visits": to_int(row[56]) if len(row) > 56 else None,
+            "referrals": to_int(row[57]) if len(row) > 57 else None,
+            "reverse_referrals": to_int(row[58]) if len(row) > 58 else None,
+            "referral_rate": to_float(row[59]) if len(row) > 59 else None,
+            "reverse_referral_rate": to_float(row[60]) if len(row) > 60 else None,
+            "ct_count": ct_cnt,
+            "mri_count": mri_cnt,
+            "ambulance": to_int(row[113]) if len(row) > 113 else None,
+        }
+        if code7:
+            by_code[code7] = rec
+        if name:
+            by_name[norm_match_key(name)] = rec
+    wb.close()
+    return {"by_code": by_code, "by_name": by_name}
 
 
 # ---------- Department Expansion & Grouping ----------
@@ -433,7 +746,6 @@ def expand_and_group_departments(
     abbr = dept_cfg.get("abbreviations", {})
     groups_cfg = dept_cfg.get("groups", [])
 
-    # Prefer Navi's detailed full names, supplemented by expanded Kinki Bureau tokens
     expanded: list[str] = []
     seen: set[str] = set()
 
@@ -450,7 +762,6 @@ def expand_and_group_departments(
     for tok in kinki_tokens:
         t = norm_str(tok)
         full = abbr.get(t, t)
-        # Skip generic Kinki abbreviation if Navi already gave a more specific sub-specialty
         if full == "消化器科" and any("消化器" in x for x in expanded):
             continue
         if full == "循環器科" and any("循環器" in x for x in expanded):
@@ -465,7 +776,6 @@ def expand_and_group_departments(
             continue
         add_dept(full)
 
-    # Map expanded departments to standardized search groups
     group_keys: list[str] = []
     for g in groups_cfg:
         key = g["key"]
@@ -474,7 +784,6 @@ def expand_and_group_departments(
         matched = False
         for d in expanded:
             if any(ex in d for ex in excludes):
-                # Only exclude if it's purely a specialized department and not plain 内科/外科
                 if key == "naika" and d != "内科" and not any(
                     k in d for k in ("総合診療", "老年内科", "感染症内科", "血液内科", "腫瘍内科", "睡眠障害内科", "漢方内科")
                 ):
@@ -515,6 +824,8 @@ HIGHLIGHT_PATTERNS = [
     "地域包括診療加算",
     "小児かかりつけ診療料",
     "機能強化加算",
+    "時間外対応体制加算",
+    "情報通信機器を用いた診療に係る基準",
     "精神科救急急性期医療入院料",
     "認知症治療病棟入院料",
 ]
@@ -537,7 +848,6 @@ def classify_standards(
             if name not in highlight_stds:
                 highlight_stds.append(name)
 
-        # Dialysis (explicitly exclude 透析予防指導管理料 only!)
         if "人工腎臓" in name or "導入期加算" in name or "透析液水質確保" in name or "在宅血液透析" in name or "在宅自己腹膜灌流" in name:
             if name not in dialysis_stds:
                 dialysis_stds.append(name)
@@ -577,6 +887,12 @@ def classify_standards(
     if not is_hospital and any("小児かかりつけ診療料" in s for s in std_names):
         tags.add("ped_primary_clinic")
         labels.append("小児かかりつけ診療所")
+    if any("情報通信機器を用いた診療に係る基準" in s for s in std_names):
+        tags.add("online_care")
+    if any("時間外対応体制加算" in s for s in std_names):
+        tags.add("after_hours")
+    if any("機能強化加算" in s for s in std_names):
+        tags.add("enhanced_primary")
 
     return tags, labels, dialysis_stds, highlight_stds, start_dates
 
@@ -587,16 +903,12 @@ def geocode_gsi(address: str, ward: str, polygons: dict) -> tuple[float, float, 
     if not clean.startswith("大阪府"):
         clean = "大阪府" + clean
 
-    # Build progressively simpler queries (strip building name, floor, room numbers)
     candidates = [clean]
-    # Remove trailing building names after 号 / 番地 / digits
     m1 = re.match(r"^(.*?[0-9]+(?:番地?|号|-[0-9]+)+)", clean)
     if m1 and m1.group(1) != clean:
         candidates.append(m1.group(1))
-    # Strip space-separated trailing building name
     if " " in clean:
         candidates.append(clean.split(" ")[0])
-    # Town + chome fallback
     m2 = re.match(r"^(大阪府堺市[^区]+区[^\d０-９一二三四五六七八九十]+(?:[一二三四五六七八九十\d]+丁)?)", clean)
     if m2:
         candidates.append(m2.group(1))
@@ -611,7 +923,6 @@ def geocode_gsi(address: str, ward: str, polygons: dict) -> tuple[float, float, 
             data = json.loads(http_get(url, timeout=15).decode("utf-8"))
             if not data:
                 continue
-            # Prefer a result inside the exact ward polygon
             for item in data:
                 coords = item.get("geometry", {}).get("coordinates")
                 if not coords or len(coords) < 2:
@@ -619,7 +930,6 @@ def geocode_gsi(address: str, ward: str, polygons: dict) -> tuple[float, float, 
                 lng, lat = float(coords[0]), float(coords[1])
                 if point_in_ward(lat, lng, ward, polygons):
                     return lat, lng, item.get("properties", {}).get("title", q)
-            # Otherwise accept if inside Sakai City
             for item in data:
                 coords = item.get("geometry", {}).get("coordinates")
                 if not coords or len(coords) < 2:
@@ -648,8 +958,108 @@ def compute_tier(f_type: str, tags: set[str]) -> str:
     return "general_clinic"
 
 
+# ---------- Monthly Diff History ----------
+def update_monthly_history(
+    prev_facilities: list[dict[str, Any]],
+    next_facilities: list[dict[str, Any]],
+    version_label: str,
+    updated_at: str,
+) -> dict[str, Any]:
+    hist_path = DATA_DIR / "history.json"
+    history: dict[str, Any] = (
+        json.loads(hist_path.read_text(encoding="utf-8")) if hist_path.exists() else {"snapshots": []}
+    )
+    snapshots: list[dict[str, Any]] = history.get("snapshots", [])
+
+    prev_map = {f["code"]: f for f in prev_facilities}
+    next_map = {f["code"]: f for f in next_facilities}
+
+    added = []
+    removed = []
+    status_changed = []
+    moved = []
+    beds_changed = []
+
+    if prev_map:
+        for code, nf in next_map.items():
+            pf = prev_map.get(code)
+            if not pf:
+                added.append({"code": code, "name": nf["name"], "ward": nf["ward"], "type": nf["type"]})
+            else:
+                if pf.get("status") != nf.get("status"):
+                    status_changed.append(
+                        {
+                            "code": code,
+                            "name": nf["name"],
+                            "ward": nf["ward"],
+                            "from": pf.get("status", "現存"),
+                            "to": nf.get("status", "現存"),
+                        }
+                    )
+                if norm_str(pf.get("address", "")) != norm_str(nf.get("address", "")):
+                    moved.append(
+                        {
+                            "code": code,
+                            "name": nf["name"],
+                            "ward": nf["ward"],
+                            "from": pf.get("address", ""),
+                            "to": nf.get("address", ""),
+                        }
+                    )
+                if (pf.get("total_beds") or 0) != (nf.get("total_beds") or 0):
+                    beds_changed.append(
+                        {
+                            "code": code,
+                            "name": nf["name"],
+                            "ward": nf["ward"],
+                            "from": pf.get("total_beds") or 0,
+                            "to": nf.get("total_beds") or 0,
+                        }
+                    )
+        for code, pf in prev_map.items():
+            if code not in next_map:
+                removed.append({"code": code, "name": pf["name"], "ward": pf["ward"], "type": pf["type"]})
+
+    entry = {
+        "versionLabel": version_label,
+        "updatedAt": updated_at,
+        "totals": {
+            "total": len(next_facilities),
+            "active": sum(1 for f in next_facilities if f["status"] != "休止"),
+            "suspended": sum(1 for f in next_facilities if f["status"] == "休止"),
+            "hospitals": sum(1 for f in next_facilities if f["type"] == "病院"),
+            "clinics": sum(1 for f in next_facilities if f["type"] != "病院"),
+            "totalBeds": sum(f["total_beds"] for f in next_facilities),
+        },
+        "diff": {
+            "added": added,
+            "removed": removed,
+            "statusChanged": status_changed,
+            "moved": moved,
+            "bedsChanged": beds_changed,
+        },
+    }
+
+    # Replace same versionLabel snapshot if re-run on same month (preserve meaningful diff if already recorded)
+    existing_idx = next((i for i, s in enumerate(snapshots) if s.get("versionLabel") == version_label), None)
+    if existing_idx is not None:
+        has_new_diff = any(len(v) > 0 for v in entry["diff"].values())
+        if has_new_diff or not any(len(v) > 0 for v in snapshots[existing_idx].get("diff", {}).values()):
+            snapshots[existing_idx] = entry
+        else:
+            snapshots[existing_idx]["totals"] = entry["totals"]
+            snapshots[existing_idx]["updatedAt"] = updated_at
+    else:
+        snapshots.append(entry)
+
+    # Keep latest 36 months
+    history["snapshots"] = snapshots[-36:]
+    hist_path.write_text(json.dumps(history, ensure_ascii=False, indent=2), encoding="utf-8")
+    return history
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="堺市 医療機関マップ データ自動更新パイプライン")
+    parser = argparse.ArgumentParser(description="堺市 医療機関マップ データ自動更新パイプライン v3")
     parser.add_argument("--work-dir", default="/tmp/sakai_pipeline_raw", help="ダウンロード一時ディレクトリ")
     parser.add_argument("--force-download", action="store_true", help="キャッシュを無視して再ダウンロード")
     parser.add_argument("--skip-navi", action="store_true", help="医療情報ネットCSVの取得をスキップ")
@@ -662,7 +1072,12 @@ def main() -> None:
     work_dir.mkdir(parents=True, exist_ok=True)
     DATA_DIR.mkdir(parents=True, exist_ok=True)
 
-    # Load configs
+    # Load previous facilities for monthly diff log
+    prev_fac_path = DATA_DIR / "sakai_facilities.json"
+    prev_facilities: list[dict[str, Any]] = (
+        json.loads(prev_fac_path.read_text(encoding="utf-8")) if prev_fac_path.exists() else []
+    )
+
     osaka_cfg = yaml.safe_load((CONFIG_DIR / "osaka_designations.yaml").read_text(encoding="utf-8"))
     dept_cfg = yaml.safe_load((CONFIG_DIR / "department_map.yaml").read_text(encoding="utf-8"))
     polygons = load_ward_polygons()
@@ -673,7 +1088,7 @@ def main() -> None:
     )
 
     # 1. Fetch & parse Kinki Bureau files
-    print("[1/5] 近畿厚生局 医科データ（全体一覧・施設基準）を取得・解析中...")
+    print("[1/7] 近畿厚生局 医科データ（全体一覧・施設基準）を取得・解析中...")
     kinki_urls = discover_kinki_urls() if not (args.local_kikanzentai and args.local_sisetukijun) else {"as_of": ""}
 
     if args.local_kikanzentai:
@@ -713,13 +1128,20 @@ def main() -> None:
                 all_kinki.append(r)
 
     stds_by_code = parse_sisetukijun_xlsx(std_xlsx)
-    print(f"  堺市内 医科医療機関: {len(all_kinki)}件 / 施設基準届出あり: {len(stds_by_code)}件 ({kinki_as_of})")
+    # Build global sorted standards catalog (frequency desc) for compact std_ids lookup
+    std_freq: dict[str, int] = {}
+    for rows in stds_by_code.values():
+        for r in rows:
+            std_freq[r["name"]] = std_freq.get(r["name"], 0) + 1
+    standards_catalog = [name for name, _ in sorted(std_freq.items(), key=lambda kv: (-kv[1], kv[0]))]
+    std_to_id = {name: i for i, name in enumerate(standards_catalog)}
+    print(f"  堺市内 医科医療機関: {len(all_kinki)}件 / 施設基準届出あり: {len(stds_by_code)}件 / ユニーク基準: {len(standards_catalog)}種")
 
-    # 2. Fetch & parse MHLW Navi open data
+    # 2. Fetch & parse MHLW Navi open data (departments + hours + coordinates + website)
     navi_records: list[dict[str, Any]] = []
     navi_urls: dict[str, str] = {}
     if not args.skip_navi:
-        print("[2/5] 厚生労働省 医療情報ネット（ナビイ）オープンデータを取得・解析中...")
+        print("[2/7] 厚生労働省 医療情報ネット（ナビイ）オープンデータを取得・解析中...")
         try:
             navi_urls = discover_navi_urls()
             hp_i = ensure_download(navi_urls["hospital_info"], work_dir / "navi_hosp_info.zip", args.force_download)
@@ -729,9 +1151,8 @@ def main() -> None:
             navi_records = parse_navi_zips(hp_i, hp_s, cl_i, cl_s)
             print(f"  医療情報ネット 堺市施設: {len(navi_records)}件 ({navi_urls.get('as_of', '')})")
         except Exception as e:
-            print(f"  警告: 医療情報ネットの取得に失敗しました（近畿厚生局のみで続行）: {e}")
+            print(f"  警告: 医療情報ネットの取得に失敗しました: {e}")
 
-    # Build Navi lookup indexes (by tel, by normalized name + ward)
     navi_by_tel: dict[str, dict[str, Any]] = {}
     navi_by_name_ward: dict[tuple[str, str], dict[str, Any]] = {}
     for nr in navi_records:
@@ -744,7 +1165,40 @@ def main() -> None:
             if nk:
                 navi_by_name_ward[(nk, w)] = nr
 
-    # 3. Build Osaka Prefecture designation lookup by code
+    # 3. Fetch & parse Sakai City Population (SPSR0702.xls)
+    print("[3/7] 堺市 区域別年齢別人口統計表（公式XLS）を取得・解析中...")
+    population_data: dict[str, Any] = {}
+    try:
+        pop_xls = ensure_download(SAKAI_POP_XLS, work_dir / "SPSR0702.xls", args.force_download)
+        population_data = parse_sakai_population_xls(pop_xls)
+        print(f"  堺市総人口: {population_data['cityTotal']['total']:,}人 ({population_data['asOf']})")
+    except Exception as e:
+        print(f"  警告: 堺市人口データの取得に失敗しました: {e}")
+
+    # 4. Fetch & parse MHLW Bed Function Report & Outpatient Function Report
+    print("[4/7] 厚労省 病床機能報告・外来機能報告オープンデータを取得・解析中...")
+    bfr_by_name: dict[str, dict[str, Any]] = {}
+    bfr_summary: dict[str, Any] = {}
+    outpatient_data: dict[str, Any] = {"by_code": {}, "by_name": {}}
+    report_urls = discover_bfr_and_outpatient_urls()
+    try:
+        if report_urls.get("bfr_viz3"):
+            bfr_xlsx = ensure_download(report_urls["bfr_viz3"], work_dir / "bfr_r07_viz3.xlsx", args.force_download)
+            bfr_by_name, bfr_summary = parse_bfr_viz3(bfr_xlsx, report_urls["bfr_year"])
+            print(f"  病床機能報告({report_urls['bfr_year']}): {len(bfr_by_name)}施設取得")
+    except Exception as e:
+        print(f"  警告: 病床機能報告の取得に失敗しました: {e}")
+
+    try:
+        if report_urls.get("outpatient_annual"):
+            op_xlsx = ensure_download(report_urls["outpatient_annual"], work_dir / "gairai_r07_annual.xlsx", args.force_download)
+            outpatient_data = parse_outpatient_annual(op_xlsx, report_urls["outpatient_year"])
+            print(f"  外来機能報告({report_urls['outpatient_year']}): {len(outpatient_data['by_code'])}施設取得")
+    except Exception as e:
+        print(f"  警告: 外来機能報告の取得に失敗しました: {e}")
+
+    # 5. Merge all sources & geocode
+    print("[5/7] 全公式データを突合・ジオコーディング中...")
     osaka_by_code: dict[str, list[tuple[str, str]]] = {}
     for tag, info in (osaka_cfg.get("designations") or {}).items():
         lbl = info.get("label", tag)
@@ -752,16 +1206,17 @@ def main() -> None:
             code = str(fac.get("code", "")).zfill(7)
             osaka_by_code.setdefault(code, []).append((tag, lbl))
 
-    # 4. Merge all sources & geocode
-    print("[3/5] 近畿厚生局・医療情報ネット・大阪府指定を突合・ジオコーディング中...")
     facilities: list[dict[str, Any]] = []
     navi_matched = 0
+    bfr_matched = 0
+    op_matched = 0
     gsi_called = 0
     fallback_centroids = 0
 
     for rec in all_kinki:
         code = rec["code"]
         ward = rec["ward"]
+        nk = norm_match_key(rec["name"])
         is_hospital = rec["kind_raw"] in ("病院", "地域支援", "特定機能") or rec["total_beds"] >= 20
         if is_hospital:
             f_type = "病院"
@@ -770,8 +1225,7 @@ def main() -> None:
         else:
             f_type = "診療所"
 
-        # Match MHLW Navi record
-        nr = navi_by_name_ward.get((norm_match_key(rec["name"]), ward))
+        nr = navi_by_name_ward.get((nk, ward))
         if not nr and rec["tel"]:
             cand = navi_by_tel.get(norm_tel(rec["tel"]))
             if cand and extract_ward(cand.get("address", "")) == ward:
@@ -779,14 +1233,13 @@ def main() -> None:
         if nr:
             navi_matched += 1
 
-        # Expand & standardize departments
         departments, dept_groups = expand_and_group_departments(
             rec["dept_tokens"], nr["departments"] if nr else [], dept_cfg
         )
 
-        # Classify Kinki Bureau facility standards
         std_rows = stds_by_code.get(code, [])
         std_tags, std_labels, dialysis_stds, highlight_stds, start_dates = classify_standards(is_hospital, std_rows)
+        std_ids = sorted({std_to_id[s["name"]] for s in std_rows if s["name"] in std_to_id})
 
         tags: set[str] = set(std_tags)
         labels: list[str] = []
@@ -795,7 +1248,6 @@ def main() -> None:
             if lbl and lbl not in labels:
                 labels.append(lbl)
 
-        # Add Osaka Prefecture designations first (higher display priority)
         for o_tag, o_lbl in osaka_by_code.get(code, []):
             if o_tag in ("pediatric_core", "pediatric_regional"):
                 tags.add("pediatric")
@@ -807,7 +1259,6 @@ def main() -> None:
                 tags.add(o_tag)
             add_label(o_lbl)
 
-        # Infer regional_support / advanced_treatment from Kinki kind_raw if newly designated
         if rec["kind_raw"] == "地域支援" and "regional_support" not in tags:
             tags.add("regional_support")
             add_label("地域医療支援病院")
@@ -815,7 +1266,6 @@ def main() -> None:
             tags.add("advanced_treatment")
             add_label("特定機能病院")
 
-        # Add base facility type tags
         if is_hospital:
             tags.add("hospital")
             if any("精神" in p for p in rec["bed_parts"]) and not any("一般" in p for p in rec["bed_parts"]):
@@ -838,7 +1288,45 @@ def main() -> None:
             else:
                 tags.add("general_clinic")
 
-        # Resolve coordinates (priority: verified cache -> Navi coords inside ward -> GSI API -> ward centroid)
+        # Schedule flags from MHLW Navi
+        hours_flags: list[str] = []
+        hours_summary = ""
+        if nr:
+            if nr.get("sat_am"):
+                hours_flags.append("sat_am")
+            if nr.get("sat_pm"):
+                hours_flags.append("sat_pm")
+            if nr.get("sun_hol"):
+                hours_flags.append("sun_hol")
+            if nr.get("night"):
+                hours_flags.append("night")
+            hours_summary = nr.get("hours_summary", "")
+
+        # Match Bed Function Report (4-function beds + clinical activity)
+        bfr = bfr_by_name.get(nk)
+        if not bfr and is_hospital:
+            # Partial fallback for names with corporate prefix differences
+            for b_key, b_val in bfr_by_name.items():
+                if len(nk) >= 4 and (nk in b_key or b_key in nk):
+                    bfr = b_val
+                    break
+        if bfr:
+            bfr_matched += 1
+            if bfr.get("highly_acute", 0) > 0:
+                tags.add("bfr_highly_acute")
+            if bfr.get("acute", 0) > 0:
+                tags.add("bfr_acute")
+            if bfr.get("recovery", 0) > 0:
+                tags.add("bfr_recovery")
+            if bfr.get("chronic", 0) > 0:
+                tags.add("bfr_chronic")
+
+        # Match Outpatient Function Report
+        op = outpatient_data["by_code"].get(code) or outpatient_data["by_name"].get(nk)
+        if op:
+            op_matched += 1
+
+        # Resolve coordinates
         lat: float | None = None
         lng: float | None = None
         geo_source = ""
@@ -855,18 +1343,11 @@ def main() -> None:
             if point_in_ward(nlat, nlng, ward, polygons):
                 lat, lng = nlat, nlng
                 geo_source = "mhlw_navi"
-                geo_cache[code] = {
-                    "lat": round(lat, 6),
-                    "lng": round(lng, 6),
-                    "address": rec["address"],
-                    "source": geo_source,
-                }
+                geo_cache[code] = {"lat": round(lat, 6), "lng": round(lng, 6), "address": rec["address"], "source": geo_source}
 
         if lat is None and not args.skip_geocode:
             gsi_res = geocode_gsi(rec["address"], ward, polygons)
             gsi_called += 1
-            if gsi_called % 25 == 0:
-                print(f"  GSI geocoded {gsi_called} addresses...")
             if gsi_res:
                 lat, lng, title = gsi_res
                 geo_source = "gsi_api"
@@ -880,7 +1361,6 @@ def main() -> None:
             time.sleep(0.08)
 
         if lat is None:
-            # Final fallback to Navi even if near border, or ward centroid
             if nr and nr.get("lat") and nr.get("lng") and point_in_sakai(float(nr["lat"]), float(nr["lng"]), polygons):
                 lat, lng = float(nr["lat"]), float(nr["lng"])
                 geo_source = "mhlw_navi_border"
@@ -890,37 +1370,42 @@ def main() -> None:
                 fallback_centroids += 1
 
         tier = compute_tier(f_type, tags)
-        facilities.append(
-            {
-                "code": code,
-                "name": rec["name"],
-                "zip": rec["zip"],
-                "address": rec["address"],
-                "ward": ward,
-                "tel": rec["tel"],
-                "type": f_type,
-                "status": rec["status"],
-                "beds": "／".join(rec["bed_parts"]),
-                "total_beds": rec["total_beds"],
-                "departments": departments,
-                "dept_groups": dept_groups,
-                "tags": sorted(tags),
-                "labels": labels,
-                "dialysis_stds": dialysis_stds,
-                "highlight_stds": highlight_stds,
-                "start_dates": start_dates,
-                "website": nr["website"] if nr and nr.get("website") else "",
-                "closed_days": nr["closed_days"] if nr and nr.get("closed_days") else [],
-                "doctors_ft": rec["doctors_ft"],
-                "doctors_pt": rec["doctors_pt"],
-                "tier": tier,
-                "lat": round(lat, 6),
-                "lng": round(lng, 6),
-                "geo_source": geo_source,
-            }
-        )
+        item: dict[str, Any] = {
+            "code": code,
+            "name": rec["name"],
+            "zip": rec["zip"],
+            "address": rec["address"],
+            "ward": ward,
+            "tel": rec["tel"],
+            "type": f_type,
+            "status": rec["status"],
+            "beds": "／".join(rec["bed_parts"]),
+            "total_beds": rec["total_beds"],
+            "departments": departments,
+            "dept_groups": dept_groups,
+            "tags": sorted(tags),
+            "labels": labels,
+            "dialysis_stds": dialysis_stds,
+            "highlight_stds": highlight_stds,
+            "std_ids": std_ids,
+            "start_dates": start_dates,
+            "website": nr["website"] if nr and nr.get("website") else "",
+            "closed_days": nr["closed_days"] if nr and nr.get("closed_days") else [],
+            "hours_flags": hours_flags,
+            "hours_summary": hours_summary,
+            "doctors_ft": rec["doctors_ft"],
+            "doctors_pt": rec["doctors_pt"],
+            "tier": tier,
+            "lat": round(lat, 6),
+            "lng": round(lng, 6),
+            "geo_source": geo_source,
+        }
+        if bfr:
+            item["bed_func"] = bfr
+        if op:
+            item["outpatient"] = op
+        facilities.append(item)
 
-    # Sort cleanly: Hospitals first (by ward order & bed count desc), then clinics (by ward order & name)
     ward_idx = {w: i for i, w in enumerate(WARDS)}
     facilities.sort(
         key=lambda f: (
@@ -931,12 +1416,14 @@ def main() -> None:
         )
     )
 
-    # Persist updated geocode cache
     geo_cache_path.write_text(json.dumps(geo_cache, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 5. Compute summary metadata
-    print("[4/5] 集計メタデータを作成中...")
+    # 6. Build metadata & update monthly diff history
+    print("[6/7] メタデータ・施設基準カタログ・月次差分履歴を書き出し中...")
     now_jst = datetime.now(JST)
+    version_label = kinki_as_of or now_jst.strftime("%Y年%m月現在")
+    updated_at = now_jst.strftime("%Y-%m-%d")
+
     hosp_cnt = sum(1 for f in facilities if f["type"] == "病院")
     bed_clinic_cnt = sum(1 for f in facilities if f["type"] == "有床診療所")
     clinic_cnt = sum(1 for f in facilities if f["type"] == "診療所")
@@ -962,10 +1449,10 @@ def main() -> None:
             dept_group_counts[dg] = dept_group_counts.get(dg, 0) + 1
 
     meta = {
-        "versionLabel": kinki_as_of or now_jst.strftime("%Y年%m月現在"),
-        "updatedAt": now_jst.strftime("%Y-%m-%d"),
+        "versionLabel": version_label,
+        "updatedAt": updated_at,
         "updatedAtIso": now_jst.isoformat(timespec="seconds"),
-        "sourceNote": f"近畿厚生局 全医科一覧・施設基準（{kinki_as_of}）＋医療情報ネット（{navi_urls.get('as_of', '')}）＋大阪府公式指定一覧",
+        "sourceNote": f"近畿厚生局（{version_label}）＋医療情報ネット（{navi_urls.get('as_of', '')}）＋病床/外来機能報告（{report_urls.get('bfr_year', '')}）＋堺市人口（{population_data.get('asOf', '')}）＋大阪府指定",
         "counts": {
             "total": len(facilities),
             "active": active_cnt,
@@ -975,14 +1462,25 @@ def main() -> None:
             "clinicsNoBeds": clinic_cnt,
             "clinicsTotal": bed_clinic_cnt + clinic_cnt,
             "naviMatched": navi_matched,
+            "bfrMatched": bfr_matched,
+            "outpatientMatched": op_matched,
+            "onlineCare": sum(1 for f in facilities if "online_care" in f["tags"]),
+            "nightCare": sum(1 for f in facilities if "night" in f["hours_flags"]),
+            "satPmCare": sum(1 for f in facilities if "sat_pm" in f["hours_flags"]),
+            "sunHolCare": sum(1 for f in facilities if "sun_hol" in f["hours_flags"]),
             "fallbackCentroids": fallback_centroids,
         },
         "wardSummary": ward_summary,
         "deptGroupCounts": dept_group_counts,
+        "population": population_data,
+        "bfrSummary": bfr_summary,
         "sources": {
             "kinkiListPage": KINKI_LIST_PAGE,
             "kinkiStdPage": KINKI_STD_PAGE,
             "mhlwNaviPage": MHLW_NAVI_PAGE,
+            "mhlwVisionPage": MHLW_VISION_PAGE,
+            "mhlwOutpatientPage": MHLW_OUTPATIENT_INDEX,
+            "sakaiPopPage": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
             "osakaSources": osaka_cfg.get("sources", {}),
         },
     }
@@ -991,10 +1489,19 @@ def main() -> None:
         json.dumps(facilities, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
     )
     (DATA_DIR / "metadata.json").write_text(json.dumps(meta, ensure_ascii=False, indent=2), encoding="utf-8")
+    (DATA_DIR / "standards_catalog.json").write_text(
+        json.dumps(standards_catalog, ensure_ascii=False, separators=(",", ":")), encoding="utf-8"
+    )
+    update_monthly_history(prev_facilities, facilities, version_label, updated_at)
 
-    print("[5/5] 完了!")
-    print(f"  全医科施設: {len(facilities)}件（病院 {hosp_cnt}・有床診 {bed_clinic_cnt}・無床診 {clinic_cnt}／うち休止 {suspended_cnt}）")
-    print(f"  医療情報ネット突合: {navi_matched}件 / GSI API呼出: {gsi_called}件 / 区中心フォールバック: {fallback_centroids}件")
+    print("[7/7] 完了!")
+    print(f"  全医科施設: {len(facilities)}件（病院 {hosp_cnt}・有床診 {bed_clinic_cnt}・無床診 {clinic_cnt}／休止 {suspended_cnt}）")
+    print(
+        f"  突合実績: 医療情報ネット {navi_matched}件 / 病床機能報告 {bfr_matched}件 / 外来機能報告 {op_matched}件 / オンライン診療 {meta['counts']['onlineCare']}件"
+    )
+    print(
+        f"  診療時間: 夜間(18時以降) {meta['counts']['nightCare']}件 / 土曜午後 {meta['counts']['satPmCare']}件 / 日祝 {meta['counts']['sunHolCare']}件"
+    )
 
 
 if __name__ == "__main__":

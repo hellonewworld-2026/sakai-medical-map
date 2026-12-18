@@ -69,7 +69,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/data/sakai_facilities.json public/data/metadata.json pipeline/geocode_cache.json pipeline/osaka_sources_state.json
+          git add public/data/sakai_facilities.json public/data/metadata.json public/data/standards_catalog.json public/data/history.json pipeline/geocode_cache.json pipeline/osaka_sources_state.json
           if git diff --staged --quiet; then
             echo "データに差分はありませんでした。"
             echo "changed=false" >> "$GITHUB_OUTPUT"

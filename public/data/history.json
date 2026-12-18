@@ -1,0 +1,23 @@
+{
+  "snapshots": [
+    {
+      "versionLabel": "令和8年12月1日現在",
+      "updatedAt": "2026-12-18",
+      "totals": {
+        "total": 755,
+        "active": 750,
+        "suspended": 5,
+        "hospitals": 43,
+        "clinics": 712,
+        "totalBeds": 12217
+      },
+      "diff": {
+        "added": [],
+        "removed": [],
+        "statusChanged": [],
+        "moved": [],
+        "bedsChanged": []
+      }
+    }
+  ]
+}

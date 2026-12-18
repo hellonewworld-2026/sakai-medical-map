@@ -1,8 +1,8 @@
 {
   "versionLabel": "令和8年12月1日現在",
   "updatedAt": "2026-12-18",
-  "updatedAtIso": "2026-12-18T09:06:37+09:00",
-  "sourceNote": "近畿厚生局 全医科一覧・施設基準（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋大阪府公式指定一覧",
+  "updatedAtIso": "2026-12-18T19:03:26+09:00",
+  "sourceNote": "近畿厚生局（令和8年12月1日現在）＋医療情報ネット（2026年6月1日時点）＋病床/外来機能報告（令和7年度）＋堺市人口（令和08年10月末現在）＋大阪府指定",
   "counts": {
     "total": 755,
     "active": 750,
@@ -12,6 +12,12 @@
     "clinicsNoBeds": 694,
     "clinicsTotal": 712,
     "naviMatched": 613,
+    "bfrMatched": 54,
+    "outpatientMatched": 50,
+    "onlineCare": 129,
+    "nightCare": 508,
+    "satPmCare": 103,
+    "sunHolCare": 39,
     "fallbackCentroids": 0
   },
   "wardSummary": {
@@ -108,10 +114,111 @@
     "kyukyu": 9,
     "koumon": 31
   },
+  "population": {
+    "asOf": "令和08年10月末現在",
+    "sourceUrl": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
+    "cityTotal": {
+      "total": 805741,
+      "age_0_14": 89728,
+      "age_15_64": 488347,
+      "age_65_plus": 227666,
+      "age_75_plus": 145382,
+      "aging_rate": 28.3,
+      "late_elderly_rate": 18.0
+    },
+    "wards": {
+      "堺区": {
+        "total": 148718,
+        "age_0_14": 15533,
+        "age_15_64": 93852,
+        "age_65_plus": 39333,
+        "age_75_plus": 24091,
+        "aging_rate": 26.4,
+        "late_elderly_rate": 16.2
+      },
+      "中区": {
+        "total": 116110,
+        "age_0_14": 13427,
+        "age_15_64": 70645,
+        "age_65_plus": 32038,
+        "age_75_plus": 20376,
+        "aging_rate": 27.6,
+        "late_elderly_rate": 17.5
+      },
+      "東区": {
+        "total": 85519,
+        "age_0_14": 10444,
+        "age_15_64": 50138,
+        "age_65_plus": 24937,
+        "age_75_plus": 16173,
+        "aging_rate": 29.2,
+        "late_elderly_rate": 18.9
+      },
+      "西区": {
+        "total": 134292,
+        "age_0_14": 15516,
+        "age_15_64": 83121,
+        "age_65_plus": 35655,
+        "age_75_plus": 22252,
+        "aging_rate": 26.6,
+        "late_elderly_rate": 16.6
+      },
+      "南区": {
+        "total": 128241,
+        "age_0_14": 12320,
+        "age_15_64": 69788,
+        "age_65_plus": 46133,
+        "age_75_plus": 30777,
+        "aging_rate": 36.0,
+        "late_elderly_rate": 24.0
+      },
+      "北区": {
+        "total": 156091,
+        "age_0_14": 18318,
+        "age_15_64": 99527,
+        "age_65_plus": 38246,
+        "age_75_plus": 24342,
+        "aging_rate": 24.5,
+        "late_elderly_rate": 15.6
+      },
+      "美原区": {
+        "total": 36770,
+        "age_0_14": 4170,
+        "age_15_64": 21276,
+        "age_65_plus": 11324,
+        "age_75_plus": 7371,
+        "aging_rate": 30.8,
+        "late_elderly_rate": 20.0
+      }
+    }
+  },
+  "bfrSummary": {
+    "fiscalYear": "令和7年度",
+    "reported": {
+      "total": 8982,
+      "highly_acute": 1856,
+      "acute": 1863,
+      "recovery": 1510,
+      "chronic": 3753,
+      "inactive": 161
+    },
+    "needed2025": {
+      "total": 9892,
+      "highly_acute": 991,
+      "acute": 3128,
+      "recovery": 2571,
+      "chronic": 3202
+    },
+    "outflowNote": "⑨推計流出患者割合：▲24.3%",
+    "inflowNote": "⑨推計流入患者割合：+21.1%"
+  },
   "sources": {
     "kinkiListPage": "https://kouseikyoku.mhlw.go.jp/kinki/tyousa/shinkishitei.html",
     "kinkiStdPage": "https://kouseikyoku.mhlw.go.jp/kinki/gyomu/gyomu/hoken_kikan/shitei_jokyo_00004.html",
     "mhlwNaviPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/kenkou_iryou/iryou/newpage_43373.html",
+    "mhlwVisionPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000080850_00014.html",
+    "mhlwOutpatientPage": "https://www.mhlw.go.jp/stf/seisakunitsuite/bunya/0000095525_00013.html",
+    "sakaiPopPage": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
     "osakaSources": {
       "emergency": {
         "title": "令和8年度大阪府堺市保健医療協議会 救急告示医療機関リスト",
