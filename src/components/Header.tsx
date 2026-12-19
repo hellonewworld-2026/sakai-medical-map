@@ -1,4 +1,4 @@
-import { BarChart3, CalendarClock, Database, FileDown, List, Map as MapIcon, RotateCcw, Scale, Share2 } from 'lucide-react';
+import { BarChart3, CalendarClock, Database, FileDown, List, Map as MapIcon, RotateCcw, Scale, Share2, Smartphone } from 'lucide-react';
 import type { ActiveTab, DatasetMeta } from '../types/medical';
 import { formatDateJp } from '../utils/filters';
 
@@ -10,6 +10,8 @@ interface HeaderProps {
   suspendedCount: number;
   compareCount: number;
   activeTab: ActiveTab;
+  canInstallApp?: boolean;
+  onInstallApp?: () => void;
   onTabChange: (tab: ActiveTab) => void;
   onOpenExport: () => void;
   onOpenSources: () => void;
@@ -26,6 +28,8 @@ export function Header({
   suspendedCount,
   compareCount,
   activeTab,
+  canInstallApp,
+  onInstallApp,
   onTabChange,
   onOpenExport,
   onOpenSources,
@@ -96,6 +100,18 @@ export function Header({
 
         {/* Right Actions */}
         <div className="flex items-center gap-1.5 shrink-0">
+          {canInstallApp && onInstallApp && (
+            <button
+              type="button"
+              onClick={onInstallApp}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white transition cursor-pointer shadow-xs"
+              title="ホーム画面に追加してアプリとして利用"
+            >
+              <Smartphone className="w-3.5 h-3.5" />
+              <span>アプリ追加</span>
+            </button>
+          )}
+
           {compareCount > 0 && (
             <button
               type="button"

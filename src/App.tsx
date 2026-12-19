@@ -26,6 +26,7 @@ import { AnalyticsView } from './components/AnalyticsView';
 import { ExportModal } from './components/ExportModal';
 import { DataSourcesModal } from './components/DataSourcesModal';
 import { FacilityCompareModal } from './components/FacilityCompareModal';
+import { usePwaInstall } from './hooks/usePwaInstall';
 
 const DEFAULT_FILTER: FilterState = {
   selectedWard: 'all',
@@ -99,6 +100,14 @@ export function App() {
   const showToast = useCallback((msg: string) => {
     setToast(msg);
   }, []);
+
+  const { canInstall: canInstallApp, installApp } = usePwaInstall();
+  const handleInstallApp = useCallback(async () => {
+    const res = await installApp();
+    if (res === 'accepted') {
+      showToast('ホーム画面へアプリを追加しました');
+    }
+  }, [installApp, showToast]);
 
   useEffect(() => {
     if (!toast) return;
@@ -426,6 +435,8 @@ export function App() {
         suspendedCount={suspendedCount}
         compareCount={compareCodes.length}
         activeTab={activeTab}
+        canInstallApp={canInstallApp}
+        onInstallApp={handleInstallApp}
         onTabChange={(t) => {
           setActiveTab(t);
           setMobileFilterOpen(false);
