@@ -141,10 +141,10 @@ export function AnalyticsView({
   };
 
   return (
-    <div className="flex-1 overflow-y-auto bg-slate-50 p-4 lg:p-6">
-      <div className="max-w-7xl mx-auto space-y-5">
+    <div className="analytics-scope flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden bg-slate-50 p-3 pb-6 lg:p-6">
+      <div className="max-w-7xl mx-auto space-y-4 lg:space-y-5 min-w-0">
         {/* Top Action Banner */}
-        <div className="bg-gradient-to-r from-slate-900 to-blue-900 text-white rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4 shadow-md">
+        <div className="bg-gradient-to-r from-slate-900 to-blue-900 text-white rounded-2xl p-4 lg:p-5 flex flex-wrap items-center justify-between gap-3 lg:gap-4 shadow-md">
           <div>
             <div className="flex flex-wrap items-center gap-2 text-xs font-bold text-blue-300">
               <span>堺市 二次医療圏 医療政策・統計分析ダッシュボード</span>
@@ -155,19 +155,19 @@ export function AnalyticsView({
                 </span>
               )}
             </div>
-            <h2 className="text-xl font-extrabold mt-1">堺市 全医科医療機関 集計・分析（{meta.versionLabel}）</h2>
-            <p className="text-xs text-slate-300 mt-1">
+            <h2 className="text-base sm:text-xl font-extrabold mt-1">堺市 全医科医療機関 集計・分析（{meta.versionLabel}）</h2>
+            <p className="text-[11px] sm:text-xs text-slate-300 mt-1">
               {meta.sourceNote}（うち休止医療機関 {suspendedTotal}施設）
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
             <button
               type="button"
               onClick={handleExcel}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white text-[11px] sm:text-xs font-extrabold shadow-sm cursor-pointer"
             >
-              <FileSpreadsheet className="w-4 h-4" />
+              <FileSpreadsheet className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
               Excel (.xlsx・5シート)
             </button>
             <button
@@ -176,7 +176,7 @@ export function AnalyticsView({
                 exportGeoJson(filteredFacilities, filter);
                 onToast(`GIS用GeoJSON（${filteredFacilities.length}施設）をダウンロードしました`);
               }}
-              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-xs font-bold cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 sm:px-3 sm:py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white border border-white/25 text-[11px] sm:text-xs font-bold cursor-pointer"
             >
               <Globe className="w-3.5 h-3.5" />
               GeoJSON
@@ -184,16 +184,16 @@ export function AnalyticsView({
             <button
               type="button"
               onClick={onOpenExport}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-xs font-extrabold shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 sm:px-3.5 sm:py-2 rounded-xl bg-white text-slate-900 hover:bg-blue-50 text-[11px] sm:text-xs font-extrabold shadow-sm cursor-pointer"
             >
-              <FileDown className="w-4 h-4 text-indigo-600" />
+              <FileDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-indigo-600" />
               PDF / PowerPoint出力
             </button>
           </div>
         </div>
 
-        {/* Sub-tab Navigation */}
-        <div className="flex flex-wrap items-center gap-1.5 bg-white border border-slate-200 p-1.5 rounded-2xl shadow-2xs">
+        {/* Sub-tab Navigation (horizontal scroll on mobile, wrap on desktop) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar sm:flex-wrap bg-white border border-slate-200 p-1.5 rounded-2xl shadow-2xs min-w-0">
           {(
             [
               { id: 'overview', label: '行政区別・人口10万対比', icon: BarChart3 },
@@ -213,11 +213,11 @@ export function AnalyticsView({
                 key={t.id}
                 type="button"
                 onClick={() => setSubTab(t.id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold transition cursor-pointer ${
+                className={`inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-extrabold whitespace-nowrap shrink-0 transition cursor-pointer ${
                   active ? 'bg-blue-700 text-white shadow-xs' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
+                <Icon className="w-3.5 h-3.5 shrink-0" />
                 <span>{t.label}</span>
               </button>
             );
@@ -228,7 +228,7 @@ export function AnalyticsView({
         {subTab === 'overview' && (
           <>
             {/* KPI Cards */}
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
               {[
                 {
                   label: '全医科医療機関',
@@ -596,7 +596,7 @@ export function AnalyticsView({
                   </span>
                 </div>
 
-                <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                   {(
                     [
                       {

@@ -27,9 +27,9 @@ export function DataSourcesModal({ open, meta, onClose }: DataSourcesModalProps)
       <div className="bg-white rounded-2xl w-full max-w-2xl max-h-[90dvh] flex flex-col overflow-hidden shadow-2xl">
         <div className="px-5 py-3.5 border-b border-slate-200 bg-slate-50 flex items-center justify-between">
           <div>
-            <h2 id="dataSourcesModalTitle" className="text-base font-extrabold text-slate-900 flex items-center gap-2">
-              <Database className="w-5 h-5 text-blue-700" />
-              データ出典・自動更新パイプライン状況
+            <h2 id="dataSourcesModalTitle" className="text-sm sm:text-base font-extrabold text-slate-900 flex items-center gap-2">
+              <Database className="w-5 h-5 text-blue-700 shrink-0" />
+              データ出典・自動更新状況
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               公開データはすべて公式オープンデータから GitHub Actions で自動更新されます

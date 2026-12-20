@@ -1,5 +1,19 @@
 import { useState } from 'react';
-import { Download, FileDown, FileSpreadsheet, Globe, MapPin, Phone, Scale, Search } from 'lucide-react';
+import {
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  Download,
+  FileDown,
+  FileSpreadsheet,
+  Globe,
+  MapPin,
+  Phone,
+  Scale,
+  Search,
+  ShieldAlert,
+  SlidersHorizontal,
+} from 'lucide-react';
 import type { Facility, FilterState } from '../types/medical';
 import {
   ALL_CATEGORIES,
@@ -43,14 +57,157 @@ export function ListView({
   onDownloadGeoJson,
 }: ListViewProps) {
   const [pageSize, setPageSize] = useState(100);
+  const [mobileToolsOpen, setMobileToolsOpen] = useState(false);
   const totalWardMatched = Object.values(wardCounts).reduce((a, b) => a + b, 0);
   const visible = facilities.slice(0, pageSize);
 
+  const activeFilterCount =
+    (filter.categoryKey !== 'all' ? 1 : 0) +
+    (filter.selectedDeptGroups.length > 0 ? 1 : 0) +
+    (filter.statusFilter !== 'all' ? 1 : 0);
+
   return (
-    <div className="flex-1 flex flex-col min-h-0 bg-slate-50">
+    <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full overflow-hidden bg-slate-50">
       {/* Toolbar */}
-      <div className="bg-white border-b border-slate-200 px-3 lg:px-5 py-3 space-y-2.5 shrink-0">
-        <div className="flex flex-wrap items-center gap-2">
+      <div className="bg-white border-b border-slate-200 px-3 lg:px-5 py-2.5 lg:py-3 space-y-2 shrink-0 min-w-0 w-full">
+        {/* Mobile Compact Row 1: Search + Count + Filter/Export Drawer Toggle */}
+        <div className="flex lg:hidden items-center gap-1.5 min-w-0">
+          <div className="relative flex-1 min-w-0">
+            <Search className="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
+            <input
+              type="search"
+              value={filter.searchQuery}
+              onChange={(e) => onChangeFilter({ searchQuery: e.target.value })}
+              placeholder="施設名・診療科・住所で検索..."
+              className="w-full min-w-0 pl-8 pr-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600"
+            />
+          </div>
+          <span className="px-2 py-1.5 rounded-lg bg-blue-50 text-blue-700 border border-blue-200 text-[11px] font-extrabold whitespace-nowrap shrink-0">
+            {facilities.length.toLocaleString()}件
+          </span>
+          <button
+            type="button"
+            onClick={() => setMobileToolsOpen((v) => !v)}
+            className={`inline-flex items-center gap-1 px-2.5 py-2 rounded-xl border text-[11px] font-bold whitespace-nowrap shrink-0 cursor-pointer ${
+              mobileToolsOpen || activeFilterCount > 0
+                ? 'bg-blue-700 border-blue-700 text-white'
+                : 'bg-slate-50 border-slate-300 text-slate-700'
+            }`}
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5" />
+            <span>絞込{activeFilterCount > 0 ? `(${activeFilterCount})` : ''}</span>
+            {mobileToolsOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </button>
+        </div>
+
+        {/* Mobile Expandable Selects & Export Buttons */}
+        {mobileToolsOpen && (
+          <div className="lg:hidden space-y-2 pt-1.5 border-t border-slate-100">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+              <select
+                value={filter.categoryKey}
+                onChange={(e) => {
+                  onChangeFilter({ categoryKey: e.target.value });
+                  setPageSize(100);
+                }}
+                aria-label="カテゴリ選択"
+                className="w-full min-w-0 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"
+              >
+                {CATEGORY_GROUPS.map((grp) => (
+                  <optgroup key={grp.key} label={grp.title}>
+                    {ALL_CATEGORIES.filter((c) => c.group === grp.key).map((c) => (
+                      <option key={c.key} value={c.key}>
+                        {c.label}
+                      </option>
+                    ))}
+                  </optgroup>
+                ))}
+              </select>
+
+              <div className="grid grid-cols-2 gap-1.5 sm:contents">
+                <select
+                  value={filter.selectedDeptGroups[0] || ''}
+                  onChange={(e) => {
+                    onChangeFilter({ selectedDeptGroups: e.target.value ? [e.target.value] : [] });
+                    setPageSize(100);
+                  }}
+                  aria-label="診療科選択"
+                  className="w-full min-w-0 px-2 py-2 rounded-xl border border-blue-200 bg-blue-50/50 text-xs font-bold text-blue-900"
+                >
+                  <option value="">すべての診療科</option>
+                  {DEPT_GROUPS.map((g) => (
+                    <option key={g.key} value={g.key}>
+                      {g.label}
+                    </option>
+                  ))}
+                </select>
+
+                <select
+                  value={filter.statusFilter}
+                  onChange={(e) => {
+                    const st = e.target.value as FilterState['statusFilter'];
+                    const patch: Partial<FilterState> = { statusFilter: st };
+                    if (st === 'active' && filter.categoryKey === 'suspended') patch.categoryKey = 'all';
+                    onChangeFilter(patch);
+                    setPageSize(100);
+                  }}
+                  aria-label="稼働状況選択"
+                  className="w-full min-w-0 px-2 py-2 rounded-xl border border-amber-200 bg-amber-50/60 text-xs font-bold text-amber-900"
+                >
+                  <option value="all">すべて（休止含）</option>
+                  <option value="active">現存のみ</option>
+                  <option value="suspended">休止のみ</option>
+                </select>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={onGotoMapWithFilter}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-[11px] font-bold cursor-pointer"
+              >
+                <MapPin className="w-3.5 h-3.5" />
+                地図で見る
+              </button>
+              <button
+                type="button"
+                onClick={() => onDownloadCsv(facilities)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 border border-slate-300 text-[11px] font-bold cursor-pointer"
+              >
+                <Download className="w-3.5 h-3.5" />
+                CSV
+              </button>
+              <button
+                type="button"
+                onClick={onDownloadExcel}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-300 text-[11px] font-bold cursor-pointer"
+              >
+                <FileSpreadsheet className="w-3.5 h-3.5" />
+                Excel
+              </button>
+              <button
+                type="button"
+                onClick={() => onDownloadGeoJson(facilities)}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-sky-50 text-sky-800 border border-sky-300 text-[11px] font-bold cursor-pointer"
+              >
+                <Globe className="w-3.5 h-3.5" />
+                GeoJSON
+              </button>
+              <button
+                type="button"
+                onClick={onOpenExport}
+                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-indigo-600 text-white text-[11px] font-bold cursor-pointer"
+              >
+                <FileDown className="w-3.5 h-3.5" />
+                PDF/PPTX
+              </button>
+            </div>
+          </div>
+        )}
+
+        {/* Desktop Full Toolbar */}
+        <div className="hidden lg:flex flex-wrap items-center gap-2 min-w-0">
           <select
             value={filter.categoryKey}
             onChange={(e) => {
@@ -116,7 +273,7 @@ export function ListView({
             />
           </div>
 
-          <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold">
+          <span className="px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 text-xs font-extrabold whitespace-nowrap">
             {facilities.length.toLocaleString()}件
           </span>
 
@@ -164,8 +321,8 @@ export function ListView({
           </div>
         </div>
 
-        {/* Ward Filter Pills */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+        {/* Ward Filter Pills (horizontally scrollable inside bounded width) */}
+        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar min-w-0 w-full pb-0.5">
           {(['all', ...WARD_ORDER] as const).map((w) => {
             const cnt = w === 'all' ? totalWardMatched : wardCounts[w] ?? 0;
             const active = filter.selectedWard === w;
@@ -174,7 +331,7 @@ export function ListView({
                 key={w}
                 type="button"
                 onClick={() => onSelectWard(w)}
-                className={`px-2.5 py-1 rounded-lg text-xs font-bold border whitespace-nowrap cursor-pointer ${
+                className={`px-2.5 py-1 rounded-lg text-[11.5px] lg:text-xs font-bold border whitespace-nowrap shrink-0 cursor-pointer ${
                   active
                     ? 'bg-slate-900 border-slate-900 text-white'
                     : 'bg-slate-50 border-slate-200 text-slate-700 hover:bg-slate-200'
@@ -188,7 +345,7 @@ export function ListView({
       </div>
 
       {/* Content */}
-      <div className="flex-1 overflow-y-auto p-3 lg:p-5">
+      <div className="flex-1 min-w-0 w-full overflow-y-auto overflow-x-hidden p-3 pb-6 lg:p-5">
         {visible.length === 0 ? (
           <div className="bg-white border border-slate-200 rounded-2xl p-12 text-center text-sm text-slate-400">
             該当する医療機関がありません
@@ -196,87 +353,141 @@ export function ListView({
         ) : (
           <>
             {/* Mobile Cards */}
-            <div className="lg:hidden space-y-2.5">
-              {visible.map((f) => (
-                <article
-                  key={f.code}
-                  className="bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2"
-                >
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-extrabold text-slate-900 leading-snug">{f.name}</h3>
-                    <span className="text-[10.5px] font-bold bg-slate-100 text-slate-600 px-2 py-0.5 rounded shrink-0">
-                      {f.ward}
-                    </span>
-                  </div>
-                  <div className="text-xs text-slate-500">
-                    <div>
-                      {f.type}
-                      {f.total_beds > 0 ? ` ・ ${f.total_beds}床` : '（無床）'}
+            <div className="lg:hidden space-y-2.5 w-full min-w-0">
+              {visible.map((f) => {
+                const hz = f.hazard;
+                const hasHazard = Boolean(hz && (hz.flood || hz.tsunami || hz.landslide));
+                return (
+                  <article
+                    key={f.code}
+                    className="w-full min-w-0 bg-white border border-slate-200 rounded-xl p-3.5 shadow-2xs space-y-2 overflow-hidden"
+                  >
+                    <div className="flex items-start justify-between gap-2 min-w-0">
+                      <div className="min-w-0 flex-1">
+                        <h3 className="text-[13.5px] font-extrabold text-slate-900 leading-snug break-words">
+                          {f.name}
+                        </h3>
+                        <div className="flex flex-wrap items-center gap-1.5 mt-0.5 text-[11px] text-slate-600">
+                          <span className="font-bold text-slate-800">{f.type}</span>
+                          <span>{f.total_beds > 0 ? `${f.total_beds.toLocaleString()}床` : '無床'}</span>
+                          {f.status === '休止' && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100 text-amber-800 border border-amber-300 font-extrabold">
+                              休止中
+                            </span>
+                          )}
+                          {f.dpc && f.dpc.total > 0 && (
+                            <span className="text-[10px] px-1.5 py-0.5 rounded bg-sky-50 text-sky-800 border border-sky-200 font-bold">
+                              DPC {f.dpc.total.toLocaleString()}件
+                            </span>
+                          )}
+                        </div>
+                      </div>
+                      <span className="text-[10.5px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded shrink-0 whitespace-nowrap">
+                        {f.ward}
+                      </span>
                     </div>
-                    <div>{f.address}</div>
-                  </div>
-                  {f.departments.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {f.departments.slice(0, 6).map((d) => (
-                        <span
-                          key={d}
-                          className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-100"
+
+                    {/* Address & Phone */}
+                    <div className="text-[11.5px] text-slate-600 space-y-0.5 break-words">
+                      <div>{f.address}</div>
+                      {f.tel && <div className="font-semibold text-slate-700">TEL: {f.tel}</div>}
+                    </div>
+
+                    {/* Opening hours summary */}
+                    {f.hours_summary && (
+                      <div className="flex items-start gap-1 text-[11px] text-emerald-900 bg-emerald-50/70 border border-emerald-100 rounded-lg px-2 py-1 leading-snug break-words">
+                        <Clock className="w-3.5 h-3.5 text-emerald-600 shrink-0 mt-0.5" />
+                        <span className="min-w-0">{f.hours_summary}</span>
+                      </div>
+                    )}
+
+                    {/* Hazard risk badge */}
+                    {hasHazard && hz && (
+                      <div className="flex flex-wrap items-center gap-1 text-[10.5px] text-rose-900 bg-rose-50 border border-rose-200 rounded-lg px-2 py-1">
+                        <ShieldAlert className="w-3.5 h-3.5 text-rose-600 shrink-0" />
+                        <span className="font-bold">ハザード:</span>
+                        {hz.flood && <span className="font-semibold">洪水({hz.flood})</span>}
+                        {hz.tsunami && <span className="font-semibold">津波({hz.tsunami})</span>}
+                        {hz.landslide && <span className="font-semibold">土砂警戒</span>}
+                      </div>
+                    )}
+
+                    {/* Bed function summary (4 functions) */}
+                    {f.bed_func && f.bed_func.total > 0 && (
+                      <div className="text-[10.5px] text-indigo-900 bg-indigo-50/70 border border-indigo-100 rounded-lg px-2 py-1 font-semibold">
+                        病床機能: 高度{f.bed_func.highly_acute} / 急性{f.bed_func.acute} / 回復{f.bed_func.recovery} / 慢性
+                        {f.bed_func.chronic}
+                      </div>
+                    )}
+
+                    {/* Departments */}
+                    {f.departments.length > 0 && (
+                      <div className="flex flex-wrap gap-1 min-w-0">
+                        {f.departments.slice(0, 6).map((d) => (
+                          <span
+                            key={d}
+                            className="text-[10.5px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-800 border border-blue-100 break-words"
+                          >
+                            {d}
+                          </span>
+                        ))}
+                        {f.departments.length > 6 && (
+                          <span className="text-[10px] text-slate-500 self-center">他{f.departments.length - 6}科</span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Designation Labels */}
+                    {f.labels.length > 0 && (
+                      <div className="flex flex-wrap gap-1 min-w-0">
+                        {f.labels.map((l) => (
+                          <button
+                            key={l}
+                            type="button"
+                            onClick={() => onChangeFilter({ categoryKey: labelToCategoryKey(l) })}
+                            className={`text-[10px] font-bold px-1.5 py-0.5 rounded border text-left break-words cursor-pointer ${badgeColorClasses(l)}`}
+                          >
+                            {l}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+
+                    {/* Card Actions */}
+                    <div className="flex flex-wrap items-center gap-1.5 pt-1 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => onGotoMapFacility(f.code)}
+                        className="flex-1 min-w-[110px] inline-flex items-center justify-center gap-1 px-2.5 py-2 rounded-lg bg-blue-700 hover:bg-blue-800 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <MapPin className="w-3.5 h-3.5 shrink-0" />
+                        地図・詳細を見る
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleCompare(f.code)}
+                        className={`inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg text-xs font-bold cursor-pointer ${
+                          compareCodes.includes(f.code)
+                            ? 'bg-amber-500 text-white'
+                            : 'bg-amber-50 text-amber-900 border border-amber-200'
+                        }`}
+                      >
+                        <Scale className="w-3.5 h-3.5 shrink-0" />
+                        {compareCodes.includes(f.code) ? '比較中' : '比較'}
+                      </button>
+                      {f.tel && (
+                        <a
+                          href={`tel:${f.tel}`}
+                          className="inline-flex items-center justify-center gap-1 px-3 py-2 rounded-lg bg-emerald-50 text-emerald-800 border border-emerald-200 text-xs font-bold no-underline"
                         >
-                          {d}
-                        </span>
-                      ))}
-                      {f.departments.length > 6 && (
-                        <span className="text-[10px] text-slate-400">+{f.departments.length - 6}</span>
+                          <Phone className="w-3.5 h-3.5 shrink-0" />
+                          電話
+                        </a>
                       )}
                     </div>
-                  )}
-                  {f.labels.length > 0 && (
-                    <div className="flex flex-wrap gap-1">
-                      {f.labels.map((l) => (
-                        <button
-                          key={l}
-                          type="button"
-                          onClick={() => onChangeFilter({ categoryKey: labelToCategoryKey(l) })}
-                          className={`text-[10px] font-bold px-1.5 py-0.5 rounded border cursor-pointer ${badgeColorClasses(l)}`}
-                        >
-                          {l}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                  <div className="flex flex-wrap gap-1.5 pt-1">
-                    {f.tel && (
-                      <a
-                        href={`tel:${f.tel}`}
-                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-700 text-xs font-bold no-underline"
-                      >
-                        <Phone className="w-3.5 h-3.5" />
-                        電話
-                      </a>
-                    )}
-                    <button
-                      type="button"
-                      onClick={() => onGotoMapFacility(f.code)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold cursor-pointer"
-                    >
-                      <MapPin className="w-3.5 h-3.5" />
-                      地図で見る
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => onToggleCompare(f.code)}
-                      className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer ${
-                        compareCodes.includes(f.code)
-                          ? 'bg-amber-500 text-white'
-                          : 'bg-amber-50 text-amber-900 border border-amber-200'
-                      }`}
-                    >
-                      <Scale className="w-3.5 h-3.5" />
-                      {compareCodes.includes(f.code) ? '比較中' : '比較'}
-                    </button>
-                  </div>
-                </article>
-              ))}
+                  </article>
+                );
+              })}
             </div>
 
             {/* Desktop Table */}

@@ -52,7 +52,7 @@ export function FacilityDetailCard({
 
   return (
     <section
-      className="no-print fixed lg:absolute left-2 right-2 lg:left-auto lg:right-3.5 bottom-16 lg:bottom-4 lg:w-[420px] max-h-[72dvh] lg:max-h-[calc(100%-84px)] bg-white rounded-2xl border border-slate-200 shadow-2xl z-30 flex flex-col overflow-hidden"
+      className="no-print fixed lg:absolute left-2 right-2 lg:left-auto lg:right-3.5 bottom-[66px] lg:bottom-4 lg:w-[420px] max-h-[70dvh] lg:max-h-[calc(100%-84px)] bg-white rounded-2xl border border-slate-200 shadow-2xl z-30 flex flex-col overflow-hidden"
       aria-live="polite"
     >
       {/* Header */}
@@ -350,7 +350,7 @@ export function FacilityDetailCard({
         {/* DPC Clinical Discharge Performance (MHLW) */}
         {dpc && dpc.total > 0 && (
           <div className="bg-sky-50/70 border border-sky-200 rounded-xl p-3 space-y-2">
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-sky-950">
+            <div className="flex flex-wrap items-center justify-between gap-1 text-[11px] font-extrabold text-sky-950">
               <span>DPC退院患者実績（厚労省 {dpc.year}）</span>
               <span className="text-sky-700">
                 計 {dpc.total.toLocaleString()}件（手術 {dpc.surgery.toLocaleString()}）

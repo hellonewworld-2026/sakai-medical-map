@@ -220,7 +220,9 @@ export function FacilityCompareModal({
   onToast,
 }: FacilityCompareModalProps) {
   const [selectedIds, setSelectedIds] = useState<string[]>(DEFAULT_SELECTED_IDS);
-  const [pickerOpen, setPickerOpen] = useState(true);
+  const [pickerOpen, setPickerOpen] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth >= 768 : true
+  );
 
   const activeRows = useMemo(
     () => COMPARE_ITEMS.filter((it) => selectedIds.includes(it.id)),
@@ -390,14 +392,14 @@ export function FacilityCompareModal({
               上の「比較する項目を選択」から、比較したい項目を1つ以上選んでください。
             </div>
           ) : (
-            <table className="w-full text-xs border-collapse">
+            <table className="w-full min-w-[460px] text-xs border-collapse">
               <thead>
                 <tr className="bg-slate-900 text-white">
-                  <th className="py-2.5 px-3 text-left font-bold w-40 sm:w-48 sticky left-0 bg-slate-900">
+                  <th className="py-2.5 px-2.5 sm:px-3 text-left font-bold min-w-[120px] sm:w-48 whitespace-nowrap sticky left-0 bg-slate-900">
                     比較項目
                   </th>
                   {facilities.map((f) => (
-                    <th key={f.code} className="py-2.5 px-3 text-left font-bold min-w-[190px]">
+                    <th key={f.code} className="py-2.5 px-2.5 sm:px-3 text-left font-bold min-w-[175px] sm:min-w-[190px]">
                       <div className="flex items-start justify-between gap-2">
                         <span className="leading-snug">{f.name}</span>
                         <button
@@ -416,8 +418,11 @@ export function FacilityCompareModal({
               <tbody className="divide-y divide-slate-200">
                 {activeRows.map((r, idx) => (
                   <tr key={r.id} className={idx % 2 === 1 ? 'bg-slate-50/70' : 'bg-white'}>
-                    <td className="py-2.5 px-3 font-extrabold text-slate-700 align-top sticky left-0 bg-inherit border-r border-slate-200">
-                      {r.label}
+                    <td className="py-2.5 px-2.5 sm:px-3 font-extrabold text-slate-700 align-top sticky left-0 bg-inherit border-r border-slate-200 min-w-[120px]">
+                      {r.shortLabel}
+                      <span className="hidden sm:inline font-normal text-[10px] text-slate-500 block">
+                        {r.label !== r.shortLabel ? r.label : ''}
+                      </span>
                     </td>
                     {facilities.map((f) => (
                       <td key={f.code} className="py-2.5 px-3 text-slate-800 align-top leading-relaxed">

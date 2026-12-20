@@ -1415,7 +1415,7 @@ export function MapView({
 
       {/* Hazard Depth Compact Legend when Hazard ON */}
       {hazards.length > 0 && (
-        <div className="absolute bottom-14 lg:bottom-7 right-3 z-10 bg-white/95 backdrop-blur border border-sky-200 rounded-xl px-2.5 py-1.5 shadow-md text-[10px]">
+        <div className="absolute bottom-20 lg:bottom-7 right-2.5 lg:right-3 z-10 max-w-[calc(100%-20px)] bg-white/95 backdrop-blur border border-sky-200 rounded-xl px-2.5 py-1.5 shadow-md text-[10px]">
           <div className="font-extrabold text-sky-950 mb-1">浸水深・警戒凡例（地理院）</div>
           <div className="flex flex-wrap items-center gap-2">
             {DEPTH_LEGEND_ITEMS.map((d) => (
@@ -1429,7 +1429,7 @@ export function MapView({
       )}
 
       {/* Mobile Floating Filter & Collapsible Legend Controls */}
-      <div className="lg:hidden absolute left-2.5 bottom-3 z-10 flex items-end gap-2 max-w-[calc(100%-20px)]">
+      <div className="lg:hidden absolute left-2.5 bottom-7 z-10 flex items-end gap-2 max-w-[calc(100%-20px)]">
         <button
           type="button"
           onClick={onOpenMobileFilter}

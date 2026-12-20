@@ -42,6 +42,22 @@ body,
   scrollbar-width: none;
 }
 
+/* Mobile-friendly horizontally scrollable policy tables (no 1-char vertical stacking) */
+.analytics-scope table {
+  min-width: 600px;
+}
+.analytics-scope th {
+  white-space: nowrap;
+}
+.analytics-scope td:first-child {
+  white-space: nowrap;
+}
+@media (max-width: 1023px) {
+  .analytics-scope td {
+    white-space: nowrap;
+  }
+}
+
 /* Print / PDF Styles */
 @media print {
   @page {

@@ -217,12 +217,12 @@ export function FilterSidebar({
         }`}
       >
         {/* Mobile Sheet Header */}
-        <div className="lg:hidden flex items-center justify-between px-4 py-2.5 border-b border-slate-100 shrink-0">
-          <div className="text-sm font-extrabold text-slate-900">診療科・稼働状況・行政区で絞り込み</div>
+        <div className="lg:hidden flex items-center justify-between gap-2 px-4 py-2.5 border-b border-slate-100 shrink-0">
+          <div className="text-sm font-extrabold text-slate-900 truncate">絞り込み検索</div>
           <button
             type="button"
             onClick={onCloseMobile}
-            className="px-3 py-1 rounded-lg bg-blue-700 text-white text-xs font-bold cursor-pointer"
+            className="px-3 py-1.5 rounded-lg bg-blue-700 text-white text-xs font-bold whitespace-nowrap shrink-0 cursor-pointer"
           >
             地図を見る ({filteredFacilities.length})
           </button>
