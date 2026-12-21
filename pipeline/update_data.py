@@ -1450,6 +1450,7 @@ def main() -> None:
         fetch_ipss_future_population,
     )
     from school_districts import SAKAI_SCHOOL_INDEX_URL, attach_school_districts
+    from build_school_polygons import reconcile_and_build_school_polygons
 
     raw_dir = Path("/tmp/sakai_pipeline_raw")
     hazard_counts = assess_facility_hazards(facilities, raw_dir)
@@ -1459,6 +1460,9 @@ def main() -> None:
         KINKI_LIST_PAGE, KINKI_STD_PAGE, raw_dir, PIPELINE_DIR / "community_geocode_cache.json"
     )
     school_district_meta = attach_school_districts(facilities, work_dir, args.force_download)
+    poly_stats = reconcile_and_build_school_polygons(
+        facilities, school_district_meta, work_dir, DATA_DIR, args.force_download
+    )
     print(
         f"  ハザード該当: 洪水 {hazard_counts['flood']} / 津波 {hazard_counts['tsunami']} / 土砂 {hazard_counts['landslide']}件"
     )
@@ -1468,7 +1472,7 @@ def main() -> None:
     print(
         f"  通学校区付与: {school_district_meta['matchedFacilities']}/{len(facilities)}施設"
         f"（小学校 {school_district_meta['elementaryCountTotal']}区・中学校 {school_district_meta['juniorHighCountTotal']}区／"
-        f"公式更新日: {school_district_meta['asOf']}／判定内訳: {school_district_meta['matchMethods']}）"
+        f"公式更新日: {school_district_meta['asOf']}／ポリゴン整合: 小 {poly_stats['elContained']}/{len(facilities)}・中 {poly_stats['jhContained']}/{len(facilities)}, GSI補正 {poly_stats['gsiCoordFixes']}件, 境界調整 {poly_stats['elBoundaryAdjusted']}/{poly_stats['jhBoundaryAdjusted']}件）"
     )
 
     # 6. Build metadata & update monthly diff history
