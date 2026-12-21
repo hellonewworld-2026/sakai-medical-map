@@ -1,8 +1,17 @@
 import PptxGenJS from 'pptxgenjs';
-import type { ChoroplethMode, DatasetMeta, Facility, FilterState, HazardLayerId, PageOrientation } from '../types/medical';
+import type {
+  ChoroplethMode,
+  DatasetMeta,
+  ExportPageItem,
+  Facility,
+  FilterState,
+  HazardLayerId,
+  PageOrientation,
+} from '../types/medical';
 import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
 import { describeFilterSummary, formatDateJp, matchesStatus } from './filters';
 import { renderMapSnapshotDataUrl, type SchoolDistrictGeoJson, type WardsGeoJson } from './mapRenderer';
+import { renderCustomAnalyticsPptxSlides } from './exportCustomAnalytics';
 
 export interface ExportOptions {
   title: string;
@@ -26,7 +35,10 @@ export interface ExportOptions {
   hazardHighContrast?: boolean;
   wardColorFill?: boolean;
   schoolDistrictGeo?: SchoolDistrictGeoJson | null;
+  elementaryGeo?: SchoolDistrictGeoJson | null;
+  juniorHighGeo?: SchoolDistrictGeoJson | null;
   choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
+  pages?: ExportPageItem[];
 }
 
 const FONT_JP = 'Meiryo';
@@ -44,7 +56,9 @@ export async function generatePowerPointDeck(
   filter: FilterState,
   options: ExportOptions
 ): Promise<void> {
+  const hasPagesList = Boolean(options.pages && options.pages.length > 0);
   const anySelected =
+    hasPagesList ||
     options.includeCover ||
     options.includeMap ||
     options.includeSevenWards ||
@@ -68,6 +82,115 @@ export async function generatePowerPointDeck(
   pptx.author = options.author || '堺市医療機関マップ';
   pptx.title = options.title || '堺市 医療機関マップ資料';
   pptx.subject = describeFilterSummary(filter);
+
+  if (options.pages && options.pages.length > 0) {
+    for (const item of options.pages) {
+      const itemFilter = item.filterSnapshot || filter;
+      const itemFacs = item.facilitiesSnapshot || filteredFacilities;
+      const itemSchoolGeo =
+        itemFilter.schoolDistrictType === 'junior_high'
+          ? options.juniorHighGeo || options.schoolDistrictGeo
+          : options.elementaryGeo || options.schoolDistrictGeo;
+
+      if (item.kind === 'custom_analytics') {
+        if (!item.analyticsTable) continue;
+        const updatedJp = formatDateJp(meta.updatedAt) || meta.updatedAt;
+        const footerText = `堺市 全医科医療機関マップ ｜ ${meta.versionLabel}（最終更新: ${updatedJp}）｜ 出典: 近畿厚生局・厚労省・大阪府`;
+        const addCustomHeader = (slide: PptxGenJS.Slide, heading: string, sub?: string) => {
+          const hdrH = isPortrait ? 0.84 : 0.78;
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: 0, w: W, h: hdrH, fill: { color: NAVY } });
+          slide.addShape(pptx.ShapeType.rect, { x: 0, y: hdrH, w: W, h: 0.05, fill: { color: BLUE } });
+          slide.addText(heading, {
+            x: 0.4,
+            y: 0.13,
+            w: W - 2.6,
+            h: 0.36,
+            fontFace: FONT_JP,
+            fontSize: isPortrait ? 16.5 : 18,
+            bold: true,
+            color: 'FFFFFF',
+          });
+          if (sub) {
+            slide.addText(sub, {
+              x: 0.4,
+              y: 0.5,
+              w: W - 0.8,
+              h: 0.26,
+              fontFace: FONT_JP,
+              fontSize: isPortrait ? 8.8 : 9.5,
+              color: 'CBD5E1',
+            });
+          }
+          slide.addText(`${meta.versionLabel}\n更新: ${updatedJp}`, {
+            x: W - 2.45,
+            y: 0.14,
+            w: 2.08,
+            h: 0.46,
+            align: 'right',
+            fontFace: FONT_JP,
+            fontSize: 8.5,
+            bold: true,
+            color: '93C5FD',
+          });
+          slide.addText(footerText, {
+            x: 0.4,
+            y: H - 0.34,
+            w: W - 0.8,
+            h: 0.24,
+            fontFace: FONT_JP,
+            fontSize: 8,
+            color: MUTED,
+          });
+        };
+        renderCustomAnalyticsPptxSlides(pptx, addCustomHeader, item.analyticsTable, item.title, item.subtitle, isPortrait, W);
+      } else {
+        const itemOpts: ExportOptions = {
+          ...options,
+          pages: undefined,
+          title: item.title || options.title,
+          subtitle: item.subtitle ?? item.filterDescSnapshot ?? options.subtitle,
+          basemap: item.basemapSnapshot ?? options.basemap,
+          showHospitalLabels: item.showHospitalLabelsSnapshot ?? options.showHospitalLabels,
+          hazards: item.hazardsSnapshot ?? options.hazards,
+          hazardOpacity: item.hazardOpacitySnapshot ?? options.hazardOpacity,
+          hazardHighContrast: item.hazardHighContrastSnapshot ?? options.hazardHighContrast,
+          wardColorFill: item.wardColorFillSnapshot ?? options.wardColorFill,
+          schoolDistrictGeo: itemSchoolGeo,
+          maxListRows: item.maxListRows ?? options.maxListRows,
+          includeCover: item.kind === 'cover',
+          includeMap: item.kind === 'map',
+          includeSevenWards: item.kind === 'seven_wards',
+          includeWardSummary: item.kind === 'ward_summary',
+          includeDeptBreakdown: item.kind === 'dept_breakdown',
+          includeBfrSlide: item.kind === 'bfr',
+          includeCrossTabSlide: item.kind === 'crosstab',
+          includeHazardBcpSlide: item.kind === 'hazard_bcp',
+          includeFacilityList: item.kind === 'facility_list',
+        };
+        await appendPptxSlides(pptx, itemFacs, allFacilities, wardsGeo, meta, itemFilter, itemOpts, W, H, isPortrait);
+      }
+    }
+  } else {
+    await appendPptxSlides(pptx, filteredFacilities, allFacilities, wardsGeo, meta, filter, options, W, H, isPortrait);
+  }
+
+  const ds = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const orientSuffix = isPortrait ? 'A4tate' : 'A4yoko';
+  await pptx.writeFile({ fileName: `sakai_medical_map_${orientSuffix}_${ds}.pptx` });
+}
+
+async function appendPptxSlides(
+  pptx: PptxGenJS,
+  filteredFacilities: Facility[],
+  allFacilities: Facility[],
+  wardsGeo: WardsGeoJson,
+  meta: DatasetMeta,
+  filter: FilterState,
+  options: ExportOptions,
+  W: number,
+  H: number,
+  isPortrait: boolean
+): Promise<void> {
 
   const dateStr = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
   const updatedJp = formatDateJp(meta.updatedAt) || meta.updatedAt;
@@ -1086,8 +1209,4 @@ export async function generatePowerPointDeck(
       });
     }
   }
-
-  const ds = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const orientSuffix = isPortrait ? 'A4tate' : 'A4yoko';
-  await pptx.writeFile({ fileName: `sakai_medical_map_${orientSuffix}_${ds}.pptx` });
 }

@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import {
   Activity,
+  ArrowLeftRight,
   BarChart3,
   Bed,
   Building2,
@@ -13,12 +14,25 @@ import {
   Grid,
   HeartHandshake,
   History,
+  PlusCircle,
   ShieldAlert,
+  SlidersHorizontal,
   Stethoscope,
+  Table as TableIcon,
   TrendingUp,
   Users,
 } from 'lucide-react';
-import type { DatasetMeta, Facility, FilterState, HistoryData } from '../types/medical';
+import type {
+  AnalyticsAxisKey,
+  AnalyticsMetricKey,
+  AnalyticsScope,
+  CustomAnalyticsConfig,
+  CustomAnalyticsTable,
+  DatasetMeta,
+  Facility,
+  FilterState,
+  HistoryData,
+} from '../types/medical';
 import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
 import { formatDateJp, matchesStatus } from '../utils/filters';
 import {
@@ -28,8 +42,16 @@ import {
   exportMultiSheetExcel,
   exportWardSummaryCsv,
 } from '../utils/exportData';
+import {
+  ANALYTICS_AXIS_OPTIONS,
+  ANALYTICS_METRIC_OPTIONS,
+  buildCustomAnalyticsTable,
+  exportCustomAnalyticsCsv,
+  getAxisLabel,
+  getMetricLabel,
+} from '../utils/customAnalytics';
 
-type AnalyticsSubTab = 'overview' | 'crosstab' | 'bfr' | 'hazard_bcp' | 'dpc' | 'community' | 'future2040' | 'history';
+type AnalyticsSubTab = 'overview' | 'custom' | 'crosstab' | 'bfr' | 'hazard_bcp' | 'dpc' | 'community' | 'future2040' | 'history';
 
 interface AnalyticsViewProps {
   allFacilities: Facility[];
@@ -42,6 +64,8 @@ interface AnalyticsViewProps {
   onJumpWardDept: (ward: string, deptKey: string) => void;
   onJumpFacility: (code: string) => void;
   onOpenExport: () => void;
+  onAddCustomAnalyticsPage?: (config: CustomAnalyticsConfig, table: CustomAnalyticsTable) => void;
+  onQuickExportCustomAnalytics?: (format: 'pdf' | 'pptx', config: CustomAnalyticsConfig, table: CustomAnalyticsTable) => void;
   onToast: (msg: string) => void;
 }
 
@@ -56,9 +80,22 @@ export function AnalyticsView({
   onJumpWardDept,
   onJumpFacility,
   onOpenExport,
+  onAddCustomAnalyticsPage,
+  onQuickExportCustomAnalytics,
   onToast,
 }: AnalyticsViewProps) {
   const [subTab, setSubTab] = useState<AnalyticsSubTab>('overview');
+  const [customChartMode, setCustomChartMode] = useState<'table' | 'bar'>('table');
+  const [customConfig, setCustomConfig] = useState<CustomAnalyticsConfig>({
+    scope: 'filtered',
+    rowAxis: 'ward',
+    colAxis: 'category_tag',
+    metric: 'count',
+    rowLimit: 0,
+    sortByTotal: false,
+    localWard: 'all',
+    localType: 'all',
+  });
 
   const activeAll = useMemo(
     () => allFacilities.filter((f) => matchesStatus(f, filter.statusFilter)),
@@ -135,6 +172,27 @@ export function AnalyticsView({
     [activeAll]
   );
 
+  const activeOnlyCount = useMemo(
+    () => allFacilities.filter((f) => f.status !== '休止').length,
+    [allFacilities]
+  );
+
+  const customTable = useMemo(() => {
+    const base =
+      customConfig.scope === 'filtered'
+        ? filteredFacilities
+        : customConfig.scope === 'active_all'
+          ? allFacilities.filter((f) => f.status !== '休止')
+          : allFacilities;
+    const scopeLabel =
+      customConfig.scope === 'filtered'
+        ? `現在の絞込条件（${filteredFacilities.length}件）`
+        : customConfig.scope === 'active_all'
+          ? `全施設・現存のみ（${activeOnlyCount}件）`
+          : `全施設・休止含む（${allFacilities.length}件）`;
+    return buildCustomAnalyticsTable(base, meta, customConfig, scopeLabel);
+  }, [customConfig, filteredFacilities, allFacilities, activeOnlyCount, meta]);
+
   const handleExcel = () => {
     exportMultiSheetExcel(filteredFacilities, allFacilities, meta, filter, history);
     onToast('分析用Excelブック（.xlsx・全5シート）を出力しました');
@@ -197,6 +255,7 @@ export function AnalyticsView({
           {(
             [
               { id: 'overview', label: '行政区別・人口10万対比', icon: BarChart3 },
+              { id: 'custom', label: '自由集計・クロス分析', icon: SlidersHorizontal },
               { id: 'crosstab', label: '区×診療科クロス', icon: Grid },
               { id: 'bfr', label: `病床・外来機能 (${bfrFacilities.length})`, icon: Activity },
               { id: 'hazard_bcp', label: `災害BCP判定 (${hazardFacilities.length})`, icon: ShieldAlert },
@@ -223,6 +282,364 @@ export function AnalyticsView({
             );
           })}
         </div>
+
+        {/* ==================== SUB-TAB: CUSTOM CROSS-TAB ANALYTICS ==================== */}
+        {subTab === 'custom' && (
+          <div className="space-y-4">
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 lg:p-5 shadow-2xs space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <h2 className="text-sm lg:text-base font-extrabold text-slate-900 flex items-center gap-2">
+                    <SlidersHorizontal className="w-4 h-4 text-blue-600" />
+                    自由集計・カスタムクロス分析ビルダー
+                  </h2>
+                  <p className="text-xs text-slate-500 mt-0.5">
+                    行政区・通学校区・施設種別・機能区分・診療科・医療機能タグ・ハザード・病床機能などを自由に組み合わせて集計できます。
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      exportCustomAnalyticsCsv(customTable);
+                      onToast('自由集計のCSVを出力しました');
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer"
+                  >
+                    <Download className="w-3.5 h-3.5" />
+                    CSV出力
+                  </button>
+                  {onAddCustomAnalyticsPage && (
+                    <button
+                      type="button"
+                      onClick={() => onAddCustomAnalyticsPage(customConfig, customTable)}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-700 border border-indigo-200 text-xs font-extrabold cursor-pointer"
+                    >
+                      <PlusCircle className="w-3.5 h-3.5" />
+                      出力ページに追加
+                    </button>
+                  )}
+                  {onQuickExportCustomAnalytics && (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => onQuickExportCustomAnalytics('pdf', customConfig, customTable)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        この集計だけPDF
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onQuickExportCustomAnalytics('pptx', customConfig, customTable)}
+                        className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold cursor-pointer"
+                      >
+                        <FileDown className="w-3.5 h-3.5" />
+                        PPTX
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+
+              {/* Scope & Local Filter Row */}
+              <div className="grid grid-cols-1 md:grid-cols-3 gap-3 pt-2 border-t border-slate-100">
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">集計対象データ</label>
+                  <div className="flex rounded-xl border border-slate-200 overflow-hidden bg-slate-50 p-0.5 gap-0.5">
+                    {(
+                      [
+                        { id: 'filtered', label: `現在の絞込 (${filteredFacilities.length})` },
+                        { id: 'active_all', label: `現存のみ (${activeOnlyCount})` },
+                        { id: 'all_incl_suspended', label: `休止含 (${allFacilities.length})` },
+                      ] as { id: AnalyticsScope; label: string }[]
+                    ).map((s) => (
+                      <button
+                        key={s.id}
+                        type="button"
+                        onClick={() => setCustomConfig((p) => ({ ...p, scope: s.id }))}
+                        className={`flex-1 py-1.5 px-2 rounded-lg text-[11px] font-bold transition cursor-pointer ${
+                          customConfig.scope === s.id
+                            ? 'bg-blue-700 text-white shadow-2xs'
+                            : 'text-slate-600 hover:bg-white'
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">分析内の追加絞込（行政区）</label>
+                  <select
+                    value={customConfig.localWard}
+                    onChange={(e) => setCustomConfig((p) => ({ ...p, localWard: e.target.value }))}
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
+                  >
+                    <option value="all">すべての行政区</option>
+                    {WARD_ORDER.map((w) => (
+                      <option key={w} value={w}>{w}</option>
+                    ))}
+                  </select>
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">分析内の追加絞込（施設種別）</label>
+                  <select
+                    value={customConfig.localType}
+                    onChange={(e) => setCustomConfig((p) => ({ ...p, localType: e.target.value }))}
+                    className="w-full px-3 py-1.5 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-800"
+                  >
+                    <option value="all">すべての種別</option>
+                    <option value="病院">病院のみ</option>
+                    <option value="有床診療所">有床診療所のみ</option>
+                    <option value="診療所">無床診療所のみ</option>
+                  </select>
+                </div>
+              </div>
+
+              {/* Axis & Metric Selectors */}
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-3 items-end">
+                <div className="lg:col-span-3">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">縦軸（行）</label>
+                  <select
+                    value={customConfig.rowAxis}
+                    onChange={(e) => setCustomConfig((p) => ({ ...p, rowAxis: e.target.value as AnalyticsAxisKey }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold text-slate-800"
+                  >
+                    {ANALYTICS_AXIS_OPTIONS.filter((a) => a.key !== 'none').map((a) => (
+                      <option key={a.key} value={a.key}>{a.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="lg:col-span-1 flex justify-center">
+                  <button
+                    type="button"
+                    title="縦軸と横軸を入れ替え"
+                    onClick={() =>
+                      setCustomConfig((p) => ({
+                        ...p,
+                        rowAxis: p.colAxis === 'none' ? p.rowAxis : p.colAxis,
+                        colAxis: p.rowAxis,
+                      }))
+                    }
+                    className="p-2 rounded-xl border border-slate-200 bg-slate-50 hover:bg-slate-100 text-slate-600 cursor-pointer"
+                  >
+                    <ArrowLeftRight className="w-4 h-4" />
+                  </button>
+                </div>
+                <div className="lg:col-span-3">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">横軸（列）</label>
+                  <select
+                    value={customConfig.colAxis}
+                    onChange={(e) => setCustomConfig((p) => ({ ...p, colAxis: e.target.value as AnalyticsAxisKey }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold text-slate-800"
+                  >
+                    {ANALYTICS_AXIS_OPTIONS.map((a) => (
+                      <option key={a.key} value={a.key}>{a.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="lg:col-span-3">
+                  <label className="block text-[11px] font-bold text-slate-600 mb-1">集計指標（セルの値）</label>
+                  <select
+                    value={customConfig.metric}
+                    onChange={(e) => setCustomConfig((p) => ({ ...p, metric: e.target.value as AnalyticsMetricKey }))}
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-extrabold text-slate-800"
+                  >
+                    {ANALYTICS_METRIC_OPTIONS.map((m) => (
+                      <option key={m.key} value={m.key}>{m.label}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="lg:col-span-2 flex items-center gap-1.5">
+                  <select
+                    value={customConfig.rowLimit}
+                    onChange={(e) => setCustomConfig((p) => ({ ...p, rowLimit: Number(e.target.value) }))}
+                    className="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
+                  >
+                    <option value={0}>全件表示</option>
+                    <option value={15}>上位15行</option>
+                    <option value={30}>上位30行</option>
+                  </select>
+                  <button
+                    type="button"
+                    onClick={() => setCustomConfig((p) => ({ ...p, sortByTotal: !p.sortByTotal }))}
+                    className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold cursor-pointer ${
+                      customConfig.sortByTotal
+                        ? 'bg-blue-50 border-blue-300 text-blue-700'
+                        : 'bg-white border-slate-200 text-slate-600'
+                    }`}
+                  >
+                    降順
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Result Panel */}
+            <div className="bg-white border border-slate-200 rounded-2xl p-4 lg:p-5 shadow-2xs space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs text-slate-600">
+                  <span className="font-extrabold text-slate-900 text-sm mr-2">
+                    {getAxisLabel(customTable.rowAxis)} × {getAxisLabel(customTable.colAxis)}
+                  </span>
+                  <span className="inline-flex items-center px-2 py-0.5 rounded-full bg-blue-50 text-blue-700 font-bold text-[11px] mr-2">
+                    {getMetricLabel(customTable.metric)}
+                  </span>
+                  <span className="text-[11px] text-slate-500">
+                    対象: {customTable.scopeLabel}（集計対象 {customTable.totalFacilities}施設／{customTable.rows.length}行）
+                  </span>
+                </div>
+                <div className="flex rounded-xl border border-slate-200 overflow-hidden bg-slate-50 p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setCustomChartMode('table')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      customChartMode === 'table' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                    }`}
+                  >
+                    <TableIcon className="w-3.5 h-3.5" />
+                    クロス表
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setCustomChartMode('bar')}
+                    className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-xs font-bold cursor-pointer ${
+                      customChartMode === 'bar' ? 'bg-white text-slate-900 shadow-2xs' : 'text-slate-500'
+                    }`}
+                  >
+                    <BarChart3 className="w-3.5 h-3.5" />
+                    グラフ
+                  </button>
+                </div>
+              </div>
+
+              {customTable.rows.length === 0 ? (
+                <div className="py-10 text-center text-xs text-slate-400">
+                  条件に一致する施設がありません。集計対象や追加絞込条件を変更してください。
+                </div>
+              ) : customChartMode === 'table' ? (
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-xs border-collapse">
+                    <thead>
+                      <tr className="bg-slate-900 text-white">
+                        <th className="sticky left-0 z-10 bg-slate-900 text-left px-3 py-2 font-extrabold whitespace-nowrap border-r border-slate-700">
+                          {getAxisLabel(customTable.rowAxis)} ＼ {getAxisLabel(customTable.colAxis)}
+                        </th>
+                        {customTable.cols.map((c) => (
+                          <th key={c.key} className="px-2.5 py-2 text-right font-bold whitespace-nowrap border-r border-slate-700/60">
+                            {c.label}
+                          </th>
+                        ))}
+                        <th className="px-3 py-2 text-right font-extrabold whitespace-nowrap bg-slate-800">
+                          合計
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {customTable.rows.map((r, idx) => (
+                        <tr key={r.key} className={idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70'}>
+                          <td
+                            className={`sticky left-0 z-10 px-3 py-2 font-bold text-slate-800 whitespace-nowrap border-r border-slate-200 ${
+                              idx % 2 === 0 ? 'bg-white' : 'bg-slate-50'
+                            }`}
+                          >
+                            {customTable.rowAxis === 'ward' ? (
+                              <button
+                                type="button"
+                                onClick={() => onJumpWard(r.key)}
+                                className="text-blue-700 hover:underline cursor-pointer"
+                              >
+                                {r.label}
+                              </button>
+                            ) : customTable.rowAxis === 'dept_group' && r.key !== 'none_dept' ? (
+                              <button
+                                type="button"
+                                onClick={() => onJumpDept(r.key)}
+                                className="text-blue-700 hover:underline cursor-pointer"
+                              >
+                                {r.label}
+                              </button>
+                            ) : (
+                              r.label
+                            )}
+                          </td>
+                          {customTable.cols.map((c) => {
+                            const val = r.cells[c.key] ?? 0;
+                            const ratio = customTable.maxCell > 0 ? val / customTable.maxCell : 0;
+                            const bg =
+                              val > 0
+                                ? `rgba(37, 99, 235, ${(0.06 + ratio * 0.28).toFixed(2)})`
+                                : undefined;
+                            return (
+                              <td
+                                key={c.key}
+                                style={{ backgroundColor: bg }}
+                                className="px-2.5 py-2 text-right tabular-nums border-r border-slate-100 text-slate-800 font-medium"
+                              >
+                                {val === 0 ? (
+                                  <span className="text-slate-300">0</span>
+                                ) : customTable.metric === 'row_pct' || customTable.metric === 'col_pct' ? (
+                                  `${val}%`
+                                ) : (
+                                  val.toLocaleString()
+                                )}
+                              </td>
+                            );
+                          })}
+                          <td className="px-3 py-2 text-right tabular-nums font-extrabold text-slate-900 bg-slate-100/70">
+                            {customTable.metric === 'row_pct' || customTable.metric === 'col_pct'
+                              ? `${r.rowTotal}%`
+                              : r.rowTotal.toLocaleString()}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                    <tfoot>
+                      <tr className="bg-slate-100 border-t-2 border-slate-300 font-extrabold text-slate-900">
+                        <td className="sticky left-0 z-10 bg-slate-100 px-3 py-2 border-r border-slate-200">列合計</td>
+                        {customTable.cols.map((c) => (
+                          <td key={c.key} className="px-2.5 py-2 text-right tabular-nums border-r border-slate-200">
+                            {customTable.metric === 'row_pct' || customTable.metric === 'col_pct'
+                              ? `${c.colTotal}%`
+                              : c.colTotal.toLocaleString()}
+                          </td>
+                        ))}
+                        <td className="px-3 py-2 text-right tabular-nums bg-blue-50 text-blue-900">
+                          {customTable.metric === 'row_pct' || customTable.metric === 'col_pct'
+                            ? `${customTable.grandTotal}%`
+                            : customTable.grandTotal.toLocaleString()}
+                        </td>
+                      </tr>
+                    </tfoot>
+                  </table>
+                </div>
+              ) : (
+                <div className="space-y-2 pt-1">
+                  {(() => {
+                    const maxRow = Math.max(1, ...customTable.rows.map((r) => r.rowTotal));
+                    return customTable.rows.map((r) => (
+                      <div key={r.key} className="flex items-center gap-3 text-xs">
+                        <div className="w-36 sm:w-44 shrink-0 truncate font-bold text-slate-700 text-right">{r.label}</div>
+                        <div className="flex-1 h-6 bg-slate-100 rounded-lg overflow-hidden relative">
+                          <div
+                            className="h-full bg-gradient-to-r from-blue-600 to-indigo-500 rounded-lg transition-all"
+                            style={{ width: `${Math.max(2, (r.rowTotal / maxRow) * 100)}%` }}
+                          />
+                        </div>
+                        <div className="w-20 shrink-0 text-right tabular-nums font-extrabold text-slate-800">
+                          {customTable.metric === 'row_pct' || customTable.metric === 'col_pct'
+                            ? `${r.rowTotal}%`
+                            : r.rowTotal.toLocaleString()}
+                        </div>
+                      </div>
+                    ));
+                  })()}
+                </div>
+              )}
+            </div>
+          </div>
+        )}
 
         {/* ==================== SUB-TAB 1: OVERVIEW & PER-100K ==================== */}
         {subTab === 'overview' && (

@@ -4,16 +4,22 @@ import type {
   ActiveTab,
   CommunityCareFacility,
   CommunityLayerId,
+  CustomAnalyticsConfig,
+  CustomAnalyticsTable,
   DatasetMeta,
+  ExportPageItem,
   Facility,
   FilterState,
   HazardLayerId,
   HistoryData,
   RouteMode,
 } from './types/medical';
-import { computeWardCounts, haversineMeters, matchesAllFilters } from './utils/filters';
+import { computeWardCounts, describeFilterSummary, haversineMeters, matchesAllFilters } from './utils/filters';
 import { buildShareableUrl, parseStateFromUrl } from './utils/urlSync';
 import { exportGeoJson, exportMultiSheetExcel } from './utils/exportData';
+import { getAxisLabel, getMetricLabel } from './utils/customAnalytics';
+import { generatePdfReport } from './utils/exportPdf';
+import { generatePowerPointDeck } from './utils/exportPptx';
 import { computeRoute, SAKAI_HUB_ORIGINS, type RouteResult } from './utils/routing';
 import type { SchoolDistrictGeoJson, WardsGeoJson } from './utils/mapRenderer';
 import { Header } from './components/Header';
@@ -99,6 +105,7 @@ export function App() {
   const [flyTarget, setFlyTarget] = useState<{ lat: number; lng: number; seq: number } | null>(null);
 
   const [exportOpen, setExportOpen] = useState(false);
+  const [exportPages, setExportPages] = useState<ExportPageItem[]>([]);
   const [sourcesOpen, setSourcesOpen] = useState(false);
 
   const [toast, setToast] = useState<string | null>(null);
@@ -420,6 +427,120 @@ export function App() {
     [filter, standardsCatalog, showToast]
   );
 
+  const handleAddCurrentMapPage = useCallback(() => {
+    const desc = describeFilterSummary(filter, standardsCatalog);
+    const item: ExportPageItem = {
+      id: `map_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+      kind: 'map',
+      title: `マップ：${desc.slice(0, 28)}`,
+      subtitle: desc,
+      filterSnapshot: { ...filter },
+      facilitiesSnapshot: filteredFacilities,
+      filterDescSnapshot: desc,
+      hazardsSnapshot: [...hazards],
+      hazardOpacitySnapshot: hazardOpacity,
+      hazardHighContrastSnapshot: hazardHighContrast,
+      wardColorFillSnapshot: wardColorFill,
+      basemapSnapshot: 'gsi_pale',
+      showHospitalLabelsSnapshot: true,
+    };
+    setExportPages((prev) => {
+      const next = [...prev, item];
+      showToast(`「現在のマップ」を出力ページに追加しました（計 ${next.length}件）`);
+      return next;
+    });
+  }, [filter, standardsCatalog, filteredFacilities, hazards, hazardOpacity, hazardHighContrast, wardColorFill, showToast]);
+
+  const handleAddCurrentListPage = useCallback(
+    (maxRows: number = 60) => {
+      const desc = describeFilterSummary(filter, standardsCatalog);
+      const item: ExportPageItem = {
+        id: `list_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'facility_list',
+        title: `医療機関一覧（${filteredFacilities.length}件）`,
+        subtitle: desc,
+        filterSnapshot: { ...filter },
+        facilitiesSnapshot: filteredFacilities,
+        filterDescSnapshot: desc,
+        maxListRows: maxRows,
+      };
+      setExportPages((prev) => {
+        const next = [...prev, item];
+        showToast(`「絞り込み一覧」を出力ページに追加しました（計 ${next.length}件）`);
+        return next;
+      });
+    },
+    [filter, standardsCatalog, filteredFacilities, showToast]
+  );
+
+  const handleAddCustomAnalyticsPage = useCallback(
+    (config: CustomAnalyticsConfig, table: CustomAnalyticsTable) => {
+      const rowL = getAxisLabel(table.rowAxis);
+      const colL = getAxisLabel(table.colAxis);
+      const metL = getMetricLabel(table.metric);
+      const item: ExportPageItem = {
+        id: `ca_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        kind: 'custom_analytics',
+        title: `${rowL} × ${colL}（${metL}）`,
+        subtitle: `対象: ${table.scopeLabel}（計 ${table.totalFacilities}施設）`,
+        analyticsConfig: config,
+        analyticsTable: table,
+      };
+      setExportPages((prev) => {
+        const next = [...prev, item];
+        showToast(`「自由集計（${rowL}×${colL}）」を出力ページに追加しました（計 ${next.length}件）`);
+        return next;
+      });
+    },
+    [showToast]
+  );
+
+  const handleQuickExportCustomAnalytics = useCallback(
+    async (format: 'pdf' | 'pptx', config: CustomAnalyticsConfig, table: CustomAnalyticsTable) => {
+      if (!wardsGeo) return;
+      const rowL = getAxisLabel(table.rowAxis);
+      const colL = getAxisLabel(table.colAxis);
+      const metL = getMetricLabel(table.metric);
+      const item: ExportPageItem = {
+        id: `ca_q_${Date.now()}`,
+        kind: 'custom_analytics',
+        title: `${rowL} × ${colL}（${metL}）`,
+        subtitle: `対象: ${table.scopeLabel}（計 ${table.totalFacilities}施設）`,
+        analyticsConfig: config,
+        analyticsTable: table,
+      };
+      const opts = {
+        title: item.title,
+        subtitle: item.subtitle || '',
+        author: '',
+        orientation: 'landscape' as const,
+        basemap: 'gsi_pale' as const,
+        showHospitalLabels: true,
+        includeCover: false,
+        includeMap: false,
+        includeWardSummary: false,
+        includeDeptBreakdown: false,
+        includeFacilityList: false,
+        maxListRows: 60,
+        elementaryGeo,
+        juniorHighGeo,
+        pages: [item],
+      };
+      try {
+        if (format === 'pdf') {
+          await generatePdfReport(filteredFacilities, facilities, wardsGeo, meta, filter, opts);
+          showToast(`自由集計（${rowL}×${colL}）をPDF出力しました`);
+        } else {
+          await generatePowerPointDeck(filteredFacilities, facilities, wardsGeo, meta, filter, opts);
+          showToast(`自由集計（${rowL}×${colL}）をPowerPoint出力しました`);
+        }
+      } catch (e) {
+        showToast('出力エラー: ' + (e instanceof Error ? e.message : String(e)));
+      }
+    },
+    [wardsGeo, elementaryGeo, juniorHighGeo, filteredFacilities, facilities, meta, filter, showToast]
+  );
+
   if (loading) {
     return (
       <div className="h-dvh flex flex-col items-center justify-center bg-slate-50 gap-3">
@@ -451,6 +572,7 @@ export function App() {
         compareCount={compareCodes.length}
         activeTab={activeTab}
         canInstallApp={canInstallApp}
+        exportPageCount={exportPages.length}
         onInstallApp={handleInstallApp}
         onTabChange={(t) => {
           setActiveTab(t);
@@ -634,6 +756,8 @@ export function App() {
               window.setTimeout(() => handleSelectFacility(code, true), 120);
             }}
             onOpenExport={() => setExportOpen(true)}
+            onAddCustomAnalyticsPage={handleAddCustomAnalyticsPage}
+            onQuickExportCustomAnalytics={handleQuickExportCustomAnalytics}
             onToast={showToast}
           />
         )}
@@ -725,6 +849,10 @@ export function App() {
         wardColorFill={wardColorFill}
         history={history}
         standardsCatalog={standardsCatalog}
+        exportPages={exportPages}
+        onUpdatePages={setExportPages}
+        onAddMapPage={handleAddCurrentMapPage}
+        onAddListPage={handleAddCurrentListPage}
         onToast={showToast}
       />
 

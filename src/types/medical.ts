@@ -315,3 +315,95 @@ export interface FilterState {
 
 export type ActiveTab = 'map' | 'list' | 'analytics';
 export type BasemapId = 'gsi_pale' | 'gsi_std' | 'osm_std' | 'opnv_transit' | 'blank';
+
+export type AnalyticsAxisKey =
+  | 'ward'
+  | 'elementary_district'
+  | 'junior_high_district'
+  | 'type'
+  | 'tier'
+  | 'status'
+  | 'dept_group'
+  | 'category_tag'
+  | 'hours_flag'
+  | 'hazard'
+  | 'bed_func'
+  | 'none';
+
+export type AnalyticsMetricKey =
+  | 'count'
+  | 'total_beds'
+  | 'row_pct'
+  | 'col_pct'
+  | 'per_100k_ward';
+
+export type AnalyticsScope = 'filtered' | 'active_all' | 'all_incl_suspended';
+
+export interface CustomAnalyticsConfig {
+  scope: AnalyticsScope;
+  rowAxis: AnalyticsAxisKey;
+  colAxis: AnalyticsAxisKey;
+  metric: AnalyticsMetricKey;
+  rowLimit: number; // 0 = all
+  sortByTotal: boolean;
+  localWard: string; // 'all' or ward name
+  localType: string; // 'all' | '病院' | '有床診療所' | '診療所'
+}
+
+export interface CustomAnalyticsTable {
+  rowAxis: AnalyticsAxisKey;
+  colAxis: AnalyticsAxisKey;
+  metric: AnalyticsMetricKey;
+  scopeLabel: string;
+  totalFacilities: number;
+  rows: {
+    key: string;
+    label: string;
+    cells: Record<string, number>;
+    rowTotal: number;
+    rowRawCount: number;
+    rowBeds: number;
+  }[];
+  cols: {
+    key: string;
+    label: string;
+    colTotal: number;
+    colRawCount: number;
+  }[];
+  grandTotal: number;
+  maxCell: number;
+}
+
+export type ExportPageKind =
+  | 'cover'
+  | 'map'
+  | 'seven_wards'
+  | 'custom_analytics'
+  | 'ward_summary'
+  | 'dept_breakdown'
+  | 'bfr'
+  | 'crosstab'
+  | 'hazard_bcp'
+  | 'facility_list';
+
+export interface ExportPageItem {
+  id: string;
+  kind: ExportPageKind;
+  title: string;
+  subtitle?: string;
+  // Snapshot for 'map' / 'seven_wards' / 'facility_list'
+  filterSnapshot?: FilterState;
+  facilitiesSnapshot?: Facility[];
+  filterDescSnapshot?: string;
+  hazardsSnapshot?: HazardLayerId[];
+  hazardOpacitySnapshot?: number;
+  hazardHighContrastSnapshot?: boolean;
+  wardColorFillSnapshot?: boolean;
+  basemapSnapshot?: 'gsi_pale' | 'gsi_std' | 'blank';
+  showHospitalLabelsSnapshot?: boolean;
+  maxListRows?: number;
+  // Snapshot for 'custom_analytics'
+  analyticsConfig?: CustomAnalyticsConfig;
+  analyticsTable?: CustomAnalyticsTable;
+}
+

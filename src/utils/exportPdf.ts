@@ -4,6 +4,7 @@ import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
 import { describeFilterSummary, formatDateJp, matchesStatus } from './filters';
 import { renderMapSnapshotDataUrl, type WardsGeoJson } from './mapRenderer';
 import type { ExportOptions } from './exportPptx';
+import { getCustomAnalyticsPageCount, renderCustomAnalyticsPdfPages } from './exportCustomAnalytics';
 
 const FONT_STACK = 'system-ui, -apple-system, "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
 
@@ -106,12 +107,156 @@ export async function generatePdfReport(
   const isPortrait = options.orientation === 'portrait';
   const PAGE_W = isPortrait ? 1448 : 2048;
   const PAGE_H = isPortrait ? 2048 : 1448;
+  const updatedJp = formatDateJp(meta.updatedAt) || meta.updatedAt;
+  const rowsPerPage = isPortrait ? 26 : 20;
+  const pages: string[] = [];
+
+  if (options.pages && options.pages.length > 0) {
+    let totalPages = 0;
+    for (const item of options.pages) {
+      if (item.kind === 'seven_wards') {
+        totalPages += WARD_ORDER.length;
+      } else if (item.kind === 'custom_analytics') {
+        if (item.analyticsTable) {
+          totalPages += getCustomAnalyticsPageCount(item.analyticsTable, options.orientation);
+        }
+      } else if (item.kind === 'facility_list') {
+        const facs = item.facilitiesSnapshot || filteredFacilities;
+        const limit = item.maxListRows ?? options.maxListRows;
+        const target = limit > 0 ? facs.slice(0, limit) : facs;
+        totalPages += target.length > 0 ? Math.ceil(target.length / rowsPerPage) : 0;
+      } else if (item.kind === 'bfr') {
+        if (meta.bfrSummary?.reported && meta.bfrSummary?.needed2025) totalPages += 1;
+      } else {
+        totalPages += 1;
+      }
+    }
+    if (totalPages === 0) {
+      throw new Error('出力するページを1つ以上追加してください');
+    }
+
+    let currentPage = 0;
+    for (const item of options.pages) {
+      const itemFilter = item.filterSnapshot || filter;
+      const itemFacs = item.facilitiesSnapshot || filteredFacilities;
+      const itemSchoolGeo =
+        itemFilter.schoolDistrictType === 'junior_high'
+          ? options.juniorHighGeo || options.schoolDistrictGeo
+          : options.elementaryGeo || options.schoolDistrictGeo;
+
+      if (item.kind === 'custom_analytics') {
+        if (!item.analyticsTable) continue;
+        const customImgs = renderCustomAnalyticsPdfPages(
+          item.analyticsTable,
+          item.title,
+          item.subtitle,
+          meta,
+          updatedJp,
+          options.orientation,
+          currentPage + 1,
+          totalPages
+        );
+        pages.push(...customImgs);
+        currentPage += customImgs.length;
+      } else {
+        const itemOpts: ExportOptions = {
+          ...options,
+          pages: undefined,
+          title: item.title || options.title,
+          subtitle: item.subtitle ?? item.filterDescSnapshot ?? options.subtitle,
+          basemap: item.basemapSnapshot ?? options.basemap,
+          showHospitalLabels: item.showHospitalLabelsSnapshot ?? options.showHospitalLabels,
+          hazards: item.hazardsSnapshot ?? options.hazards,
+          hazardOpacity: item.hazardOpacitySnapshot ?? options.hazardOpacity,
+          hazardHighContrast: item.hazardHighContrastSnapshot ?? options.hazardHighContrast,
+          wardColorFill: item.wardColorFillSnapshot ?? options.wardColorFill,
+          schoolDistrictGeo: itemSchoolGeo,
+          maxListRows: item.maxListRows ?? options.maxListRows,
+          includeCover: item.kind === 'cover',
+          includeMap: item.kind === 'map',
+          includeSevenWards: item.kind === 'seven_wards',
+          includeWardSummary: item.kind === 'ward_summary',
+          includeDeptBreakdown: item.kind === 'dept_breakdown',
+          includeBfrSlide: item.kind === 'bfr',
+          includeCrossTabSlide: item.kind === 'crosstab',
+          includeHazardBcpSlide: item.kind === 'hazard_bcp',
+          includeFacilityList: item.kind === 'facility_list',
+        };
+        currentPage = await appendPdfPages(
+          pages,
+          itemFacs,
+          allFacilities,
+          wardsGeo,
+          meta,
+          itemFilter,
+          itemOpts,
+          currentPage,
+          totalPages
+        );
+      }
+    }
+  } else {
+    const listTarget = options.includeFacilityList
+      ? options.maxListRows > 0
+        ? filteredFacilities.slice(0, options.maxListRows)
+        : filteredFacilities
+      : [];
+    const listPageCount = listTarget.length > 0 ? Math.ceil(listTarget.length / rowsPerPage) : 0;
+    const hasStatsPage = options.includeWardSummary || options.includeDeptBreakdown;
+    const hasPolicyPage = Boolean(options.includeBfrSlide || options.includeCrossTabSlide || options.includeHazardBcpSlide);
+    const totalPages =
+      (options.includeCover ? 1 : 0) +
+      (options.includeMap ? 1 : 0) +
+      (options.includeSevenWards ? WARD_ORDER.length : 0) +
+      (hasStatsPage ? 1 : 0) +
+      (hasPolicyPage ? 1 : 0) +
+      listPageCount;
+
+    if (totalPages === 0) {
+      throw new Error('出力するセクションを1つ以上選択してください');
+    }
+
+    await appendPdfPages(pages, filteredFacilities, allFacilities, wardsGeo, meta, filter, options, 0, totalPages);
+  }
+
+  // Assemble A4 PDF (Portrait or Landscape)
+  const pdf = new jsPDF({
+    orientation: isPortrait ? 'portrait' : 'landscape',
+    unit: 'mm',
+    format: 'a4',
+  });
+  const pdfW = isPortrait ? 210 : 297;
+  const pdfH = isPortrait ? 297 : 210;
+
+  pages.forEach((imgData, idx) => {
+    if (idx > 0) pdf.addPage('a4', isPortrait ? 'portrait' : 'landscape');
+    pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST');
+  });
+
+  const ds = new Date().toISOString().slice(0, 10).replace(/-/g, '');
+  const orientSuffix = isPortrait ? 'A4tate' : 'A4yoko';
+  pdf.save(`sakai_medical_map_${orientSuffix}_${ds}.pdf`);
+}
+
+async function appendPdfPages(
+  pages: string[],
+  filteredFacilities: Facility[],
+  allFacilities: Facility[],
+  wardsGeo: WardsGeoJson,
+  meta: DatasetMeta,
+  filter: FilterState,
+  options: ExportOptions,
+  startPage: number,
+  totalPages: number
+): Promise<number> {
+  const isPortrait = options.orientation === 'portrait';
+  const PAGE_W = isPortrait ? 1448 : 2048;
+  const PAGE_H = isPortrait ? 2048 : 1448;
   const PAD = 52;
 
   const filterDesc = describeFilterSummary(filter);
   const updatedJp = formatDateJp(meta.updatedAt) || meta.updatedAt;
   const dateStr = new Date().toLocaleDateString('ja-JP', { year: 'numeric', month: 'long', day: 'numeric' });
-  const pages: string[] = [];
 
   const listTarget = options.includeFacilityList
     ? options.maxListRows > 0
@@ -121,25 +266,10 @@ export async function generatePdfReport(
   const rowsPerPage = isPortrait ? 26 : 20;
   const listPageCount = listTarget.length > 0 ? Math.ceil(listTarget.length / rowsPerPage) : 0;
 
-  // In portrait or when both stats sections are selected, lay them out cleanly:
-  // If both ward & dept are selected: 1 combined crisp page (works super cleanly in both A4横 & A4縦!)
   const hasStatsPage = options.includeWardSummary || options.includeDeptBreakdown;
-
   const hasPolicyPage = Boolean(options.includeBfrSlide || options.includeCrossTabSlide || options.includeHazardBcpSlide);
 
-  const totalPages =
-    (options.includeCover ? 1 : 0) +
-    (options.includeMap ? 1 : 0) +
-    (options.includeSevenWards ? WARD_ORDER.length : 0) +
-    (hasStatsPage ? 1 : 0) +
-    (hasPolicyPage ? 1 : 0) +
-    listPageCount;
-
-  if (totalPages === 0) {
-    throw new Error('出力するセクションを1つ以上選択してください');
-  }
-
-  let currentPage = 0;
+  let currentPage = startPage;
   const hospCount = filteredFacilities.filter((f) => f.type === '病院').length;
   const bedClinicCount = filteredFacilities.filter((f) => f.type === '有床診療所').length;
   const noBedClinicCount = filteredFacilities.length - hospCount - bedClinicCount;
@@ -1045,21 +1175,5 @@ export async function generatePdfReport(
     pages.push(c.toDataURL('image/jpeg', 0.9));
   }
 
-  // Assemble A4 PDF (Portrait or Landscape)
-  const pdf = new jsPDF({
-    orientation: isPortrait ? 'portrait' : 'landscape',
-    unit: 'mm',
-    format: 'a4',
-  });
-  const pdfW = isPortrait ? 210 : 297;
-  const pdfH = isPortrait ? 297 : 210;
-
-  pages.forEach((imgData, idx) => {
-    if (idx > 0) pdf.addPage('a4', isPortrait ? 'portrait' : 'landscape');
-    pdf.addImage(imgData, 'JPEG', 0, 0, pdfW, pdfH, undefined, 'FAST');
-  });
-
-  const ds = new Date().toISOString().slice(0, 10).replace(/-/g, '');
-  const orientSuffix = isPortrait ? 'A4tate' : 'A4yoko';
-  pdf.save(`sakai_medical_map_${orientSuffix}_${ds}.pdf`);
+  return currentPage;
 }

@@ -11,6 +11,7 @@ interface HeaderProps {
   compareCount: number;
   activeTab: ActiveTab;
   canInstallApp?: boolean;
+  exportPageCount?: number;
   onInstallApp?: () => void;
   onTabChange: (tab: ActiveTab) => void;
   onOpenExport: () => void;
@@ -29,6 +30,7 @@ export function Header({
   compareCount,
   activeTab,
   canInstallApp,
+  exportPageCount = 0,
   onInstallApp,
   onTabChange,
   onOpenExport,
@@ -144,6 +146,11 @@ export function Header({
           >
             <FileDown className="w-3.5 h-3.5" />
             <span>PDF / PPTX出力</span>
+            {exportPageCount > 0 && (
+              <span className="px-1.5 py-0.2 rounded-full bg-white text-indigo-700 font-extrabold text-[10px]">
+                {exportPageCount}
+              </span>
+            )}
           </button>
 
           <button
