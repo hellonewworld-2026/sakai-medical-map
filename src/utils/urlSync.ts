@@ -26,6 +26,18 @@ export function parseStateFromUrl(): ParsedUrlState {
   const ward = params.get('ward');
   if (ward) filterPatch.selectedWard = ward;
 
+  const sdtype = params.get('sdtype');
+  if (sdtype === 'jh' || sdtype === 'junior_high') {
+    filterPatch.schoolDistrictType = 'junior_high';
+  } else if (sdtype === 'el' || sdtype === 'elementary') {
+    filterPatch.schoolDistrictType = 'elementary';
+  }
+  const sd = params.get('sd');
+  if (sd) {
+    const arr = sd.split(',').filter(Boolean);
+    if (arr.length > 0) filterPatch.selectedSchoolDistricts = arr;
+  }
+
   const cats = params.get('cats');
   const legacyCat = params.get('cat');
   if (cats) {
@@ -96,6 +108,10 @@ export function buildShareableUrl(
 
   if (activeTab !== 'map') p.set('tab', activeTab);
   if (filter.selectedWard !== 'all') p.set('ward', filter.selectedWard);
+  if (filter.selectedSchoolDistricts && filter.selectedSchoolDistricts.length > 0) {
+    if (filter.schoolDistrictType === 'junior_high') p.set('sdtype', 'jh');
+    p.set('sd', filter.selectedSchoolDistricts.join(','));
+  }
   const activeCats = filter.categoryKeys.filter((k) => k && k !== 'all');
   if (activeCats.length > 0) p.set('cats', activeCats.join(','));
   if (activeCats.length >= 2 && filter.categoryMatchMode === 'OR') p.set('cmode', 'OR');

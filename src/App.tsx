@@ -30,6 +30,8 @@ import { usePwaInstall } from './hooks/usePwaInstall';
 
 const DEFAULT_FILTER: FilterState = {
   selectedWard: 'all',
+  schoolDistrictType: 'elementary',
+  selectedSchoolDistricts: [],
   categoryKeys: [],
   categoryMatchMode: 'AND',
   selectedTiers: [],
@@ -322,6 +324,8 @@ export function App() {
       const cols = [
         '医療機関コード',
         '行政区',
+        '小学校区',
+        '中学校区',
         '医療機関名',
         '区分',
         '状態',
@@ -352,6 +356,8 @@ export function App() {
           [
             f.code,
             f.ward,
+            f.elementary_district || '',
+            f.junior_high_district || '',
             f.name,
             f.type,
             f.status,
@@ -456,6 +462,7 @@ export function App() {
             <FilterSidebar
               allFacilities={facilities}
               filteredFacilities={filteredFacilities}
+              schoolDistricts={meta.schoolDistricts}
               filter={filter}
               wardCounts={wardCounts}
               standardsCatalog={standardsCatalog}
@@ -470,6 +477,8 @@ export function App() {
             />
             <MapView
               facilities={filteredFacilities}
+              allFacilities={facilities}
+              schoolDistricts={meta.schoolDistricts}
               communityCare={communityCare}
               wardsGeo={wardsGeo}
               filter={filter}
@@ -548,6 +557,14 @@ export function App() {
                   patchFilter({ searchQuery: deptName, selectedDeptGroups: [] });
                   showToast(`診療科「${deptName}」で絞り込みました`);
                 }}
+                onFilterSchoolDistrict={(sdType, districtName) => {
+                  setSelectedCode(null);
+                  patchFilter({
+                    schoolDistrictType: sdType,
+                    selectedSchoolDistricts: [districtName],
+                  });
+                  showToast(`${districtName}区で絞り込みました`);
+                }}
               />
             )}
           </>
@@ -557,6 +574,7 @@ export function App() {
           <ListView
             facilities={filteredFacilities}
             allFacilities={facilities}
+            schoolDistricts={meta.schoolDistricts}
             filter={filter}
             wardCounts={wardCounts}
             compareCodes={compareCodes}

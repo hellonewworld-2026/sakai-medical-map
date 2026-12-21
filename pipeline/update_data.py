@@ -1441,14 +1441,15 @@ def main() -> None:
 
     geo_cache_path.write_text(json.dumps(geo_cache, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # 5.5 Enrich with Policy Databases (Hazard BCP, DPC MDC, IPSS 2040, Community Care)
-    print("[6/8] 医療政策DB（ハザード判定・DPC実績・2040年将来推計・薬局/歯科/訪問看護）を統合中...")
+    # 5.5 Enrich with Policy Databases (Hazard BCP, DPC MDC, IPSS 2040, Community Care, School Districts)
+    print("[6/8] 医療政策DB（ハザード判定・DPC実績・2040年将来推計・薬局/歯科/訪問看護・通学校区）を統合中...")
     from enrich_policy_data import (
         assess_facility_hazards,
         attach_dpc_data,
         build_community_care_data,
         fetch_ipss_future_population,
     )
+    from school_districts import SAKAI_SCHOOL_INDEX_URL, attach_school_districts
 
     raw_dir = Path("/tmp/sakai_pipeline_raw")
     hazard_counts = assess_facility_hazards(facilities, raw_dir)
@@ -1457,11 +1458,17 @@ def main() -> None:
     community_items, community_summary = build_community_care_data(
         KINKI_LIST_PAGE, KINKI_STD_PAGE, raw_dir, PIPELINE_DIR / "community_geocode_cache.json"
     )
+    school_district_meta = attach_school_districts(facilities, work_dir, args.force_download)
     print(
         f"  ハザード該当: 洪水 {hazard_counts['flood']} / 津波 {hazard_counts['tsunami']} / 土砂 {hazard_counts['landslide']}件"
     )
     print(
         f"  DPC突合: {dpc_matched}病院 / 地域包括ケア: 薬局 {community_summary['total']['pharmacy']}・歯科 {community_summary['total']['dental']}・訪問看護 {community_summary['total']['visiting_nurse']}件"
+    )
+    print(
+        f"  通学校区付与: {school_district_meta['matchedFacilities']}/{len(facilities)}施設"
+        f"（小学校 {school_district_meta['elementaryCountTotal']}区・中学校 {school_district_meta['juniorHighCountTotal']}区／"
+        f"公式更新日: {school_district_meta['asOf']}／判定内訳: {school_district_meta['matchMethods']}）"
     )
 
     # 6. Build metadata & update monthly diff history
@@ -1498,7 +1505,7 @@ def main() -> None:
         "versionLabel": version_label,
         "updatedAt": updated_at,
         "updatedAtIso": now_jst.isoformat(timespec="seconds"),
-        "sourceNote": f"近畿厚生局（{version_label}）＋医療情報ネット（{navi_urls.get('as_of', '')}）＋病床/外来機能報告（{report_urls.get('bfr_year', '')}）＋DPC実績＋社人研2040推計＋堺市人口（{population_data.get('asOf', '')}）＋大阪府指定",
+        "sourceNote": f"近畿厚生局（{version_label}）＋医療情報ネット（{navi_urls.get('as_of', '')}）＋病床/外来機能報告（{report_urls.get('bfr_year', '')}）＋DPC実績＋社人研2040推計＋堺市人口（{population_data.get('asOf', '')}）＋堺市通学区域（{school_district_meta.get('asOf', '')}）＋大阪府指定",
         "counts": {
             "total": len(facilities),
             "active": active_cnt,
@@ -1511,6 +1518,7 @@ def main() -> None:
             "bfrMatched": bfr_matched,
             "outpatientMatched": op_matched,
             "dpcMatched": dpc_matched,
+            "schoolDistrictMatched": school_district_meta["matchedFacilities"],
             "hazardFlood": hazard_counts["flood"],
             "hazardTsunami": hazard_counts["tsunami"],
             "hazardLandslide": hazard_counts["landslide"],
@@ -1526,6 +1534,7 @@ def main() -> None:
         "futurePopulation": future_pop,
         "bfrSummary": bfr_summary,
         "communityCareSummary": community_summary,
+        "schoolDistricts": school_district_meta,
         "sources": {
             "kinkiListPage": KINKI_LIST_PAGE,
             "kinkiStdPage": KINKI_STD_PAGE,
@@ -1536,6 +1545,7 @@ def main() -> None:
             "mhlwKaigoPage": "https://www.mhlw.go.jp/stf/kaigo-kouhyou_opendata.html",
             "ipssFuturePopPage": "https://www.ipss.go.jp/pp-shicyoson/j/shicyoson23/3kekka/Municipalities.asp",
             "sakaiPopPage": "https://www.city.sakai.lg.jp/shisei/tokei/nenreibetsu/zensikunenrei.html",
+            "sakaiSchoolDistrictPage": SAKAI_SCHOOL_INDEX_URL,
             "osakaSources": osaka_cfg.get("sources", {}),
         },
     }

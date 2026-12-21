@@ -1,6 +1,17 @@
 import { useMemo, useState } from 'react';
-import { ChevronDown, ChevronUp, Clock, FileCheck2, PauseCircle, RotateCcw, Search, Stethoscope, X } from 'lucide-react';
-import type { Facility, FilterState, StatusFilter } from '../types/medical';
+import {
+  ChevronDown,
+  ChevronUp,
+  Clock,
+  FileCheck2,
+  PauseCircle,
+  RotateCcw,
+  School,
+  Search,
+  Stethoscope,
+  X,
+} from 'lucide-react';
+import type { Facility, FilterState, SchoolDistrictMeta, StatusFilter } from '../types/medical';
 import {
   ALL_CATEGORIES,
   badgeColorClasses,
@@ -19,10 +30,12 @@ import {
   matchesSpatialFilters,
   matchesStatus,
 } from '../utils/filters';
+import { MultiSchoolDistrictButton } from './MultiFilterPopover';
 
 interface FilterSidebarProps {
   allFacilities: Facility[];
   filteredFacilities: Facility[];
+  schoolDistricts?: SchoolDistrictMeta;
   filter: FilterState;
   wardCounts: Record<string, number>;
   standardsCatalog: string[];
@@ -47,6 +60,7 @@ const ACCENT_ACTIVE: Record<string, string> = {
 export function FilterSidebar({
   allFacilities,
   filteredFacilities,
+  schoolDistricts,
   filter,
   wardCounts,
   standardsCatalog,
@@ -209,8 +223,10 @@ export function FilterSidebar({
 
   const totalWardMatched = Object.values(wardCounts).reduce((a, b) => a + b, 0);
   const displayedDepts = showAllDepts ? DEPT_GROUPS : DEPT_GROUPS.slice(0, 14);
+  const activeSchools = filter.selectedSchoolDistricts || [];
   const hasActiveFilter =
     filter.selectedWard !== 'all' ||
+    activeSchools.length > 0 ||
     activeCategoryKeys.length > 0 ||
     filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
@@ -264,7 +280,7 @@ export function FilterSidebar({
                 onChangeFilter({ searchQuery: e.target.value });
                 setVisibleLimit(80);
               }}
-              placeholder="施設名・診療科・休止・住所・施設基準で検索..."
+              placeholder="施設名・診療科・校区・休止・住所・施設基準で検索..."
               className="w-full pl-9 pr-8 py-2 text-xs lg:text-[13px] bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600 focus:ring-2 focus:ring-blue-100"
             />
             {filter.searchQuery && (
@@ -355,6 +371,55 @@ export function FilterSidebar({
                 );
               })}
             </div>
+          </div>
+
+          {/* School District Filter */}
+          <div className="bg-white border border-emerald-100 rounded-xl p-2.5 shadow-2xs space-y-1.5">
+            <div className="flex items-center justify-between text-[11px]">
+              <span className="font-extrabold text-emerald-900 inline-flex items-center gap-1">
+                <School className="w-3.5 h-3.5 text-emerald-600" />
+                通学校区で探す（小・中学校区）
+              </span>
+              {activeSchools.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => onChangeFilter({ selectedSchoolDistricts: [] })}
+                  className="text-[10px] font-bold text-red-700 hover:underline cursor-pointer"
+                >
+                  解除
+                </button>
+              )}
+            </div>
+            <MultiSchoolDistrictButton
+              filter={filter}
+              resultCount={filteredFacilities.length}
+              schoolDistricts={schoolDistricts}
+              allFacilities={allFacilities}
+              onChangeFilter={(patch) => {
+                onChangeFilter(patch);
+                setVisibleLimit(80);
+              }}
+              fullWidth
+            />
+            {activeSchools.length > 0 && (
+              <div className="flex flex-wrap gap-1 pt-0.5">
+                {activeSchools.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() =>
+                      onChangeFilter({
+                        selectedSchoolDistricts: activeSchools.filter((x) => x !== s),
+                      })
+                    }
+                    className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-emerald-100 text-emerald-900 border border-emerald-200 text-[10px] font-bold cursor-pointer hover:bg-emerald-200"
+                  >
+                    <span>{s}</span>
+                    <X className="w-2.5 h-2.5" />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           {/* Medical Departments Filter */}

@@ -10,12 +10,13 @@ import {
   MapPin,
   Phone,
   Scale,
+  School,
   Search,
   ShieldAlert,
   SlidersHorizontal,
   X,
 } from 'lucide-react';
-import type { Facility, FilterState } from '../types/medical';
+import type { Facility, FilterState, SchoolDistrictMeta } from '../types/medical';
 import {
   badgeColorClasses,
   DEPT_GROUP_MAP,
@@ -23,11 +24,16 @@ import {
   labelToCategoryKey,
   WARD_ORDER,
 } from '../constants/categories';
-import { MultiCategoryButton, MultiDepartmentButton } from './MultiFilterPopover';
+import {
+  MultiCategoryButton,
+  MultiDepartmentButton,
+  MultiSchoolDistrictButton,
+} from './MultiFilterPopover';
 
 interface ListViewProps {
   facilities: Facility[];
   allFacilities: Facility[];
+  schoolDistricts?: SchoolDistrictMeta;
   filter: FilterState;
   wardCounts: Record<string, number>;
   compareCodes: string[];
@@ -44,6 +50,8 @@ interface ListViewProps {
 
 export function ListView({
   facilities,
+  allFacilities,
+  schoolDistricts,
   filter,
   wardCounts,
   compareCodes,
@@ -63,9 +71,11 @@ export function ListView({
   const visible = facilities.slice(0, pageSize);
 
   const activeCatKeys = filter.categoryKeys.filter((k) => k && k !== 'all');
+  const activeSchools = filter.selectedSchoolDistricts || [];
   const activeFilterCount =
     activeCatKeys.length +
     filter.selectedDeptGroups.length +
+    activeSchools.length +
     (filter.statusFilter !== 'all' ? 1 : 0);
 
   const handlePatchAndResetPage = (patch: Partial<FilterState>) => {
@@ -85,7 +95,7 @@ export function ListView({
               type="search"
               value={filter.searchQuery}
               onChange={(e) => onChangeFilter({ searchQuery: e.target.value })}
-              placeholder="施設名・診療科・住所で検索..."
+              placeholder="施設名・診療科・校区・住所..."
               className="w-full min-w-0 pl-8 pr-2.5 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600"
             />
           </div>
@@ -111,6 +121,13 @@ export function ListView({
         {mobileToolsOpen && (
           <div className="lg:hidden space-y-2 pt-1.5 border-t border-slate-100">
             <div className="flex flex-wrap items-center gap-1.5">
+              <MultiSchoolDistrictButton
+                filter={filter}
+                resultCount={facilities.length}
+                schoolDistricts={schoolDistricts}
+                allFacilities={allFacilities}
+                onChangeFilter={handlePatchAndResetPage}
+              />
               <MultiCategoryButton
                 filter={filter}
                 resultCount={facilities.length}
@@ -187,6 +204,14 @@ export function ListView({
 
         {/* Desktop Full Toolbar */}
         <div className="hidden lg:flex flex-wrap items-center gap-2 min-w-0">
+          <MultiSchoolDistrictButton
+            filter={filter}
+            resultCount={facilities.length}
+            schoolDistricts={schoolDistricts}
+            allFacilities={allFacilities}
+            onChangeFilter={handlePatchAndResetPage}
+          />
+
           <MultiCategoryButton
             filter={filter}
             resultCount={facilities.length}
@@ -223,7 +248,7 @@ export function ListView({
               type="search"
               value={filter.searchQuery}
               onChange={(e) => onChangeFilter({ searchQuery: e.target.value })}
-              placeholder="施設名・診療科・休止・住所で絞り込み..."
+              placeholder="施設名・診療科・校区・休止・住所で絞り込み..."
               className="w-full pl-8 pr-3 py-2 text-xs bg-white border border-slate-300 rounded-xl focus:outline-none focus:border-blue-600"
             />
           </div>
@@ -299,8 +324,30 @@ export function ListView({
         </div>
 
         {/* Active Compound Filter Chips */}
-        {(activeCatKeys.length > 0 || filter.selectedDeptGroups.length > 0) && (
+        {(activeSchools.length > 0 || activeCatKeys.length > 0 || filter.selectedDeptGroups.length > 0) && (
           <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-0.5">
+            {activeSchools.length > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-1">
+                <span className="font-extrabold text-emerald-800">
+                  {filter.schoolDistrictType === 'junior_high' ? '中学校区' : '小学校区'}:
+                </span>
+                {activeSchools.map((s) => (
+                  <button
+                    key={s}
+                    type="button"
+                    onClick={() =>
+                      handlePatchAndResetPage({
+                        selectedSchoolDistricts: activeSchools.filter((x) => x !== s),
+                      })
+                    }
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-200 font-bold cursor-pointer hover:bg-emerald-200"
+                  >
+                    <span>{s}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                ))}
+              </div>
+            )}
             {activeCatKeys.length > 0 && (
               <div className="inline-flex flex-wrap items-center gap-1">
                 <span className="font-extrabold text-indigo-800">
@@ -388,9 +435,42 @@ export function ListView({
                       </span>
                     </div>
 
-                    {/* Address & Phone */}
-                    <div className="text-[11.5px] text-slate-600 space-y-0.5 break-words">
+                    {/* Address, School District & Phone */}
+                    <div className="text-[11.5px] text-slate-600 space-y-1 break-words">
                       <div>{f.address}</div>
+                      {(f.elementary_district || f.junior_high_district) && (
+                        <div className="flex flex-wrap items-center gap-1 text-[10.5px]">
+                          <School className="w-3 h-3 text-emerald-600 shrink-0" />
+                          {f.elementary_district && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePatchAndResetPage({
+                                  schoolDistrictType: 'elementary',
+                                  selectedSchoolDistricts: [f.elementary_district!],
+                                })
+                              }
+                              className="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-800 border border-emerald-200 font-bold cursor-pointer"
+                            >
+                              {f.elementary_district}区
+                            </button>
+                          )}
+                          {f.junior_high_district && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePatchAndResetPage({
+                                  schoolDistrictType: 'junior_high',
+                                  selectedSchoolDistricts: [f.junior_high_district!],
+                                })
+                              }
+                              className="px-1.5 py-0.5 rounded bg-teal-50 text-teal-800 border border-teal-200 font-bold cursor-pointer"
+                            >
+                              {f.junior_high_district}区
+                            </button>
+                          )}
+                        </div>
+                      )}
                       {f.tel && <div className="font-semibold text-slate-700">TEL: {f.tel}</div>}
                     </div>
 
@@ -499,11 +579,11 @@ export function ListView({
               <table className="w-full border-collapse text-xs">
                 <thead>
                   <tr className="bg-slate-100 text-slate-600 text-left border-b border-slate-200">
-                    <th className="py-2.5 px-3 font-bold w-16">区</th>
+                    <th className="py-2.5 px-3 font-bold w-32">区・通学校区</th>
                     <th className="py-2.5 px-3 font-bold">医療機関名</th>
                     <th className="py-2.5 px-3 font-bold w-28">区分・病床</th>
                     <th className="py-2.5 px-3 font-bold w-64">標榜診療科</th>
-                    <th className="py-2.5 px-3 font-bold w-64">指定区分・主な機能</th>
+                    <th className="py-2.5 px-3 font-bold w-60">指定区分・主な機能</th>
                     <th className="py-2.5 px-3 font-bold w-56">所在地・電話</th>
                     <th className="py-2.5 px-3 font-bold text-center w-28">操作</th>
                   </tr>
@@ -511,10 +591,44 @@ export function ListView({
                 <tbody className="divide-y divide-slate-100">
                   {visible.map((f) => (
                     <tr key={f.code} className="hover:bg-slate-50/90 align-top">
-                      <td className="py-2.5 px-3">
+                      <td className="py-2.5 px-3 space-y-1">
                         <span className="inline-block text-[11px] font-bold bg-slate-100 text-slate-700 px-2 py-0.5 rounded">
                           {f.ward}
                         </span>
+                        {f.elementary_district && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePatchAndResetPage({
+                                  schoolDistrictType: 'elementary',
+                                  selectedSchoolDistricts: [f.elementary_district!],
+                                })
+                              }
+                              className="text-[10.5px] font-bold text-emerald-800 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 px-1.5 py-0.5 rounded cursor-pointer text-left"
+                              title="この小学校区で絞り込む"
+                            >
+                              {f.elementary_district.replace(/小学校$/, '小')}区
+                            </button>
+                          </div>
+                        )}
+                        {f.junior_high_district && (
+                          <div>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                handlePatchAndResetPage({
+                                  schoolDistrictType: 'junior_high',
+                                  selectedSchoolDistricts: [f.junior_high_district!],
+                                })
+                              }
+                              className="text-[10px] font-semibold text-teal-800 bg-teal-50 hover:bg-teal-100 border border-teal-200 px-1.5 py-0.5 rounded cursor-pointer text-left"
+                              title="この中学校区で絞り込む"
+                            >
+                              {f.junior_high_district.replace(/中学校$/, '中')}区
+                            </button>
+                          </div>
+                        )}
                       </td>
                       <td className="py-2.5 px-3">
                         <div className="font-bold text-slate-900">

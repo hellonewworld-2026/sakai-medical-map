@@ -102,6 +102,16 @@ export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCa
     return false;
   }
 
+  if (filter.selectedSchoolDistricts && filter.selectedSchoolDistricts.length > 0) {
+    const val =
+      filter.schoolDistrictType === 'junior_high'
+        ? f.junior_high_district || ''
+        : f.elementary_district || '';
+    if (!filter.selectedSchoolDistricts.includes(val)) {
+      return false;
+    }
+  }
+
   if (!matchesCategories(f, filter.categoryKeys, filter.categoryMatchMode)) {
     return false;
   }
@@ -137,6 +147,8 @@ export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCa
         f.name,
         f.address,
         f.ward,
+        f.elementary_district ? `${f.elementary_district} ${f.elementary_district}区` : '',
+        f.junior_high_district ? `${f.junior_high_district} ${f.junior_high_district}区` : '',
         f.tel,
         f.code,
         f.status,
@@ -192,6 +204,10 @@ export function formatDistanceJp(meters: number): string {
 export function describeFilterSummary(filter: FilterState, standardsCatalog?: string[]): string {
   const parts: string[] = [];
   parts.push(filter.selectedWard === 'all' ? '堺市全域（全7区）' : `堺市 ${filter.selectedWard}`);
+  if (filter.selectedSchoolDistricts && filter.selectedSchoolDistricts.length > 0) {
+    const label = filter.schoolDistrictType === 'junior_high' ? '中学校区' : '小学校区';
+    parts.push(`${label}: ${filter.selectedSchoolDistricts.join('・')}`);
+  }
   const activeCats = filter.categoryKeys.filter((k) => k && k !== 'all');
   if (activeCats.length === 0) {
     parts.push('全医科施設');

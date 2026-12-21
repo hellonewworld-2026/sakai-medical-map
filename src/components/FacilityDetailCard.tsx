@@ -10,11 +10,12 @@ import {
   Navigation,
   Phone,
   Scale,
+  School,
   ShieldAlert,
   Stethoscope,
   X,
 } from 'lucide-react';
-import type { Facility } from '../types/medical';
+import type { Facility, SchoolDistrictType } from '../types/medical';
 import { badgeColorClasses, labelToCategoryKey } from '../constants/categories';
 
 interface FacilityDetailCardProps {
@@ -26,6 +27,7 @@ interface FacilityDetailCardProps {
   onToggleCompare: (code: string) => void;
   onJumpCategory: (catKey: string) => void;
   onSearchDepartment: (deptName: string) => void;
+  onFilterSchoolDistrict?: (type: SchoolDistrictType, districtName: string) => void;
 }
 
 export function FacilityDetailCard({
@@ -37,6 +39,7 @@ export function FacilityDetailCard({
   onToggleCompare,
   onJumpCategory,
   onSearchDepartment,
+  onFilterSchoolDistrict,
 }: FacilityDetailCardProps) {
   const [showAllStds, setShowAllStds] = useState(false);
 
@@ -385,6 +388,36 @@ export function FacilityDetailCard({
               {facility.address}
             </span>
           </div>
+          {(facility.elementary_district || facility.junior_high_district) && (
+            <div className="flex gap-2 items-start">
+              <span className="text-slate-500 font-bold w-16 shrink-0 inline-flex items-center gap-0.5">
+                <School className="w-3 h-3 text-emerald-600 shrink-0" />
+                通学校区
+              </span>
+              <div className="flex flex-wrap gap-1">
+                {facility.elementary_district && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterSchoolDistrict?.('elementary', facility.elementary_district!)}
+                    className="px-1.5 py-0.5 rounded bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 text-[10.5px] font-bold cursor-pointer transition"
+                    title="この小学校区で絞り込む"
+                  >
+                    {facility.elementary_district}区
+                  </button>
+                )}
+                {facility.junior_high_district && (
+                  <button
+                    type="button"
+                    onClick={() => onFilterSchoolDistrict?.('junior_high', facility.junior_high_district!)}
+                    className="px-1.5 py-0.5 rounded bg-teal-50 hover:bg-teal-100 text-teal-800 border border-teal-200 text-[10.5px] font-bold cursor-pointer transition"
+                    title="この中学校区で絞り込む"
+                  >
+                    {facility.junior_high_district}区
+                  </button>
+                )}
+              </div>
+            </div>
+          )}
           <div className="flex gap-2">
             <span className="text-slate-500 font-bold w-16 shrink-0">電話番号</span>
             <span className="text-slate-800 font-semibold">{facility.tel || '—'}</span>

@@ -30,6 +30,17 @@ const COMPARE_ITEMS: CompareItemDef[] = [
     render: (f) => `${f.ward} ／ ${f.type}${f.status === '休止' ? '（休止中）' : ''}`,
   },
   {
+    id: 'school_district',
+    label: '通学校区（小学校区 / 中学校区）',
+    shortLabel: '通学校区',
+    group: '基本・病床・構想',
+    defaultOn: false,
+    render: (f) =>
+      f.elementary_district || f.junior_high_district
+        ? `${f.elementary_district || '—'} ／ ${f.junior_high_district || '—'}`
+        : '—',
+  },
+  {
     id: 'beds',
     label: '届出総病床数・内訳',
     shortLabel: '病床数',

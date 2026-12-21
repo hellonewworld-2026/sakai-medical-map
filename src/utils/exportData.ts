@@ -169,11 +169,11 @@ export function exportMultiSheetExcel(
   // Sheet 4: 抽出医療機関一覧
   const listRows: (string | number)[][] = [
     [
-      '医療機関コード', '行政区', '医療機関名', '区分', '稼働状況', '総病床数', '病床内訳',
+      '医療機関コード', '行政区', '小学校区', '中学校区', '医療機関名', '区分', '稼働状況', '総病床数', '病床内訳',
       '標榜診療科', '指定区分・機能', '診療時間概要', '休診日', '郵便番号', '所在地', '電話番号', '公式HP', '緯度', '経度',
     ],
     ...filteredFacilities.map((f) => [
-      f.code, f.ward, f.name, f.type, f.status, f.total_beds, f.beds,
+      f.code, f.ward, f.elementary_district || '', f.junior_high_district || '', f.name, f.type, f.status, f.total_beds, f.beds,
       (f.departments || []).join('・'), (f.labels || []).join('／'),
       f.hours_summary || '', (f.closed_days || []).join('・'),
       f.zip, f.address, f.tel, f.website || '', f.lat, f.lng,
@@ -181,7 +181,7 @@ export function exportMultiSheetExcel(
   ];
   const wsList = XLSX.utils.aoa_to_sheet(listRows);
   wsList['!cols'] = [
-    { wch: 12 }, { wch: 8 }, { wch: 30 }, { wch: 10 }, { wch: 8 }, { wch: 9 }, { wch: 18 },
+    { wch: 12 }, { wch: 8 }, { wch: 16 }, { wch: 16 }, { wch: 30 }, { wch: 10 }, { wch: 8 }, { wch: 9 }, { wch: 18 },
     { wch: 32 }, { wch: 30 }, { wch: 28 }, { wch: 12 }, { wch: 10 }, { wch: 32 }, { wch: 15 }, { wch: 24 }, { wch: 11 }, { wch: 12 },
   ];
   XLSX.utils.book_append_sheet(wb, wsList, '抽出医療機関一覧');
@@ -258,6 +258,8 @@ export function exportGeoJson(filteredFacilities: Facility[], filter: FilterStat
         code: f.code,
         name: f.name,
         ward: f.ward,
+        elementary_district: f.elementary_district || '',
+        junior_high_district: f.junior_high_district || '',
         type: f.type,
         status: f.status,
         total_beds: f.total_beds,

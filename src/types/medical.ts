@@ -105,6 +105,25 @@ export interface CommunityCareSummary {
   >;
 }
 
+export type SchoolDistrictType = 'elementary' | 'junior_high';
+
+export interface SchoolDistrictMeta {
+  source: string;
+  asOf: string;
+  indexUrl: string;
+  elementaryUrl: string;
+  juniorHighUrl: string;
+  elementaryCountTotal: number;
+  juniorHighCountTotal: number;
+  matchedFacilities: number;
+  matchMethods?: Record<string, number>;
+  elementaryByWard: Record<string, string[]>;
+  juniorHighByWard: Record<string, string[]>;
+  elementaryCounts: Record<string, number>;
+  juniorHighCounts: Record<string, number>;
+  elementaryToJuniorHigh?: Record<string, string[]>;
+}
+
 export interface Facility {
   code: string;
   name: string;
@@ -134,6 +153,8 @@ export interface Facility {
   outpatient?: OutpatientReport;
   hazard?: HazardRisk;
   dpc?: DpcReport;
+  elementary_district?: string;
+  junior_high_district?: string;
   tier: FacilityTier;
   lat: number;
   lng: number;
@@ -229,6 +250,7 @@ export interface DatasetMeta {
     bfrMatched?: number;
     outpatientMatched?: number;
     dpcMatched?: number;
+    schoolDistrictMatched?: number;
     hazardFlood?: number;
     hazardTsunami?: number;
     hazardLandslide?: number;
@@ -244,6 +266,7 @@ export interface DatasetMeta {
   futurePopulation?: FuturePopulationMeta;
   bfrSummary?: BfrRegionSummary;
   communityCareSummary?: CommunityCareSummary;
+  schoolDistricts?: SchoolDistrictMeta;
   sources?: {
     kinkiListPage?: string;
     kinkiStdPage?: string;
@@ -254,6 +277,7 @@ export interface DatasetMeta {
     mhlwKaigoPage?: string;
     ipssFuturePopPage?: string;
     sakaiPopPage?: string;
+    sakaiSchoolDistrictPage?: string;
     osakaSources?: Record<string, { title: string; as_of: string; urls: string[] }>;
   };
 }
@@ -274,6 +298,8 @@ export interface RadiusFilter {
 
 export interface FilterState {
   selectedWard: string; // 'all' | ward name
+  schoolDistrictType: SchoolDistrictType;
+  selectedSchoolDistricts: string[]; // empty = all school districts
   categoryKeys: string[]; // empty = all facilities
   categoryMatchMode: 'AND' | 'OR';
   selectedTiers: LegendTierKey[]; // strict legend multi-select (empty = all)

@@ -99,6 +99,10 @@ export function DataSourcesModal({ open, meta, onClose }: DataSourcesModalProps)
                 { label: '厚労省：DPC退院患者調査（施設別MDC実績）', url: meta.sources?.mhlwDpcPage },
                 { label: '厚労省：介護サービス情報公表（訪問看護ステーション）', url: meta.sources?.mhlwKaigoPage },
                 { label: '堺市：区域別年齢別人口統計表（公式XLS）', url: meta.sources?.sakaiPopPage },
+                {
+                  label: `堺市教育委員会：市立小・中学校の通学区域（${meta.schoolDistricts?.asOf || '最新'}更新）`,
+                  url: meta.sources?.sakaiSchoolDistrictPage || meta.schoolDistricts?.indexUrl,
+                },
                 { label: '社人研：日本の地域別将来推計人口（2040/2050推計）', url: meta.sources?.ipssFuturePopPage },
               ]
                 .filter((x) => x.url)

@@ -26,6 +26,7 @@ import type {
   HazardLayerId,
   LegendTierKey,
   RouteMode,
+  SchoolDistrictMeta,
   StatusFilter,
 } from '../types/medical';
 import {
@@ -42,10 +43,16 @@ import { formatDistanceJp } from '../utils/filters';
 import { HAZARD_LAYERS, type WardsGeoJson } from '../utils/mapRenderer';
 import { fetchValhallaIsochrone, type RouteResult } from '../utils/routing';
 import type { RouteOrigin } from './RoutePanel';
-import { MultiCategoryButton, MultiDepartmentButton } from './MultiFilterPopover';
+import {
+  MultiCategoryButton,
+  MultiDepartmentButton,
+  MultiSchoolDistrictButton,
+} from './MultiFilterPopover';
 
 interface MapViewProps {
   facilities: Facility[];
+  allFacilities: Facility[];
+  schoolDistricts?: SchoolDistrictMeta;
   communityCare: CommunityCareFacility[];
   wardsGeo: WardsGeoJson | null;
   filter: FilterState;
@@ -132,6 +139,8 @@ const DEPTH_LEGEND_ITEMS = [
 
 export function MapView({
   facilities,
+  allFacilities,
+  schoolDistricts,
   communityCare,
   wardsGeo,
   filter,
@@ -885,6 +894,7 @@ export function MapView({
 
   const hasAnyFilter =
     filter.selectedWard !== 'all' ||
+    (filter.selectedSchoolDistricts && filter.selectedSchoolDistricts.length > 0) ||
     activeCatKeys.length > 0 ||
     (filter.selectedTiers && filter.selectedTiers.length > 0) ||
     filter.statusFilter !== 'all' ||
@@ -983,6 +993,15 @@ export function MapView({
 
         {/* Row 2: Direct On-Map Filter Controls */}
         <div className="pointer-events-auto bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-1.5 py-1 shadow-md flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
+          <MultiSchoolDistrictButton
+            filter={filter}
+            resultCount={facilities.length}
+            schoolDistricts={schoolDistricts}
+            allFacilities={allFacilities}
+            onChangeFilter={onChangeFilter}
+            compact
+          />
+
           <MultiDepartmentButton
             filter={filter}
             resultCount={facilities.length}
