@@ -274,7 +274,8 @@ export interface RadiusFilter {
 
 export interface FilterState {
   selectedWard: string; // 'all' | ward name
-  categoryKey: string;
+  categoryKeys: string[]; // empty = all facilities
+  categoryMatchMode: 'AND' | 'OR';
   selectedTiers: LegendTierKey[]; // strict legend multi-select (empty = all)
   selectedDeptGroups: string[];
   deptMatchMode: 'OR' | 'AND';

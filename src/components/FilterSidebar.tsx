@@ -15,6 +15,7 @@ import {
   formatDistanceJp,
   haversineMeters,
   HOURS_FILTER_OPTIONS,
+  matchesCategories,
   matchesSpatialFilters,
   matchesStatus,
 } from '../utils/filters';
@@ -79,14 +80,13 @@ export function FilterSidebar({
 
   // Base set matching current ward + status + spatial + category (for department chip counts)
   const deptCounts = useMemo(() => {
-    const cat = getCategoryDef(filter.categoryKey);
     const counts: Record<string, number> = {};
     for (const g of DEPT_GROUPS) counts[g.key] = 0;
     for (const f of allFacilities) {
-      if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
+      if (!matchesStatus(f, filter.statusFilter, filter.categoryKeys)) continue;
       if (!matchesSpatialFilters(f, filter)) continue;
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
-      if (cat && !cat.match(f)) continue;
+      if (!matchesCategories(f, filter.categoryKeys, filter.categoryMatchMode)) continue;
       for (const dg of f.dept_groups || []) {
         if (counts[dg] !== undefined) counts[dg]++;
       }
@@ -99,7 +99,7 @@ export function FilterSidebar({
     const map: Record<string, number> = {};
     for (const opt of HOURS_FILTER_OPTIONS) map[opt.key] = 0;
     for (const f of allFacilities) {
-      if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
+      if (!matchesStatus(f, filter.statusFilter, filter.categoryKeys)) continue;
       if (!matchesSpatialFilters(f, filter)) continue;
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
       const flags = f.hours_flags || [];
@@ -117,14 +117,14 @@ export function FilterSidebar({
   const stdCounts = useMemo(() => {
     const counts = new Map<number, number>();
     for (const f of allFacilities) {
-      if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) continue;
+      if (!matchesStatus(f, filter.statusFilter, filter.categoryKeys)) continue;
       if (filter.selectedWard !== 'all' && f.ward !== filter.selectedWard) continue;
       for (const id of f.std_ids || []) {
         counts.set(id, (counts.get(id) || 0) + 1);
       }
     }
     return counts;
-  }, [allFacilities, filter.statusFilter, filter.categoryKey, filter.selectedWard]);
+  }, [allFacilities, filter.statusFilter, filter.categoryKeys, filter.selectedWard]);
 
   const matchingStandards = useMemo(() => {
     const q = stdQuery.trim().toLowerCase();
@@ -160,6 +160,30 @@ export function FilterSidebar({
     return map;
   }, [allFacilities, filter]);
 
+  const activeCategoryKeys = filter.categoryKeys.filter((k) => k && k !== 'all');
+
+  const toggleCategory = (key: string) => {
+    if (key === 'all') {
+      const patch: Partial<FilterState> = { categoryKeys: [] };
+      if (activeCategoryKeys.includes('suspended') && filter.statusFilter === 'suspended') {
+        patch.statusFilter = 'all';
+      }
+      onChangeFilter(patch);
+      setVisibleLimit(80);
+      return;
+    }
+    const exists = activeCategoryKeys.includes(key);
+    const next = exists ? activeCategoryKeys.filter((k) => k !== key) : [...activeCategoryKeys, key];
+    const patch: Partial<FilterState> = { categoryKeys: next };
+    if (!exists && key === 'suspended') {
+      patch.statusFilter = 'suspended';
+    } else if (exists && key === 'suspended' && filter.statusFilter === 'suspended') {
+      patch.statusFilter = 'all';
+    }
+    onChangeFilter(patch);
+    setVisibleLimit(80);
+  };
+
   const toggleDept = (key: string) => {
     const cur = filter.selectedDeptGroups;
     const next = cur.includes(key) ? cur.filter((k) => k !== key) : [...cur, key];
@@ -176,8 +200,8 @@ export function FilterSidebar({
 
   const handleStatusChange = (st: StatusFilter) => {
     const patch: Partial<FilterState> = { statusFilter: st };
-    if (st === 'active' && filter.categoryKey === 'suspended') {
-      patch.categoryKey = 'all';
+    if (st === 'active' && activeCategoryKeys.includes('suspended')) {
+      patch.categoryKeys = activeCategoryKeys.filter((k) => k !== 'suspended');
     }
     onChangeFilter(patch);
     setVisibleLimit(80);
@@ -187,7 +211,7 @@ export function FilterSidebar({
   const displayedDepts = showAllDepts ? DEPT_GROUPS : DEPT_GROUPS.slice(0, 14);
   const hasActiveFilter =
     filter.selectedWard !== 'all' ||
-    filter.categoryKey !== 'all' ||
+    activeCategoryKeys.length > 0 ||
     filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
     (filter.hoursFilters && filter.hoursFilters.length > 0) ||
@@ -335,24 +359,32 @@ export function FilterSidebar({
 
           {/* Medical Departments Filter */}
           <div className="bg-white border border-blue-100 rounded-xl p-2.5 shadow-2xs">
-            <div className="flex items-center justify-between gap-2 mb-1.5">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1.5">
               <div className="flex items-center gap-1 text-[11px] font-extrabold text-blue-900">
                 <Stethoscope className="w-3.5 h-3.5 text-blue-600" />
-                <span>診療科で探す（複数選択可）</span>
+                <span>診療科で探す（複数可）</span>
               </div>
               <div className="flex items-center gap-1">
-                {filter.selectedDeptGroups.length >= 2 && (
+                <div className="inline-flex bg-slate-100 border border-slate-200 rounded-md p-0.5 text-[10px] font-extrabold">
                   <button
                     type="button"
-                    onClick={() =>
-                      onChangeFilter({ deptMatchMode: filter.deptMatchMode === 'OR' ? 'AND' : 'OR' })
-                    }
-                    className="px-1.5 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200 text-[10px] font-bold cursor-pointer"
-                    title="複数診療科の一致条件を切替"
+                    onClick={() => onChangeFilter({ deptMatchMode: 'AND' })}
+                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
+                      filter.deptMatchMode === 'AND' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
                   >
-                    {filter.deptMatchMode === 'AND' ? 'すべて含む (AND)' : 'いずれか (OR)'}
+                    かつ(AND)
                   </button>
-                )}
+                  <button
+                    type="button"
+                    onClick={() => onChangeFilter({ deptMatchMode: 'OR' })}
+                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
+                      filter.deptMatchMode === 'OR' ? 'bg-blue-600 text-white' : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    または(OR)
+                  </button>
+                </div>
                 {filter.selectedDeptGroups.length > 0 && (
                   <button
                     type="button"
@@ -514,19 +546,68 @@ export function FilterSidebar({
             </div>
           )}
 
-          {/* Functional / Designation Categories */}
-          <div>
-            <button
-              type="button"
-              onClick={() => setShowFuncCats((v) => !v)}
-              className="w-full flex items-center justify-between text-[11px] font-bold text-slate-600 mb-1 cursor-pointer"
-            >
-              <span>施設区分・指定機能（現在: {getCategoryDef(filter.categoryKey).label}）</span>
-              {showFuncCats ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
-            </button>
+          {/* Functional / Designation Categories (Multi-select + AND/OR) */}
+          <div className="bg-white border border-slate-200 rounded-xl p-2.5 shadow-2xs">
+            <div className="flex flex-wrap items-center justify-between gap-1.5 mb-1">
+              <button
+                type="button"
+                onClick={() => setShowFuncCats((v) => !v)}
+                className="flex items-center gap-1 text-[11px] font-extrabold text-slate-800 cursor-pointer"
+              >
+                <span>
+                  施設区分・指定機能（複数可
+                  {activeCategoryKeys.length > 0 ? `: ${activeCategoryKeys.length}件` : ''}）
+                </span>
+                {showFuncCats ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+              </button>
+              <div className="flex items-center gap-1">
+                <div className="inline-flex bg-slate-100 border border-slate-200 rounded-md p-0.5 text-[10px] font-extrabold">
+                  <button
+                    type="button"
+                    onClick={() => onChangeFilter({ categoryMatchMode: 'AND' })}
+                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
+                      filter.categoryMatchMode === 'AND'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    かつ(AND)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => onChangeFilter({ categoryMatchMode: 'OR' })}
+                    className={`px-1.5 py-0.5 rounded cursor-pointer ${
+                      filter.categoryMatchMode === 'OR'
+                        ? 'bg-indigo-600 text-white'
+                        : 'text-slate-600 hover:text-slate-900'
+                    }`}
+                  >
+                    または(OR)
+                  </button>
+                </div>
+                {activeCategoryKeys.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => toggleCategory('all')}
+                    className="text-[10px] font-bold text-slate-500 hover:text-red-600 cursor-pointer"
+                  >
+                    解除
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {activeCategoryKeys.length > 0 && (
+              <div className="text-[10px] text-indigo-800 font-bold mb-1.5 truncate">
+                選択中:{' '}
+                {activeCategoryKeys
+                  .map((k) => getCategoryDef(k).label)
+                  .join(filter.categoryMatchMode === 'AND' ? ' かつ ' : ' または ')}
+              </div>
+            )}
 
             {showFuncCats && (
-              <div className="space-y-2 mt-1">
+              <div className="space-y-2 mt-1.5">
                 {CATEGORY_GROUPS.map((grp) => {
                   const defs = ALL_CATEGORIES.filter((c) => c.group === grp.key);
                   return (
@@ -535,21 +616,16 @@ export function FilterSidebar({
                       <div className="flex flex-wrap gap-1">
                         {defs.map((def) => {
                           const cnt = catCounts[def.key] ?? 0;
-                          const active = filter.categoryKey === def.key;
+                          const active =
+                            def.key === 'all'
+                              ? activeCategoryKeys.length === 0
+                              : activeCategoryKeys.includes(def.key);
                           return (
                             <button
                               key={def.key}
                               type="button"
-                              onClick={() => {
-                                const patch: Partial<FilterState> = { categoryKey: def.key };
-                                if (def.key === 'suspended') {
-                                  patch.statusFilter = 'suspended';
-                                } else if (filter.categoryKey === 'suspended' && filter.statusFilter === 'suspended') {
-                                  patch.statusFilter = 'all';
-                                }
-                                onChangeFilter(patch);
-                                setVisibleLimit(80);
-                              }}
+                              onClick={() => toggleCategory(def.key)}
+                              aria-pressed={active}
                               className={`px-2 py-1 rounded-lg text-[11px] font-semibold border transition cursor-pointer ${
                                 active
                                   ? def.key === 'suspended'

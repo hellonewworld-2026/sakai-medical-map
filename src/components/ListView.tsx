@@ -13,16 +13,17 @@ import {
   Search,
   ShieldAlert,
   SlidersHorizontal,
+  X,
 } from 'lucide-react';
 import type { Facility, FilterState } from '../types/medical';
 import {
-  ALL_CATEGORIES,
   badgeColorClasses,
-  CATEGORY_GROUPS,
-  DEPT_GROUPS,
+  DEPT_GROUP_MAP,
+  getCategoryDef,
   labelToCategoryKey,
   WARD_ORDER,
 } from '../constants/categories';
+import { MultiCategoryButton, MultiDepartmentButton } from './MultiFilterPopover';
 
 interface ListViewProps {
   facilities: Facility[];
@@ -61,10 +62,16 @@ export function ListView({
   const totalWardMatched = Object.values(wardCounts).reduce((a, b) => a + b, 0);
   const visible = facilities.slice(0, pageSize);
 
+  const activeCatKeys = filter.categoryKeys.filter((k) => k && k !== 'all');
   const activeFilterCount =
-    (filter.categoryKey !== 'all' ? 1 : 0) +
-    (filter.selectedDeptGroups.length > 0 ? 1 : 0) +
+    activeCatKeys.length +
+    filter.selectedDeptGroups.length +
     (filter.statusFilter !== 'all' ? 1 : 0);
+
+  const handlePatchAndResetPage = (patch: Partial<FilterState>) => {
+    onChangeFilter(patch);
+    setPageSize(100);
+  };
 
   return (
     <div className="flex-1 flex flex-col min-h-0 min-w-0 w-full overflow-hidden bg-slate-50">
@@ -100,65 +107,37 @@ export function ListView({
           </button>
         </div>
 
-        {/* Mobile Expandable Selects & Export Buttons */}
+        {/* Mobile Expandable Multi-Select Filters & Export Buttons */}
         {mobileToolsOpen && (
           <div className="lg:hidden space-y-2 pt-1.5 border-t border-slate-100">
-            <div className="grid grid-cols-1 sm:grid-cols-3 gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <MultiCategoryButton
+                filter={filter}
+                resultCount={facilities.length}
+                onChangeFilter={handlePatchAndResetPage}
+              />
+              <MultiDepartmentButton
+                filter={filter}
+                resultCount={facilities.length}
+                onChangeFilter={handlePatchAndResetPage}
+              />
               <select
-                value={filter.categoryKey}
+                value={filter.statusFilter}
                 onChange={(e) => {
-                  onChangeFilter({ categoryKey: e.target.value });
-                  setPageSize(100);
+                  const st = e.target.value as FilterState['statusFilter'];
+                  const patch: Partial<FilterState> = { statusFilter: st };
+                  if (st === 'active' && activeCatKeys.includes('suspended')) {
+                    patch.categoryKeys = activeCatKeys.filter((k) => k !== 'suspended');
+                  }
+                  handlePatchAndResetPage(patch);
                 }}
-                aria-label="カテゴリ選択"
-                className="w-full min-w-0 px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800"
+                aria-label="稼働状況選択"
+                className="px-2 py-2 rounded-lg border border-amber-200 bg-amber-50/60 text-xs font-bold text-amber-900"
               >
-                {CATEGORY_GROUPS.map((grp) => (
-                  <optgroup key={grp.key} label={grp.title}>
-                    {ALL_CATEGORIES.filter((c) => c.group === grp.key).map((c) => (
-                      <option key={c.key} value={c.key}>
-                        {c.label}
-                      </option>
-                    ))}
-                  </optgroup>
-                ))}
+                <option value="all">すべて（休止含）</option>
+                <option value="active">現存のみ</option>
+                <option value="suspended">休止のみ</option>
               </select>
-
-              <div className="grid grid-cols-2 gap-1.5 sm:contents">
-                <select
-                  value={filter.selectedDeptGroups[0] || ''}
-                  onChange={(e) => {
-                    onChangeFilter({ selectedDeptGroups: e.target.value ? [e.target.value] : [] });
-                    setPageSize(100);
-                  }}
-                  aria-label="診療科選択"
-                  className="w-full min-w-0 px-2 py-2 rounded-xl border border-blue-200 bg-blue-50/50 text-xs font-bold text-blue-900"
-                >
-                  <option value="">すべての診療科</option>
-                  {DEPT_GROUPS.map((g) => (
-                    <option key={g.key} value={g.key}>
-                      {g.label}
-                    </option>
-                  ))}
-                </select>
-
-                <select
-                  value={filter.statusFilter}
-                  onChange={(e) => {
-                    const st = e.target.value as FilterState['statusFilter'];
-                    const patch: Partial<FilterState> = { statusFilter: st };
-                    if (st === 'active' && filter.categoryKey === 'suspended') patch.categoryKey = 'all';
-                    onChangeFilter(patch);
-                    setPageSize(100);
-                  }}
-                  aria-label="稼働状況選択"
-                  className="w-full min-w-0 px-2 py-2 rounded-xl border border-amber-200 bg-amber-50/60 text-xs font-bold text-amber-900"
-                >
-                  <option value="all">すべて（休止含）</option>
-                  <option value="active">現存のみ</option>
-                  <option value="suspended">休止のみ</option>
-                </select>
-              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-1.5">
@@ -208,51 +187,27 @@ export function ListView({
 
         {/* Desktop Full Toolbar */}
         <div className="hidden lg:flex flex-wrap items-center gap-2 min-w-0">
-          <select
-            value={filter.categoryKey}
-            onChange={(e) => {
-              onChangeFilter({ categoryKey: e.target.value });
-              setPageSize(100);
-            }}
-            aria-label="カテゴリ選択"
-            className="px-2.5 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-800 max-w-full"
-          >
-            {CATEGORY_GROUPS.map((grp) => (
-              <optgroup key={grp.key} label={grp.title}>
-                {ALL_CATEGORIES.filter((c) => c.group === grp.key).map((c) => (
-                  <option key={c.key} value={c.key}>
-                    {c.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <MultiCategoryButton
+            filter={filter}
+            resultCount={facilities.length}
+            onChangeFilter={handlePatchAndResetPage}
+          />
 
-          <select
-            value={filter.selectedDeptGroups[0] || ''}
-            onChange={(e) => {
-              onChangeFilter({ selectedDeptGroups: e.target.value ? [e.target.value] : [] });
-              setPageSize(100);
-            }}
-            aria-label="診療科選択"
-            className="px-2.5 py-2 rounded-xl border border-blue-200 bg-blue-50/50 text-xs font-bold text-blue-900 max-w-full"
-          >
-            <option value="">すべての診療科</option>
-            {DEPT_GROUPS.map((g) => (
-              <option key={g.key} value={g.key}>
-                診療科: {g.label}
-              </option>
-            ))}
-          </select>
+          <MultiDepartmentButton
+            filter={filter}
+            resultCount={facilities.length}
+            onChangeFilter={handlePatchAndResetPage}
+          />
 
           <select
             value={filter.statusFilter}
             onChange={(e) => {
               const st = e.target.value as FilterState['statusFilter'];
               const patch: Partial<FilterState> = { statusFilter: st };
-              if (st === 'active' && filter.categoryKey === 'suspended') patch.categoryKey = 'all';
-              onChangeFilter(patch);
-              setPageSize(100);
+              if (st === 'active' && activeCatKeys.includes('suspended')) {
+                patch.categoryKeys = activeCatKeys.filter((k) => k !== 'suspended');
+              }
+              handlePatchAndResetPage(patch);
             }}
             aria-label="稼働状況選択"
             className="px-2.5 py-2 rounded-xl border border-amber-200 bg-amber-50/60 text-xs font-bold text-amber-900 max-w-full"
@@ -342,6 +297,52 @@ export function ListView({
             );
           })}
         </div>
+
+        {/* Active Compound Filter Chips */}
+        {(activeCatKeys.length > 0 || filter.selectedDeptGroups.length > 0) && (
+          <div className="flex flex-wrap items-center gap-1.5 text-[11px] pt-0.5">
+            {activeCatKeys.length > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-1">
+                <span className="font-extrabold text-indigo-800">
+                  区分({filter.categoryMatchMode === 'AND' ? 'かつ' : 'または'}):
+                </span>
+                {activeCatKeys.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() => handlePatchAndResetPage({ categoryKeys: activeCatKeys.filter((x) => x !== k) })}
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-900 border border-indigo-200 font-bold cursor-pointer hover:bg-indigo-200"
+                  >
+                    <span>{getCategoryDef(k).label}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                ))}
+              </div>
+            )}
+            {filter.selectedDeptGroups.length > 0 && (
+              <div className="inline-flex flex-wrap items-center gap-1">
+                <span className="font-extrabold text-blue-800">
+                  診療科({filter.deptMatchMode === 'AND' ? 'かつ' : 'または'}):
+                </span>
+                {filter.selectedDeptGroups.map((k) => (
+                  <button
+                    key={k}
+                    type="button"
+                    onClick={() =>
+                      handlePatchAndResetPage({
+                        selectedDeptGroups: filter.selectedDeptGroups.filter((x) => x !== k),
+                      })
+                    }
+                    className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 border border-blue-200 font-bold cursor-pointer hover:bg-blue-200"
+                  >
+                    <span>{DEPT_GROUP_MAP[k]?.shortLabel || k}</span>
+                    <X className="w-3 h-3" />
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
       </div>
 
       {/* Content */}
@@ -444,7 +445,10 @@ export function ListView({
                           <button
                             key={l}
                             type="button"
-                            onClick={() => onChangeFilter({ categoryKey: labelToCategoryKey(l) })}
+                            onClick={() => {
+                              const k = labelToCategoryKey(l);
+                              handlePatchAndResetPage({ categoryKeys: k && k !== 'all' ? [k] : [] });
+                            }}
                             className={`text-[10px] font-bold px-1.5 py-0.5 rounded border text-left break-words cursor-pointer ${badgeColorClasses(l)}`}
                           >
                             {l}
@@ -550,7 +554,10 @@ export function ListView({
                             <button
                               key={l}
                               type="button"
-                              onClick={() => onChangeFilter({ categoryKey: labelToCategoryKey(l) })}
+                              onClick={() => {
+                              const k = labelToCategoryKey(l);
+                              handlePatchAndResetPage({ categoryKeys: k && k !== 'all' ? [k] : [] });
+                            }}
                               className={`text-[10px] font-bold px-1.5 py-0.5 rounded border cursor-pointer hover:brightness-95 ${badgeColorClasses(l)}`}
                             >
                               {l}

@@ -26,13 +26,26 @@ export function haversineMeters(lat1: number, lng1: number, lat2: number, lng2: 
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
 }
 
-export function matchesStatus(f: Facility, statusFilter: StatusFilter, categoryKey?: string): boolean {
-  if (categoryKey === 'suspended') {
+export function matchesStatus(f: Facility, statusFilter: StatusFilter, categoryKeys?: string[]): boolean {
+  if (categoryKeys && categoryKeys.includes('suspended')) {
     return f.status === '休止';
   }
   if (statusFilter === 'active') return f.status !== '休止';
   if (statusFilter === 'suspended') return f.status === '休止';
   return true;
+}
+
+export function matchesCategories(
+  f: Facility,
+  categoryKeys: string[],
+  mode: 'AND' | 'OR' = 'AND'
+): boolean {
+  const effective = categoryKeys.filter((k) => k && k !== 'all');
+  if (effective.length === 0) return true;
+  if (mode === 'OR') {
+    return effective.some((k) => getCategoryDef(k).match(f));
+  }
+  return effective.every((k) => getCategoryDef(k).match(f));
 }
 
 export function matchesSpatialFilters(f: Facility, filter: FilterState): boolean {
@@ -79,7 +92,7 @@ export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCa
     if (!filter.selectedTiers.includes(lk)) {
       return false;
     }
-  } else if (!matchesStatus(f, filter.statusFilter, filter.categoryKey)) {
+  } else if (!matchesStatus(f, filter.statusFilter, filter.categoryKeys)) {
     return false;
   }
   if (!matchesSpatialFilters(f, filter)) {
@@ -89,8 +102,7 @@ export function matchesWithoutWard(f: Facility, filter: FilterState, standardsCa
     return false;
   }
 
-  const cat = getCategoryDef(filter.categoryKey);
-  if (cat && !cat.match(f)) {
+  if (!matchesCategories(f, filter.categoryKeys, filter.categoryMatchMode)) {
     return false;
   }
 
@@ -180,15 +192,21 @@ export function formatDistanceJp(meters: number): string {
 export function describeFilterSummary(filter: FilterState, standardsCatalog?: string[]): string {
   const parts: string[] = [];
   parts.push(filter.selectedWard === 'all' ? '堺市全域（全7区）' : `堺市 ${filter.selectedWard}`);
-  parts.push(getCategoryDef(filter.categoryKey).label);
-  if (filter.categoryKey !== 'suspended') {
+  const activeCats = filter.categoryKeys.filter((k) => k && k !== 'all');
+  if (activeCats.length === 0) {
+    parts.push('全医科施設');
+  } else {
+    const catNames = activeCats.map((k) => getCategoryDef(k).label);
+    parts.push(catNames.join(filter.categoryMatchMode === 'OR' ? ' または ' : ' かつ '));
+  }
+  if (!activeCats.includes('suspended')) {
     if (filter.statusFilter === 'active') parts.push('現存のみ');
     else if (filter.statusFilter === 'suspended') parts.push('休止のみ');
     else parts.push('現存・休止すべて');
   }
   if (filter.selectedDeptGroups.length > 0) {
     const names = filter.selectedDeptGroups.map((k) => DEPT_GROUP_MAP[k]?.shortLabel || k);
-    parts.push(`診療科: ${names.join(filter.deptMatchMode === 'AND' ? ' かつ ' : '・')}`);
+    parts.push(`診療科: ${names.join(filter.deptMatchMode === 'AND' ? ' かつ ' : ' または ')}`);
   }
   if (filter.hoursFilters && filter.hoursFilters.length > 0) {
     const hNames = filter.hoursFilters.map(

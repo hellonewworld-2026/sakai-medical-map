@@ -26,8 +26,17 @@ export function parseStateFromUrl(): ParsedUrlState {
   const ward = params.get('ward');
   if (ward) filterPatch.selectedWard = ward;
 
-  const cat = params.get('cat');
-  if (cat) filterPatch.categoryKey = cat;
+  const cats = params.get('cats');
+  const legacyCat = params.get('cat');
+  if (cats) {
+    const arr = cats.split(',').filter((x) => x && x !== 'all');
+    if (arr.length > 0) filterPatch.categoryKeys = arr;
+  } else if (legacyCat && legacyCat !== 'all') {
+    filterPatch.categoryKeys = [legacyCat];
+  }
+
+  const cmode = params.get('cmode');
+  if (cmode === 'AND' || cmode === 'OR') filterPatch.categoryMatchMode = cmode;
 
   const tiers = params.get('tiers');
   if (tiers) {
@@ -87,7 +96,9 @@ export function buildShareableUrl(
 
   if (activeTab !== 'map') p.set('tab', activeTab);
   if (filter.selectedWard !== 'all') p.set('ward', filter.selectedWard);
-  if (filter.categoryKey !== 'all') p.set('cat', filter.categoryKey);
+  const activeCats = filter.categoryKeys.filter((k) => k && k !== 'all');
+  if (activeCats.length > 0) p.set('cats', activeCats.join(','));
+  if (activeCats.length >= 2 && filter.categoryMatchMode === 'OR') p.set('cmode', 'OR');
   if (filter.selectedTiers && filter.selectedTiers.length > 0) p.set('tiers', filter.selectedTiers.join(','));
   if (filter.selectedDeptGroups.length > 0) p.set('depts', filter.selectedDeptGroups.join(','));
   if (filter.deptMatchMode === 'AND') p.set('dmode', 'AND');

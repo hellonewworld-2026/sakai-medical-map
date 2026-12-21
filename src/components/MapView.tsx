@@ -29,11 +29,8 @@ import type {
   StatusFilter,
 } from '../types/medical';
 import {
-  ALL_CATEGORIES,
-  CATEGORY_GROUPS,
   computeTier,
   DEPT_GROUP_MAP,
-  DEPT_GROUPS,
   getCategoryDef,
   TIER_LEGEND,
   TIER_STYLE_MAP,
@@ -45,6 +42,7 @@ import { formatDistanceJp } from '../utils/filters';
 import { HAZARD_LAYERS, type WardsGeoJson } from '../utils/mapRenderer';
 import { fetchValhallaIsochrone, type RouteResult } from '../utils/routing';
 import type { RouteOrigin } from './RoutePanel';
+import { MultiCategoryButton, MultiDepartmentButton } from './MultiFilterPopover';
 
 interface MapViewProps {
   facilities: Facility[];
@@ -871,7 +869,13 @@ export function MapView({
     setIsoPickMode(false);
   };
 
-  const catLabel = getCategoryDef(filter.categoryKey).label;
+  const activeCatKeys = filter.categoryKeys.filter((k) => k && k !== 'all');
+  const catLabel =
+    activeCatKeys.length === 0
+      ? '全医科施設'
+      : activeCatKeys.length === 1
+      ? getCategoryDef(activeCatKeys[0]).label
+      : `${getCategoryDef(activeCatKeys[0]).label}他${activeCatKeys.length - 1}件`;
   const deptPill =
     filter.selectedDeptGroups.length > 0
       ? `・${filter.selectedDeptGroups.map((k) => DEPT_GROUP_MAP[k]?.shortLabel || k).slice(0, 2).join('/')}${
@@ -881,7 +885,7 @@ export function MapView({
 
   const hasAnyFilter =
     filter.selectedWard !== 'all' ||
-    filter.categoryKey !== 'all' ||
+    activeCatKeys.length > 0 ||
     (filter.selectedTiers && filter.selectedTiers.length > 0) ||
     filter.statusFilter !== 'all' ||
     filter.selectedDeptGroups.length > 0 ||
@@ -979,54 +983,19 @@ export function MapView({
 
         {/* Row 2: Direct On-Map Filter Controls */}
         <div className="pointer-events-auto bg-white/95 backdrop-blur border border-slate-200 rounded-xl px-1.5 py-1 shadow-md flex items-center gap-1.5 overflow-x-auto no-scrollbar max-w-full">
-          <select
-            aria-label="マップ上から診療科で絞り込み"
-            value={filter.selectedDeptGroups[0] || ''}
-            onChange={(e) => onChangeFilter({ selectedDeptGroups: e.target.value ? [e.target.value] : [] })}
-            className={`px-2 py-1 rounded-lg text-[11.5px] font-bold border cursor-pointer max-w-[140px] ${
-              filter.selectedDeptGroups.length > 0
-                ? 'bg-blue-600 text-white border-blue-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            <option value="" className="text-slate-800 bg-white">
-              診療科: すべて
-            </option>
-            {DEPT_GROUPS.map((g) => (
-              <option key={g.key} value={g.key} className="text-slate-800 bg-white">
-                {g.shortLabel}
-              </option>
-            ))}
-          </select>
+          <MultiDepartmentButton
+            filter={filter}
+            resultCount={facilities.length}
+            onChangeFilter={onChangeFilter}
+            compact
+          />
 
-          <select
-            aria-label="マップ上から区分・機能で絞り込み"
-            value={filter.categoryKey}
-            onChange={(e) => {
-              const key = e.target.value;
-              const patch: Partial<FilterState> = { categoryKey: key };
-              if (key === 'suspended') patch.statusFilter = 'suspended';
-              else if (filter.categoryKey === 'suspended' && filter.statusFilter === 'suspended') {
-                patch.statusFilter = 'all';
-              }
-              onChangeFilter(patch);
-            }}
-            className={`px-2 py-1 rounded-lg text-[11.5px] font-bold border cursor-pointer max-w-[155px] ${
-              filter.categoryKey !== 'all'
-                ? 'bg-indigo-600 text-white border-indigo-600'
-                : 'bg-slate-50 text-slate-700 border-slate-200 hover:bg-slate-100'
-            }`}
-          >
-            {CATEGORY_GROUPS.map((grp) => (
-              <optgroup key={grp.key} label={grp.title} className="text-slate-800 bg-white">
-                {ALL_CATEGORIES.filter((c) => c.group === grp.key).map((c) => (
-                  <option key={c.key} value={c.key} className="text-slate-800 bg-white">
-                    {c.label}
-                  </option>
-                ))}
-              </optgroup>
-            ))}
-          </select>
+          <MultiCategoryButton
+            filter={filter}
+            resultCount={facilities.length}
+            onChangeFilter={onChangeFilter}
+            compact
+          />
 
           <select
             aria-label="マップ上から稼働状況で絞り込み"
@@ -1034,7 +1003,9 @@ export function MapView({
             onChange={(e) => {
               const st = e.target.value as StatusFilter;
               const patch: Partial<FilterState> = { statusFilter: st };
-              if (st === 'active' && filter.categoryKey === 'suspended') patch.categoryKey = 'all';
+              if (st === 'active' && activeCatKeys.includes('suspended')) {
+                patch.categoryKeys = activeCatKeys.filter((k) => k !== 'suspended');
+              }
               onChangeFilter(patch);
             }}
             className={`px-2 py-1 rounded-lg text-[11.5px] font-bold border cursor-pointer ${

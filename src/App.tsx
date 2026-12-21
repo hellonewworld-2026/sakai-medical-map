@@ -30,7 +30,8 @@ import { usePwaInstall } from './hooks/usePwaInstall';
 
 const DEFAULT_FILTER: FilterState = {
   selectedWard: 'all',
-  categoryKey: 'all',
+  categoryKeys: [],
+  categoryMatchMode: 'AND',
   selectedTiers: [],
   selectedDeptGroups: [],
   deptMatchMode: 'OR',
@@ -539,7 +540,7 @@ export function App() {
                 onToggleCompare={handleToggleCompare}
                 onJumpCategory={(catKey) => {
                   setSelectedCode(null);
-                  patchFilter({ categoryKey: catKey });
+                  patchFilter({ categoryKeys: catKey && catKey !== 'all' ? [catKey] : [] });
                   setActiveTab('list');
                 }}
                 onSearchDepartment={(deptName) => {
@@ -582,7 +583,7 @@ export function App() {
             filter={filter}
             history={history}
             onJumpDept={(deptKey) => {
-              patchFilter({ selectedDeptGroups: [deptKey], categoryKey: 'all', searchQuery: '' });
+              patchFilter({ selectedDeptGroups: [deptKey], categoryKeys: [], searchQuery: '' });
               setActiveTab('map');
             }}
             onJumpWard={(ward) => {
@@ -594,7 +595,7 @@ export function App() {
                 ...prev,
                 selectedWard: ward,
                 selectedDeptGroups: [deptKey],
-                categoryKey: 'all',
+                categoryKeys: [],
                 searchQuery: '',
               }));
               setZoomTrigger((prev) => ({ ward, seq: prev.seq + 1 }));
