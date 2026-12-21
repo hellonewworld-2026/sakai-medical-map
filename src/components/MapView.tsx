@@ -40,7 +40,7 @@ import {
   WARD_ORDER,
 } from '../constants/categories';
 import { formatDistanceJp } from '../utils/filters';
-import { HAZARD_LAYERS, type WardsGeoJson } from '../utils/mapRenderer';
+import { HAZARD_LAYERS, type SchoolDistrictGeoJson, type WardsGeoJson } from '../utils/mapRenderer';
 import { fetchValhallaIsochrone, type RouteResult } from '../utils/routing';
 import type { RouteOrigin } from './RoutePanel';
 import {
@@ -53,6 +53,8 @@ interface MapViewProps {
   facilities: Facility[];
   allFacilities: Facility[];
   schoolDistricts?: SchoolDistrictMeta;
+  elementaryGeo?: SchoolDistrictGeoJson | null;
+  juniorHighGeo?: SchoolDistrictGeoJson | null;
   communityCare: CommunityCareFacility[];
   wardsGeo: WardsGeoJson | null;
   filter: FilterState;
@@ -141,6 +143,8 @@ export function MapView({
   facilities,
   allFacilities,
   schoolDistricts,
+  elementaryGeo,
+  juniorHighGeo,
   communityCare,
   wardsGeo,
   filter,
@@ -180,6 +184,8 @@ export function MapView({
   const wardGeoLayerRef = useRef<L.GeoJSON | null>(null);
   const wardLayerMapRef = useRef<Record<string, L.Layer>>({});
   const wardLabelsLayerRef = useRef<L.LayerGroup | null>(null);
+  const schoolDistrictLayerRef = useRef<L.LayerGroup | null>(null);
+  const lastSchoolBoundsKeyRef = useRef<string>('');
   const communityLayerRef = useRef<L.LayerGroup | null>(null);
   const isochroneLayerRef = useRef<L.LayerGroup | null>(null);
   const routeLayerRef = useRef<L.LayerGroup | null>(null);
@@ -199,6 +205,9 @@ export function MapView({
   const [viewportLock, setViewportLock] = useState(false);
   const [layerMenuOpen, setLayerMenuOpen] = useState(false);
   const [mobileLegendOpen, setMobileLegendOpen] = useState(false);
+  const [schoolBoundaryOverlayMode, setSchoolBoundaryOverlayMode] = useState<'none' | 'elementary' | 'junior_high'>(
+    'none'
+  );
 
   const onSelectWardRef = useRef(onSelectWard);
   const onSelectFacilityRef = useRef(onSelectFacility);
@@ -327,6 +336,7 @@ export function MapView({
 
     L.control.scale({ imperial: false, position: 'bottomright' }).addTo(map);
     wardLabelsLayerRef.current = L.layerGroup().addTo(map);
+    schoolDistrictLayerRef.current = L.layerGroup().addTo(map);
     isochroneLayerRef.current = L.layerGroup().addTo(map);
     radiusLayerRef.current = L.layerGroup().addTo(map);
     communityLayerRef.current = L.layerGroup().addTo(map);
@@ -512,6 +522,130 @@ export function MapView({
       L.marker(pos, { icon, interactive: false }).addTo(labelsLayer);
     });
   }, [filter.selectedWard, wardCounts, wardColorFill, hazards.length]);
+
+  // Render School District Boundary Lines (auto-outlined when filtering by 校区 + optional all-district grid)
+  useEffect(() => {
+    const map = mapRef.current;
+    const layer = schoolDistrictLayerRef.current;
+    if (!map || !layer) return;
+    layer.clearLayers();
+
+    const selectedList = filter.selectedSchoolDistricts || [];
+    const sdType = filter.schoolDistrictType || 'elementary';
+    const isJh = sdType === 'junior_high';
+    const activeGeo = isJh ? juniorHighGeo : elementaryGeo;
+
+    // 1. Optional all-district thin reference grid from Layer menu
+    if (schoolBoundaryOverlayMode !== 'none') {
+      const refGeo = schoolBoundaryOverlayMode === 'junior_high' ? juniorHighGeo : elementaryGeo;
+      if (refGeo) {
+        const refIsJh = schoolBoundaryOverlayMode === 'junior_high';
+        L.geoJSON(refGeo as unknown as GeoJSON.GeoJsonObject, {
+          style: (feat) => {
+            const name = feat?.properties?.name || '';
+            const isSelected = sdType === schoolBoundaryOverlayMode && selectedList.includes(name);
+            return {
+              color: refIsJh ? '#0f766e' : '#059669',
+              weight: isSelected ? 0 : 1.3,
+              dashArray: '4 4',
+              opacity: isSelected ? 0 : 0.65,
+              fillColor: refIsJh ? '#14b8a6' : '#10b981',
+              fillOpacity: 0.02,
+            };
+          },
+          onEachFeature: (feat, lyr) => {
+            const name = feat.properties?.name;
+            if (!name) return;
+            lyr.bindTooltip(`${name}区（クリックで絞込）`, { sticky: true, direction: 'top' });
+            lyr.on('click', (e: L.LeafletMouseEvent) => {
+              if (pickingRouteOriginRef.current || isoPickModeRef.current || radiusPickModeRef.current) return;
+              L.DomEvent.stopPropagation(e);
+              const targetType = schoolBoundaryOverlayMode;
+              const cur = sdType === targetType ? selectedList : [];
+              const next = cur.includes(name) ? cur.filter((x) => x !== name) : [...cur, name];
+              onChangeFilterRef.current({
+                schoolDistrictType: targetType,
+                selectedSchoolDistricts: next,
+              });
+            });
+          },
+        }).addTo(layer);
+      }
+    }
+
+    // 2. Highlighted boundary outline for selected school district(s)
+    if (selectedList.length > 0 && activeGeo) {
+      const selectedFeats = activeGeo.features.filter((f) => selectedList.includes(f.properties.name));
+      if (selectedFeats.length > 0) {
+        const fc = { type: 'FeatureCollection', features: selectedFeats } as unknown as GeoJSON.GeoJsonObject;
+        const strokeColor = isJh ? '#0f766e' : '#059669';
+        const fillColor = isJh ? '#14b8a6' : '#10b981';
+
+        // Outer white halo for crisp contrast over basemaps & hazard overlays
+        L.geoJSON(fc, {
+          interactive: false,
+          style: {
+            color: '#ffffff',
+            weight: 7,
+            opacity: 0.92,
+            fillOpacity: 0,
+            lineJoin: 'round',
+            lineCap: 'round',
+          },
+        }).addTo(layer);
+
+        // Vivid inner boundary line + subtle tint
+        const highlightLayer = L.geoJSON(fc, {
+          interactive: false,
+          style: {
+            color: strokeColor,
+            weight: 3.5,
+            opacity: 1,
+            fillColor,
+            fillOpacity: 0.12,
+            lineJoin: 'round',
+            lineCap: 'round',
+          },
+        }).addTo(layer);
+
+        // Floating pill label for each selected school district
+        selectedFeats.forEach((feat) => {
+          const c = feat.properties.center;
+          if (!c || c.length !== 2) return;
+          const icon = L.divIcon({
+            className: '',
+            html: `<div class="school-district-map-label ${isJh ? 'school-district-map-label-jh' : ''}">${feat.properties.name}区</div>`,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          });
+          L.marker([c[0], c[1]], { icon, interactive: false }).addTo(layer);
+        });
+
+        // Auto-zoom smoothly to the selected school district(s) when selection changes
+        const boundsKey = `${sdType}:${[...selectedList].sort().join(',')}`;
+        if (lastSchoolBoundsKeyRef.current !== boundsKey) {
+          lastSchoolBoundsKeyRef.current = boundsKey;
+          const b = highlightLayer.getBounds();
+          if (b.isValid()) {
+            const isMobile = typeof window !== 'undefined' && window.innerWidth < 1024;
+            map.fitBounds(b, {
+              paddingTopLeft: isMobile ? [24, 108] : [48, 100],
+              paddingBottomRight: isMobile ? [24, 96] : [56, 56],
+              maxZoom: 15,
+            });
+          }
+        }
+      }
+    } else {
+      lastSchoolBoundsKeyRef.current = '';
+    }
+  }, [
+    elementaryGeo,
+    juniorHighGeo,
+    filter.selectedSchoolDistricts,
+    filter.schoolDistrictType,
+    schoolBoundaryOverlayMode,
+  ]);
 
   // Render Community Care Overlay (Pharmacies / Visiting Nursing / Dental)
   useEffect(() => {
@@ -1388,6 +1522,33 @@ export function MapView({
               >
                 {wardColorFill ? 'ON' : 'OFF（境界線のみ）'}
               </button>
+            </div>
+
+            {/* School District Boundary Reference Overlay */}
+            <div className="pt-2 border-t border-slate-100 space-y-1.5">
+              <div className="font-extrabold text-slate-900 text-[11px]">通学校区の境界線（全校区表示）</div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    { id: 'none', label: '選択時のみ' },
+                    { id: 'elementary', label: '小学校区' },
+                    { id: 'junior_high', label: '中学校区' },
+                  ] as const
+                ).map((opt) => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setSchoolBoundaryOverlayMode(opt.id)}
+                    className={`px-1.5 py-1 rounded-lg text-[10.5px] font-bold border cursor-pointer ${
+                      schoolBoundaryOverlayMode === opt.id
+                        ? 'bg-emerald-600 border-emerald-600 text-white'
+                        : 'bg-slate-50 border-slate-200 text-slate-600 hover:bg-emerald-50'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}

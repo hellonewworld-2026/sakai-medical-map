@@ -2,7 +2,7 @@ import PptxGenJS from 'pptxgenjs';
 import type { ChoroplethMode, DatasetMeta, Facility, FilterState, HazardLayerId, PageOrientation } from '../types/medical';
 import { DEPT_GROUPS, WARD_ORDER } from '../constants/categories';
 import { describeFilterSummary, formatDateJp, matchesStatus } from './filters';
-import { renderMapSnapshotDataUrl, type WardsGeoJson } from './mapRenderer';
+import { renderMapSnapshotDataUrl, type SchoolDistrictGeoJson, type WardsGeoJson } from './mapRenderer';
 
 export interface ExportOptions {
   title: string;
@@ -25,6 +25,7 @@ export interface ExportOptions {
   hazardOpacity?: number;
   hazardHighContrast?: boolean;
   wardColorFill?: boolean;
+  schoolDistrictGeo?: SchoolDistrictGeoJson | null;
   choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
 }
 
@@ -305,6 +306,9 @@ export async function generatePowerPointDeck(
       hazardOpacity: options.hazardOpacity,
       hazardHighContrast: options.hazardHighContrast,
       wardColorFill: options.wardColorFill,
+      schoolDistrictGeo: options.schoolDistrictGeo,
+      selectedSchoolDistricts: filter.selectedSchoolDistricts,
+      schoolDistrictType: filter.schoolDistrictType,
     });
 
     const s = pptx.addSlide();

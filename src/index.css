@@ -34,6 +34,25 @@ body,
   text-align: center;
 }
 
+.school-district-map-label {
+  display: inline-block;
+  background: rgba(6, 95, 70, 0.92);
+  border: 2px solid #ffffff;
+  border-radius: 999px;
+  padding: 2px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  color: #ffffff;
+  white-space: nowrap;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.28);
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+.school-district-map-label-jh {
+  background: rgba(15, 118, 110, 0.92);
+}
+
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }

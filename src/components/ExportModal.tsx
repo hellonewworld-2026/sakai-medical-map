@@ -30,7 +30,12 @@ import { describeFilterSummary, formatDateJp } from '../utils/filters';
 import { generatePowerPointDeck, type ExportOptions } from '../utils/exportPptx';
 import { generatePdfReport } from '../utils/exportPdf';
 import { exportGeoJson, exportMultiSheetExcel } from '../utils/exportData';
-import { HAZARD_LAYERS, renderMapSnapshotDataUrl, type WardsGeoJson } from '../utils/mapRenderer';
+import {
+  HAZARD_LAYERS,
+  renderMapSnapshotDataUrl,
+  type SchoolDistrictGeoJson,
+  type WardsGeoJson,
+} from '../utils/mapRenderer';
 import { WARD_ORDER } from '../constants/categories';
 
 interface ExportModalProps {
@@ -39,6 +44,8 @@ interface ExportModalProps {
   filteredFacilities: Facility[];
   allFacilities: Facility[];
   wardsGeo: WardsGeoJson | null;
+  elementaryGeo?: SchoolDistrictGeoJson | null;
+  juniorHighGeo?: SchoolDistrictGeoJson | null;
   meta: DatasetMeta;
   filter: FilterState;
   hazards: HazardLayerId[];
@@ -56,6 +63,8 @@ export function ExportModal({
   filteredFacilities,
   allFacilities,
   wardsGeo,
+  elementaryGeo,
+  juniorHighGeo,
   meta,
   filter,
   hazards,
@@ -91,6 +100,8 @@ export function ExportModal({
   const filterSummary = describeFilterSummary(filter, standardsCatalog);
   const updatedJp = formatDateJp(meta.updatedAt) || meta.updatedAt;
   const activeHazards = includeHazards ? hazards : [];
+  const activeSchoolGeo =
+    filter.schoolDistrictType === 'junior_high' ? juniorHighGeo || null : elementaryGeo || null;
 
   const applyPreset = (p: ExportPreset) => {
     setPreset(p);
@@ -163,6 +174,9 @@ export function ExportModal({
       hazardOpacity,
       hazardHighContrast,
       wardColorFill,
+      schoolDistrictGeo: activeSchoolGeo,
+      selectedSchoolDistricts: filter.selectedSchoolDistricts,
+      schoolDistrictType: filter.schoolDistrictType,
     })
       .then((url) => {
         if (!cancelled) setPreviewUrl(url);
@@ -186,7 +200,10 @@ export function ExportModal({
     wardColorFill,
     filteredFacilities,
     wardsGeo,
+    activeSchoolGeo,
     filter.selectedWard,
+    filter.selectedSchoolDistricts,
+    filter.schoolDistrictType,
     filterSummary,
   ]);
 
@@ -254,6 +271,7 @@ export function ExportModal({
     hazardOpacity,
     hazardHighContrast,
     wardColorFill,
+    schoolDistrictGeo: activeSchoolGeo,
   });
 
   const handleExportPptx = async () => {
@@ -297,6 +315,9 @@ export function ExportModal({
         hazardOpacity,
         hazardHighContrast,
         wardColorFill,
+        schoolDistrictGeo: activeSchoolGeo,
+        selectedSchoolDistricts: filter.selectedSchoolDistricts,
+        schoolDistrictType: filter.schoolDistrictType,
       });
       const a = document.createElement('a');
       a.href = dataUrl;

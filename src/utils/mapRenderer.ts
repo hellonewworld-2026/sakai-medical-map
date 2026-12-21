@@ -59,6 +59,25 @@ export interface WardsGeoJson {
   features: GeoJsonFeature[];
 }
 
+export interface SchoolDistrictGeoFeature {
+  type: 'Feature';
+  properties: {
+    name: string;
+    ward: string;
+    type: 'elementary' | 'junior_high';
+    center?: [number, number];
+  };
+  geometry: {
+    type: 'Polygon' | 'MultiPolygon';
+    coordinates: number[][][] | number[][][][];
+  };
+}
+
+export interface SchoolDistrictGeoJson {
+  type: 'FeatureCollection';
+  features: SchoolDistrictGeoFeature[];
+}
+
 export interface MapRenderOptions {
   width?: number;
   height?: number;
@@ -71,6 +90,9 @@ export interface MapRenderOptions {
   hazardHighContrast?: boolean;
   wardColorFill?: boolean;
   choropleth?: { mode: ChoroplethMode; wardValues: Record<string, number> };
+  schoolDistrictGeo?: SchoolDistrictGeoJson | null;
+  selectedSchoolDistricts?: string[];
+  schoolDistrictType?: 'elementary' | 'junior_high';
   title?: string;
   subtitle?: string;
 }
@@ -101,14 +123,22 @@ function loadTileImage(url: string): Promise<HTMLImageElement | null> {
   });
 }
 
-function extractBounds(geo: WardsGeoJson, selectedWard: string): { minLat: number; maxLat: number; minLng: number; maxLng: number } {
+function extractBounds(
+  geo: WardsGeoJson,
+  selectedWard: string,
+  selectedSchoolFeats?: SchoolDistrictGeoFeature[]
+): { minLat: number; maxLat: number; minLng: number; maxLng: number } {
   let minLat = 90;
   let maxLat = -90;
   let minLng = 180;
   let maxLng = -180;
 
-  const feats =
-    selectedWard === 'all' ? geo.features : geo.features.filter((f) => f.properties.ward === selectedWard);
+  const feats: { geometry: { type: 'Polygon' | 'MultiPolygon'; coordinates: number[][][] | number[][][][] } }[] =
+    selectedSchoolFeats && selectedSchoolFeats.length > 0
+      ? selectedSchoolFeats
+      : selectedWard === 'all'
+      ? geo.features
+      : geo.features.filter((f) => f.properties.ward === selectedWard);
 
   const visitRing = (ring: number[][]) => {
     for (const pt of ring) {
@@ -132,12 +162,17 @@ function extractBounds(geo: WardsGeoJson, selectedWard: string): { minLat: numbe
   if (minLat > maxLat) {
     return { minLat: 34.44, maxLat: 34.61, minLng: 135.42, maxLng: 135.59 };
   }
+  if (selectedSchoolFeats && selectedSchoolFeats.length > 0) {
+    const padLat = Math.max((maxLat - minLat) * 0.18, 0.002);
+    const padLng = Math.max((maxLng - minLng) * 0.18, 0.0025);
+    return { minLat: minLat - padLat, maxLat: maxLat + padLat, minLng: minLng - padLng, maxLng: maxLng + padLng };
+  }
   return { minLat, maxLat, minLng, maxLng };
 }
 
 /**
  * 印刷・PowerPoint・PDF出力用の高解像度 堺市医療機関マップ画像 (PNG Data URL) を生成する。
- * 国土地理院タイル (CORS対応) + 行政区ポリゴン + 全マーカー + 区ラベル + 凡例を精密描画。
+ * 国土地理院タイル (CORS対応) + 行政区ポリゴン + 選択通学校区境界 + 全マーカー + 区ラベル + 凡例を精密描画。
  */
 export async function renderMapSnapshotDataUrl(
   facilities: Facility[],
@@ -155,7 +190,12 @@ export async function renderMapSnapshotDataUrl(
   ctx.fillStyle = options.basemap === 'blank' ? '#f8fafc' : '#e2e8f0';
   ctx.fillRect(0, 0, width, height);
 
-  const bounds = extractBounds(wardsGeo, options.selectedWard);
+  const selectedSchoolFeats =
+    options.schoolDistrictGeo && options.selectedSchoolDistricts && options.selectedSchoolDistricts.length > 0
+      ? options.schoolDistrictGeo.features.filter((f) => options.selectedSchoolDistricts!.includes(f.properties.name))
+      : [];
+
+  const bounds = extractBounds(wardsGeo, options.selectedWard, selectedSchoolFeats);
   const padX = 80;
   const padY = 64;
   const usableW = width - padX * 2;
@@ -163,7 +203,7 @@ export async function renderMapSnapshotDataUrl(
 
   // Choose optimal Web Mercator zoom level
   let zoom = 12;
-  for (let z = 15; z >= 11; z--) {
+  for (let z = 16; z >= 11; z--) {
     const xSpan = (lngToTileX(bounds.maxLng, z) - lngToTileX(bounds.minLng, z)) * 256;
     const ySpan = (latToTileY(bounds.minLat, z) - latToTileY(bounds.maxLat, z)) * 256;
     if (xSpan <= usableW && ySpan <= usableH) {
@@ -296,6 +336,75 @@ export async function renderMapSnapshotDataUrl(
       drawPoly(feat.geometry.coordinates as number[][][]);
     } else {
       (feat.geometry.coordinates as number[][][][]).forEach(drawPoly);
+    }
+  }
+
+  // 2.5 Draw Selected School District Boundary Lines (white halo + vivid emerald/teal outline + pill label)
+  if (selectedSchoolFeats.length > 0) {
+    const isJh = options.schoolDistrictType === 'junior_high';
+    const strokeCol = isJh ? '#0f766e' : '#059669';
+    const fillCol = isJh ? '#14b8a6' : '#10b981';
+
+    for (const feat of selectedSchoolFeats) {
+      const drawSchoolPoly = (rings: number[][][]) => {
+        ctx.beginPath();
+        for (const ring of rings) {
+          ring.forEach((pt, idx) => {
+            const [x, y] = project(pt[1], pt[0]);
+            if (idx === 0) ctx.moveTo(x, y);
+            else ctx.lineTo(x, y);
+          });
+          ctx.closePath();
+        }
+        ctx.save();
+        ctx.globalAlpha = 0.14;
+        ctx.fillStyle = fillCol;
+        ctx.fill('evenodd');
+        ctx.restore();
+
+        // Outer white halo for crisp contrast on any basemap/hazard layer
+        ctx.save();
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        ctx.strokeStyle = 'rgba(255,255,255,0.92)';
+        ctx.lineWidth = 8;
+        ctx.stroke();
+        // Vivid inner boundary line
+        ctx.strokeStyle = strokeCol;
+        ctx.lineWidth = 4;
+        ctx.stroke();
+        ctx.restore();
+      };
+
+      if (feat.geometry.type === 'Polygon') {
+        drawSchoolPoly(feat.geometry.coordinates as number[][][]);
+      } else {
+        (feat.geometry.coordinates as number[][][][]).forEach(drawSchoolPoly);
+      }
+
+      // Draw centered district badge
+      const c = feat.properties.center;
+      if (c && c.length === 2) {
+        const [cx, cy] = project(c[0], c[1]);
+        const lbl = `${feat.properties.name}区`;
+        ctx.save();
+        ctx.font = '800 18px "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif';
+        const tw = ctx.measureText(lbl).width;
+        const bw = tw + 22;
+        const bh = 28;
+        ctx.fillStyle = strokeCol;
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.roundRect(cx - bw / 2, cy - bh / 2, bw, bh, 14);
+        ctx.fill();
+        ctx.stroke();
+        ctx.fillStyle = '#ffffff';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(lbl, cx, cy + 1);
+        ctx.restore();
+      }
     }
   }
 

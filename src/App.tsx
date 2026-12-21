@@ -15,7 +15,7 @@ import { computeWardCounts, haversineMeters, matchesAllFilters } from './utils/f
 import { buildShareableUrl, parseStateFromUrl } from './utils/urlSync';
 import { exportGeoJson, exportMultiSheetExcel } from './utils/exportData';
 import { computeRoute, SAKAI_HUB_ORIGINS, type RouteResult } from './utils/routing';
-import type { WardsGeoJson } from './utils/mapRenderer';
+import type { SchoolDistrictGeoJson, WardsGeoJson } from './utils/mapRenderer';
 import { Header } from './components/Header';
 import { MapView } from './components/MapView';
 import { FilterSidebar } from './components/FilterSidebar';
@@ -58,6 +58,8 @@ export function App() {
   const [communityCare, setCommunityCare] = useState<CommunityCareFacility[]>([]);
   const [meta, setMeta] = useState<DatasetMeta>(EMPTY_META);
   const [wardsGeo, setWardsGeo] = useState<WardsGeoJson | null>(null);
+  const [elementaryGeo, setElementaryGeo] = useState<SchoolDistrictGeoJson | null>(null);
+  const [juniorHighGeo, setJuniorHighGeo] = useState<SchoolDistrictGeoJson | null>(null);
   const [standardsCatalog, setStandardsCatalog] = useState<string[]>([]);
   const [history, setHistory] = useState<HistoryData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -123,13 +125,15 @@ export function App() {
     let cancelled = false;
     async function boot() {
       try {
-        const [facRes, wardRes, metaRes, stdRes, histRes, commRes] = await Promise.all([
+        const [facRes, wardRes, metaRes, stdRes, histRes, commRes, elGeoRes, jhGeoRes] = await Promise.all([
           fetch('./data/sakai_facilities.json'),
           fetch('./data/sakai_wards.geojson'),
           fetch('./data/metadata.json'),
           fetch('./data/standards_catalog.json').catch(() => null),
           fetch('./data/history.json').catch(() => null),
           fetch('./data/community_care.json').catch(() => null),
+          fetch('./data/sakai_elementary_districts.geojson').catch(() => null),
+          fetch('./data/sakai_junior_high_districts.geojson').catch(() => null),
         ]);
         if (!facRes.ok || !wardRes.ok || !metaRes.ok) {
           throw new Error('公式データファイルの読み込みに失敗しました');
@@ -143,11 +147,15 @@ export function App() {
         const stdData = stdRes && stdRes.ok ? ((await stdRes.json()) as string[]) : [];
         const histData = histRes && histRes.ok ? ((await histRes.json()) as HistoryData) : null;
         const commData = commRes && commRes.ok ? ((await commRes.json()) as CommunityCareFacility[]) : [];
+        const elGeoData = elGeoRes && elGeoRes.ok ? ((await elGeoRes.json()) as SchoolDistrictGeoJson) : null;
+        const jhGeoData = jhGeoRes && jhGeoRes.ok ? ((await jhGeoRes.json()) as SchoolDistrictGeoJson) : null;
 
         if (cancelled) return;
         setFacilities(facData);
         setMeta(metaData);
         setWardsGeo(wardData);
+        setElementaryGeo(elGeoData);
+        setJuniorHighGeo(jhGeoData);
         setStandardsCatalog(Array.isArray(stdData) ? stdData : []);
         setHistory(histData);
         setCommunityCare(Array.isArray(commData) ? commData : []);
@@ -479,6 +487,8 @@ export function App() {
               facilities={filteredFacilities}
               allFacilities={facilities}
               schoolDistricts={meta.schoolDistricts}
+              elementaryGeo={elementaryGeo}
+              juniorHighGeo={juniorHighGeo}
               communityCare={communityCare}
               wardsGeo={wardsGeo}
               filter={filter}
@@ -705,6 +715,8 @@ export function App() {
         filteredFacilities={filteredFacilities}
         allFacilities={facilities}
         wardsGeo={wardsGeo}
+        elementaryGeo={elementaryGeo}
+        juniorHighGeo={juniorHighGeo}
         meta={meta}
         filter={filter}
         hazards={hazards}

@@ -100,7 +100,7 @@ export function DataSourcesModal({ open, meta, onClose }: DataSourcesModalProps)
                 { label: '厚労省：介護サービス情報公表（訪問看護ステーション）', url: meta.sources?.mhlwKaigoPage },
                 { label: '堺市：区域別年齢別人口統計表（公式XLS）', url: meta.sources?.sakaiPopPage },
                 {
-                  label: `堺市教育委員会：市立小・中学校の通学区域（${meta.schoolDistricts?.asOf || '最新'}更新）`,
+                  label: `堺市教育委員会：市立小・中学校の通学区域（${meta.schoolDistricts?.asOf || '最新'}更新）／境界線：国土数値情報A27・A32（統合補正済）`,
                   url: meta.sources?.sakaiSchoolDistrictPage || meta.schoolDistricts?.indexUrl,
                 },
                 { label: '社人研：日本の地域別将来推計人口（2040/2050推計）', url: meta.sources?.ipssFuturePopPage },

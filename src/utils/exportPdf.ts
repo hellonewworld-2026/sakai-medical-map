@@ -264,6 +264,9 @@ export async function generatePdfReport(
       hazardOpacity: options.hazardOpacity,
       hazardHighContrast: options.hazardHighContrast,
       wardColorFill: options.wardColorFill,
+      schoolDistrictGeo: options.schoolDistrictGeo,
+      selectedSchoolDistricts: filter.selectedSchoolDistricts,
+      schoolDistrictType: filter.schoolDistrictType,
       choropleth: options.choropleth,
     });
     const mapImg = await loadImage(mapUrl);
