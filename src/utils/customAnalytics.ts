@@ -133,6 +133,8 @@ export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
       colAxis: 'none',
       metric: 'count',
       sortByTotal: true,
+      sortOrder: 'desc',
+      sortColumnKey: null,
       rowLimit: 0,
       selectedRowKeys: [],
       selectedColKeys: [],
@@ -149,6 +151,8 @@ export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
       colAxis: 'dept_group',
       metric: 'count',
       sortByTotal: false,
+      sortOrder: 'default',
+      sortColumnKey: null,
       rowLimit: 0,
       selectedRowKeys: [],
       selectedColKeys: ['naika', 'shonika', 'seikei', 'hifuka', 'ganka', 'jibika', 'seishin'],
@@ -165,6 +169,8 @@ export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
       colAxis: 'type',
       metric: 'count',
       sortByTotal: false,
+      sortOrder: 'default',
+      sortColumnKey: null,
       rowLimit: 0,
       selectedRowKeys: [],
       selectedColKeys: [],
@@ -181,6 +187,8 @@ export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
       colAxis: 'hours_flag',
       metric: 'count',
       sortByTotal: true,
+      sortOrder: 'desc',
+      sortColumnKey: null,
       rowLimit: 15,
       selectedRowKeys: [],
       selectedColKeys: ['night', 'sat_am', 'sat_pm', 'sun_hol', 'online_care'],
@@ -197,6 +205,8 @@ export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
       colAxis: 'category_tag',
       metric: 'count',
       sortByTotal: false,
+      sortOrder: 'default',
+      sortColumnKey: null,
       rowLimit: 0,
       selectedRowKeys: [],
       selectedColKeys: ['emergency_all', 'home_support', 'dialysis', 'online_care', 'after_hours', 'ped_primary_clinic'],
@@ -213,6 +223,8 @@ export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
       colAxis: 'type',
       metric: 'count',
       sortByTotal: false,
+      sortOrder: 'default',
+      sortColumnKey: null,
       rowLimit: 0,
       selectedRowKeys: [],
       selectedColKeys: [],
@@ -549,34 +561,94 @@ export function buildCustomAnalyticsTable(
   }
 
   // Filter & sort rows
+  const wardPop = meta.population?.wards || {};
+  const cityPop = meta.population?.cityTotal?.total || 805741;
+
   const fixedRowOrder = getFixedOrder(config.rowAxis);
   let rowKeys = Array.from(rowLabels.keys());
   if (config.selectedRowKeys && config.selectedRowKeys.length > 0) {
     const selSet = new Set(config.selectedRowKeys);
     rowKeys = rowKeys.filter((k) => selSet.has(k));
   }
-  if (config.sortByTotal || !fixedRowOrder) {
+
+  const effectiveSortOrder = config.sortOrder ?? (config.sortByTotal ? 'desc' : 'default');
+  const sortColKey = config.sortColumnKey ?? null;
+
+  const getRowSortMetric = (rk: string): number => {
+    const cMap = cellCounts.get(rk) || new Map();
+    const bMap = cellBeds.get(rk) || new Map();
+    if (sortColKey === '__unique__') {
+      return rowFacilitySets.get(rk)?.size || 0;
+    }
+    if (sortColKey === '__beds__') {
+      return rowBedsMap.get(rk) || 0;
+    }
+    if (sortColKey && colKeys.includes(sortColKey)) {
+      const cnt = cMap.get(sortColKey) || 0;
+      if (config.metric === 'total_beds') return bMap.get(sortColKey) || 0;
+      if (config.metric === 'per_100k_ward') {
+        const pop =
+          config.rowAxis === 'ward'
+            ? wardPop[rk]?.total || cityPop
+            : effectiveColAxis === 'ward'
+              ? wardPop[sortColKey]?.total || cityPop
+              : cityPop;
+        return pop > 0 ? (cnt / pop) * 100000 : 0;
+      }
+      if (config.metric === 'row_pct') {
+        let rSum = 0;
+        for (const ck of colKeys) rSum += cMap.get(ck) || 0;
+        const denom = isColMulti ? rSum || 1 : rowFacilitySets.get(rk)?.size || 1;
+        return (cnt / denom) * 100;
+      }
+      return cnt;
+    }
+    // Default row total metric
+    if (effectiveMode === 'single') {
+      if (config.metric === 'total_beds') return rowBedsMap.get(rk) || 0;
+      if (config.metric === 'per_100k_ward') {
+        const pop = config.rowAxis === 'ward' ? wardPop[rk]?.total || cityPop : cityPop;
+        const cnt = rowFacilitySets.get(rk)?.size || 0;
+        return pop > 0 ? (cnt / pop) * 100000 : 0;
+      }
+      return rowFacilitySets.get(rk)?.size || 0;
+    }
+    if (config.metric === 'per_100k_ward') {
+      const pop = config.rowAxis === 'ward' ? wardPop[rk]?.total || cityPop : cityPop;
+      const cnt = rowFacilitySets.get(rk)?.size || 0;
+      return pop > 0 ? (cnt / pop) * 100000 : 0;
+    }
+    let sum = 0;
+    for (const ck of colKeys) {
+      sum += config.metric === 'total_beds' ? bMap.get(ck) || 0 : cMap.get(ck) || 0;
+    }
+    return sum;
+  };
+
+  if (effectiveSortOrder === 'desc' || effectiveSortOrder === 'asc') {
+    const dir = effectiveSortOrder === 'desc' ? -1 : 1;
     rowKeys.sort((a, b) => {
-      const va = config.metric === 'total_beds' ? rowBedsMap.get(a) || 0 : rowFacilitySets.get(a)?.size || 0;
-      const vb = config.metric === 'total_beds' ? rowBedsMap.get(b) || 0 : rowFacilitySets.get(b)?.size || 0;
-      return vb - va || (rowLabels.get(a) || '').localeCompare(rowLabels.get(b) || '', 'ja');
+      const diff = getRowSortMetric(a) - getRowSortMetric(b);
+      if (diff !== 0) return diff * dir;
+      return (rowLabels.get(a) || '').localeCompare(rowLabels.get(b) || '', 'ja');
     });
-  } else {
+  } else if (fixedRowOrder) {
     rowKeys.sort((a, b) => {
       const ia = fixedRowOrder.indexOf(a);
       const ib = fixedRowOrder.indexOf(b);
-      if (ia === -1 && ib === -1) return a.localeCompare(b, 'ja');
+      if (ia === -1 && ib === -1) return (rowLabels.get(a) || '').localeCompare(rowLabels.get(b) || '', 'ja');
       if (ia === -1) return 1;
       if (ib === -1) return -1;
       return ia - ib;
     });
+  } else {
+    rowKeys.sort((a, b) => (rowLabels.get(a) || '').localeCompare(rowLabels.get(b) || '', 'ja'));
   }
+
   if (config.rowLimit > 0 && rowKeys.length > config.rowLimit) {
     rowKeys = rowKeys.slice(0, config.rowLimit);
   }
 
-  const wardPop = meta.population?.wards || {};
-  const cityPop = meta.population?.cityTotal?.total || 805741;
   const totalUniqueCount = facilities.length;
   const totalUniqueBeds = facilities.reduce((s, f) => s + (f.total_beds || 0), 0);
 

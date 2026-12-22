@@ -340,6 +340,7 @@ export type AnalyticsMetricKey =
 export type AnalyticsScope = 'filtered' | 'active_all' | 'all_incl_suspended';
 export type AnalyticsMode = 'single' | 'crosstab';
 export type AnalyticsChartType = 'bar' | 'donut' | 'stacked' | 'stacked100' | 'grouped';
+export type AnalyticsSortOrder = 'default' | 'desc' | 'asc';
 
 export interface CustomAnalyticsFilters {
   wards: string[];
@@ -363,6 +364,8 @@ export interface CustomAnalyticsConfig {
   metric: AnalyticsMetricKey;
   rowLimit: number; // 0 = all
   sortByTotal: boolean;
+  sortOrder?: AnalyticsSortOrder;
+  sortColumnKey?: string | null; // null = sort by row total; '__unique__' = unique count; '__beds__' = total beds; or a colKey
   selectedRowKeys: string[]; // empty = all items
   selectedColKeys: string[]; // empty = all items (top N)
   filters: CustomAnalyticsFilters;

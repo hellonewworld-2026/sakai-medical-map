@@ -1,6 +1,9 @@
 import { useMemo, useState } from 'react';
 import {
+  ArrowDownWideNarrow,
   ArrowLeftRight,
+  ArrowUpDown,
+  ArrowUpNarrowWide,
   BarChart3,
   Check,
   ChevronDown,
@@ -22,6 +25,7 @@ import type {
   AnalyticsChartType,
   AnalyticsMetricKey,
   AnalyticsScope,
+  AnalyticsSortOrder,
   CustomAnalyticsConfig,
   CustomAnalyticsFilters,
   CustomAnalyticsTable,
@@ -71,6 +75,22 @@ type FilterCategoryTab =
   | 'hazards'
   | 'bedFuncs';
 
+const INITIAL_CONFIG: CustomAnalyticsConfig = {
+  mode: 'crosstab',
+  scope: 'filtered',
+  rowAxis: 'ward',
+  colAxis: 'dept_group',
+  metric: 'count',
+  rowLimit: 0,
+  sortByTotal: false,
+  sortOrder: 'default',
+  sortColumnKey: null,
+  selectedRowKeys: [],
+  selectedColKeys: ['naika', 'shonika', 'seikei', 'hifuka', 'ganka', 'jibika', 'seishin'],
+  filters: { ...DEFAULT_CUSTOM_FILTERS },
+  chartType: 'grouped',
+};
+
 export function CustomAnalyticsPanel({
   allFacilities,
   filteredFacilities,
@@ -88,19 +108,57 @@ export function CustomAnalyticsPanel({
   const [openAxisPicker, setOpenAxisPicker] = useState<null | 'row' | 'col'>(null);
   const [axisPickerSearch, setAxisPickerSearch] = useState('');
 
-  const [config, setConfig] = useState<CustomAnalyticsConfig>({
-    mode: 'crosstab',
-    scope: 'filtered',
-    rowAxis: 'ward',
-    colAxis: 'dept_group',
-    metric: 'count',
-    rowLimit: 0,
-    sortByTotal: false,
-    selectedRowKeys: [],
-    selectedColKeys: ['naika', 'shonika', 'seikei', 'hifuka', 'ganka', 'jibika', 'seishin'],
+  const [config, setConfig] = useState<CustomAnalyticsConfig>(() => ({
+    ...INITIAL_CONFIG,
     filters: { ...DEFAULT_CUSTOM_FILTERS },
-    chartType: 'grouped',
-  });
+  }));
+
+  const currentSortOrder: AnalyticsSortOrder = config.sortOrder ?? (config.sortByTotal ? 'desc' : 'default');
+  const currentSortCol = config.sortColumnKey ?? null;
+
+  const setSortOrder = (order: AnalyticsSortOrder) => {
+    setConfig((prev) => ({
+      ...prev,
+      sortByTotal: order === 'desc',
+      sortOrder: order,
+      sortColumnKey: order === 'default' ? null : prev.sortColumnKey ?? null,
+    }));
+  };
+
+  const handleColumnHeaderSort = (colKey: string | null) => {
+    setConfig((prev) => {
+      const prevOrder: AnalyticsSortOrder = prev.sortOrder ?? (prev.sortByTotal ? 'desc' : 'default');
+      const prevCol = prev.sortColumnKey ?? null;
+      if (prevCol === colKey && prevOrder === 'desc') {
+        return { ...prev, sortOrder: 'asc', sortByTotal: false, sortColumnKey: colKey };
+      }
+      if (prevCol === colKey && prevOrder === 'asc') {
+        return { ...prev, sortOrder: 'default', sortByTotal: false, sortColumnKey: null };
+      }
+      return { ...prev, sortOrder: 'desc', sortByTotal: true, sortColumnKey: colKey };
+    });
+  };
+
+  const resetSort = () => {
+    setConfig((prev) => ({
+      ...prev,
+      sortOrder: 'default',
+      sortByTotal: false,
+      sortColumnKey: null,
+    }));
+  };
+
+  const handleFullReset = () => {
+    setOpenAxisPicker(null);
+    setFilterDrawerOpen(false);
+    setSchoolSearch('');
+    setAxisPickerSearch('');
+    setConfig({
+      ...INITIAL_CONFIG,
+      filters: { ...DEFAULT_CUSTOM_FILTERS },
+    });
+    onToast('自由集計の条件・並べ替えを初期状態にリセットしました');
+  };
 
   const activeOnlyCount = useMemo(
     () => allFacilities.filter((f) => f.status !== '休止').length,
@@ -179,6 +237,7 @@ export function CustomAnalyticsPanel({
       ...prev,
       mode,
       colAxis: mode === 'single' ? 'none' : prev.colAxis === 'none' ? 'type' : prev.colAxis,
+      sortColumnKey: null,
       chartType: mode === 'single' ? 'bar' : prev.chartType === 'bar' || prev.chartType === 'donut' ? 'stacked' : prev.chartType,
       metric: mode === 'single' && (prev.metric === 'row_pct' || prev.metric === 'col_pct') ? 'count' : prev.metric,
     }));
@@ -186,11 +245,14 @@ export function CustomAnalyticsPanel({
 
   const handleRowAxisChange = (axis: AnalyticsAxisKey) => {
     setOpenAxisPicker(null);
+    const preferDesc = axis === 'elementary_district' || axis === 'junior_high_district' || axis === 'dept_group';
     setConfig((prev) => ({
       ...prev,
       rowAxis: axis,
       selectedRowKeys: [],
-      sortByTotal: axis === 'elementary_district' || axis === 'junior_high_district' || axis === 'dept_group',
+      sortByTotal: preferDesc,
+      sortOrder: preferDesc ? 'desc' : 'default',
+      sortColumnKey: null,
       rowLimit: axis === 'elementary_district' || axis === 'junior_high_district' ? 20 : 0,
     }));
   };
@@ -201,6 +263,7 @@ export function CustomAnalyticsPanel({
       ...prev,
       colAxis: axis,
       selectedColKeys: [],
+      sortColumnKey: null,
     }));
   };
 
@@ -248,6 +311,15 @@ export function CustomAnalyticsPanel({
             </p>
           </div>
           <div className="flex flex-wrap items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleFullReset}
+              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white hover:bg-slate-100 text-slate-600 border border-slate-200 text-xs font-bold cursor-pointer"
+              title="軸・絞込・並べ替えを初期状態に戻す"
+            >
+              <RotateCcw className="w-3.5 h-3.5" />
+              条件リセット
+            </button>
             <button
               type="button"
               onClick={() => {
@@ -805,28 +877,18 @@ export function CustomAnalyticsPanel({
             </select>
           </div>
 
-          <div className={config.mode === 'single' ? 'lg:col-span-3 flex items-center gap-1.5' : 'lg:col-span-2 flex items-center gap-1.5'}>
+          <div className={config.mode === 'single' ? 'lg:col-span-3' : 'lg:col-span-2'}>
+            <label className="block text-[11px] font-bold text-slate-600 mb-1">表示行数</label>
             <select
               value={config.rowLimit}
               onChange={(e) => setConfig((p) => ({ ...p, rowLimit: Number(e.target.value) }))}
-              className="flex-1 px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
+              className="w-full px-2.5 py-2 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700"
             >
               <option value={0}>全行表示</option>
-              <option value={10}>上位10行</option>
-              <option value={15}>上位15行</option>
-              <option value={25}>上位25行</option>
+              <option value={10}>10行まで</option>
+              <option value={15}>15行まで</option>
+              <option value={25}>25行まで</option>
             </select>
-            <button
-              type="button"
-              onClick={() => setConfig((p) => ({ ...p, sortByTotal: !p.sortByTotal }))}
-              className={`px-2.5 py-2 rounded-xl border text-[11px] font-bold cursor-pointer whitespace-nowrap ${
-                config.sortByTotal
-                  ? 'bg-blue-50 border-blue-300 text-blue-700'
-                  : 'bg-white border-slate-200 text-slate-600'
-              }`}
-            >
-              多い順
-            </button>
           </div>
         </div>
 
@@ -962,6 +1024,83 @@ export function CustomAnalyticsPanel({
           </div>
         </div>
 
+        {/* Sort Control Bar */}
+        {customTable.rows.length > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="text-[11px] font-extrabold text-slate-600 mr-0.5">結果の並べ替え:</span>
+              <div className="inline-flex rounded-lg border border-slate-200 bg-white p-0.5 gap-0.5">
+                <button
+                  type="button"
+                  onClick={() => setSortOrder('default')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold transition cursor-pointer ${
+                    currentSortOrder === 'default'
+                      ? 'bg-slate-900 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <ArrowUpDown className="w-3 h-3" />
+                  <span>標準順</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortOrder('desc')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer ${
+                    currentSortOrder === 'desc'
+                      ? 'bg-blue-700 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <ArrowDownWideNarrow className="w-3 h-3" />
+                  <span>多い順</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSortOrder('asc')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-extrabold transition cursor-pointer ${
+                    currentSortOrder === 'asc'
+                      ? 'bg-emerald-700 text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-slate-100'
+                  }`}
+                >
+                  <ArrowUpNarrowWide className="w-3 h-3" />
+                  <span>少ない順</span>
+                </button>
+              </div>
+
+              {currentSortOrder !== 'default' && (
+                <>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-blue-100 text-blue-900 text-[11px] font-bold">
+                    基準:{' '}
+                    {currentSortCol === '__beds__'
+                      ? '総病床数'
+                      : currentSortCol === '__unique__'
+                        ? '実施設数'
+                        : currentSortCol
+                          ? customTable.cols.find((c) => c.key === currentSortCol)?.label || currentSortCol
+                          : customTable.mode === 'single'
+                            ? getMetricLabel(customTable.metric)
+                            : customTable.isColMulti
+                              ? '延べ計'
+                              : '合計'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={resetSort}
+                    className="inline-flex items-center gap-1 px-2 py-1 rounded-lg bg-white hover:bg-rose-50 text-slate-600 hover:text-rose-700 border border-slate-200 hover:border-rose-200 text-[11px] font-bold cursor-pointer"
+                  >
+                    <RotateCcw className="w-3 h-3" />
+                    並べ替えリセット
+                  </button>
+                </>
+              )}
+            </div>
+            <span className="text-[11px] text-slate-400">
+              ※表の列見出しクリックでも項目別に並べ替え可能
+            </span>
+          </div>
+        )}
+
         {customTable.rows.length === 0 ? (
           <div className="py-12 text-center text-xs text-slate-400">
             条件に一致する施設がありません。集計対象や絞込条件を変更してください。
@@ -986,12 +1125,27 @@ export function CustomAnalyticsPanel({
                   <table className="w-full text-xs border-collapse">
                     <thead>
                       <tr className="bg-slate-900 text-white">
-                        <th className="w-12 px-2.5 py-2.5 text-center font-bold border-r border-slate-700">順位</th>
+                        <th className="w-12 px-2.5 py-2.5 text-center font-bold border-r border-slate-700">
+                          {currentSortOrder === 'asc' ? '順' : '順位'}
+                        </th>
                         <th className="text-left px-3 py-2.5 font-extrabold border-r border-slate-700">
                           {getAxisLabel(customTable.rowAxis)}
                         </th>
-                        <th className="px-3 py-2.5 text-right font-extrabold border-r border-slate-700">
-                          {getMetricLabel(customTable.metric)}
+                        <th
+                          onClick={() => handleColumnHeaderSort(null)}
+                          className="px-3 py-2.5 text-right font-extrabold border-r border-slate-700 cursor-pointer hover:bg-slate-800 select-none"
+                          title="クリックして多い順・少ない順・標準順を切替"
+                        >
+                          <span className="inline-flex items-center gap-1 justify-end">
+                            {getMetricLabel(customTable.metric)}
+                            <span className="text-[10px] text-sky-300">
+                              {currentSortCol === null && currentSortOrder === 'desc'
+                                ? '↓'
+                                : currentSortCol === null && currentSortOrder === 'asc'
+                                  ? '↑'
+                                  : '⇅'}
+                            </span>
+                          </span>
                         </th>
                         <th className="px-3 py-2.5 text-right font-extrabold border-r border-slate-700">
                           {customTable.isRowMulti ? '実施設保有率' : '構成比'}
@@ -999,7 +1153,22 @@ export function CustomAnalyticsPanel({
                         {customTable.isRowMulti && (
                           <th className="px-3 py-2.5 text-right font-bold border-r border-slate-700">延べ構成比</th>
                         )}
-                        <th className="px-3 py-2.5 text-right font-bold">総病床数</th>
+                        <th
+                          onClick={() => handleColumnHeaderSort('__beds__')}
+                          className="px-3 py-2.5 text-right font-bold cursor-pointer hover:bg-slate-800 select-none"
+                          title="クリックして総病床数で並べ替え"
+                        >
+                          <span className="inline-flex items-center gap-1 justify-end">
+                            総病床数
+                            <span className="text-[10px] text-sky-300">
+                              {currentSortCol === '__beds__' && currentSortOrder === 'desc'
+                                ? '↓'
+                                : currentSortCol === '__beds__' && currentSortOrder === 'asc'
+                                  ? '↑'
+                                  : '⇅'}
+                            </span>
+                          </span>
+                        </th>
                       </tr>
                     </thead>
                     <tbody>
@@ -1095,20 +1264,64 @@ export function CustomAnalyticsPanel({
                         <th className="sticky left-0 z-10 bg-slate-900 text-left px-3 py-2.5 font-extrabold whitespace-nowrap border-r border-slate-700">
                           {getAxisLabel(customTable.rowAxis)} ＼ {getAxisLabel(customTable.colAxis)}
                         </th>
-                        {customTable.cols.map((c) => (
-                          <th
-                            key={c.key}
-                            className="px-2.5 py-2.5 text-right font-bold whitespace-nowrap border-r border-slate-700/60"
-                          >
-                            {c.label}
-                          </th>
-                        ))}
-                        <th className="px-3 py-2.5 text-right font-extrabold whitespace-nowrap bg-slate-800 border-r border-slate-700">
-                          {customTable.isColMulti ? '延べ計' : '合計'}
+                        {customTable.cols.map((c) => {
+                          const isSorted = currentSortCol === c.key && currentSortOrder !== 'default';
+                          return (
+                            <th
+                              key={c.key}
+                              onClick={() => handleColumnHeaderSort(c.key)}
+                              title={`クリックして「${c.label}」で多い順・少ない順・標準順を切替`}
+                              className={`px-2.5 py-2.5 text-right font-bold whitespace-nowrap border-r border-slate-700/60 cursor-pointer hover:bg-slate-800 select-none ${
+                                isSorted ? 'bg-blue-900 text-sky-200' : ''
+                              }`}
+                            >
+                              <span className="inline-flex items-center gap-1 justify-end">
+                                {c.label}
+                                <span className={`text-[10px] ${isSorted ? 'text-sky-300' : 'text-slate-500'}`}>
+                                  {isSorted ? (currentSortOrder === 'desc' ? '↓' : '↑') : '⇅'}
+                                </span>
+                              </span>
+                            </th>
+                          );
+                        })}
+                        <th
+                          onClick={() => handleColumnHeaderSort(null)}
+                          title="クリックして合計（延べ計）で多い順・少ない順・標準順を切替"
+                          className={`px-3 py-2.5 text-right font-extrabold whitespace-nowrap border-r border-slate-700 cursor-pointer hover:bg-slate-700 select-none ${
+                            currentSortCol === null && currentSortOrder !== 'default' ? 'bg-blue-900 text-sky-200' : 'bg-slate-800'
+                          }`}
+                        >
+                          <span className="inline-flex items-center gap-1 justify-end">
+                            {customTable.isColMulti ? '延べ計' : '合計'}
+                            <span className="text-[10px] text-sky-300">
+                              {currentSortCol === null && currentSortOrder === 'desc'
+                                ? '↓'
+                                : currentSortCol === null && currentSortOrder === 'asc'
+                                  ? '↑'
+                                  : '⇅'}
+                            </span>
+                          </span>
                         </th>
                         {customTable.isColMulti && (
-                          <th className="px-3 py-2.5 text-right font-extrabold whitespace-nowrap bg-blue-950 text-blue-200">
-                            実施設
+                          <th
+                            onClick={() => handleColumnHeaderSort('__unique__')}
+                            title="クリックして実施設数で並べ替え"
+                            className={`px-3 py-2.5 text-right font-extrabold whitespace-nowrap cursor-pointer hover:bg-blue-900 select-none ${
+                              currentSortCol === '__unique__' && currentSortOrder !== 'default'
+                                ? 'bg-blue-800 text-white'
+                                : 'bg-blue-950 text-blue-200'
+                            }`}
+                          >
+                            <span className="inline-flex items-center gap-1 justify-end">
+                              実施設
+                              <span className="text-[10px] text-sky-300">
+                                {currentSortCol === '__unique__' && currentSortOrder === 'desc'
+                                  ? '↓'
+                                  : currentSortCol === '__unique__' && currentSortOrder === 'asc'
+                                    ? '↑'
+                                    : '⇅'}
+                              </span>
+                            </span>
                           </th>
                         )}
                       </tr>
