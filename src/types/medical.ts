@@ -338,39 +338,75 @@ export type AnalyticsMetricKey =
   | 'per_100k_ward';
 
 export type AnalyticsScope = 'filtered' | 'active_all' | 'all_incl_suspended';
+export type AnalyticsMode = 'single' | 'crosstab';
+export type AnalyticsChartType = 'bar' | 'donut' | 'stacked' | 'stacked100' | 'grouped';
+
+export interface CustomAnalyticsFilters {
+  wards: string[];
+  elementaryDistricts: string[];
+  juniorHighDistricts: string[];
+  types: string[];
+  tiers: string[];
+  deptGroups: string[];
+  deptMatchMode: 'OR' | 'AND';
+  categoryTags: string[];
+  hoursFlags: string[];
+  hazards: string[];
+  bedFuncs: string[];
+}
 
 export interface CustomAnalyticsConfig {
+  mode: AnalyticsMode;
   scope: AnalyticsScope;
   rowAxis: AnalyticsAxisKey;
   colAxis: AnalyticsAxisKey;
   metric: AnalyticsMetricKey;
   rowLimit: number; // 0 = all
   sortByTotal: boolean;
-  localWard: string; // 'all' or ward name
-  localType: string; // 'all' | '病院' | '有床診療所' | '診療所'
+  selectedRowKeys: string[]; // empty = all items
+  selectedColKeys: string[]; // empty = all items (top N)
+  filters: CustomAnalyticsFilters;
+  chartType: AnalyticsChartType;
+  // Legacy optional fields kept for backward compatibility
+  localWard?: string;
+  localType?: string;
 }
 
 export interface CustomAnalyticsTable {
+  mode: AnalyticsMode;
   rowAxis: AnalyticsAxisKey;
   colAxis: AnalyticsAxisKey;
   metric: AnalyticsMetricKey;
+  chartType?: AnalyticsChartType;
   scopeLabel: string;
+  filterSummary?: string;
+  isRowMulti: boolean;
+  isColMulti: boolean;
   totalFacilities: number;
+  totalBeds: number;
   rows: {
     key: string;
     label: string;
     cells: Record<string, number>;
+    rawCells: Record<string, number>;
     rowTotal: number;
+    rowCellSum: number;
     rowRawCount: number;
     rowBeds: number;
+    rowPctOfUnique: number;
+    rowPctOfSum: number;
   }[];
   cols: {
     key: string;
     label: string;
     colTotal: number;
+    colCellSum: number;
     colRawCount: number;
+    colBeds: number;
   }[];
   grandTotal: number;
+  grandCellSum: number;
+  grandUniqueCount: number;
   maxCell: number;
 }
 

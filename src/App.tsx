@@ -478,17 +478,20 @@ export function App() {
       const rowL = getAxisLabel(table.rowAxis);
       const colL = getAxisLabel(table.colAxis);
       const metL = getMetricLabel(table.metric);
+      const label = table.mode === 'single' ? `${rowL}別集計` : `${rowL}×${colL}`;
+      const multiSuffix =
+        table.isRowMulti || table.isColMulti ? `・延べ${table.grandCellSum.toLocaleString()}` : '';
       const item: ExportPageItem = {
         id: `ca_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         kind: 'custom_analytics',
-        title: `${rowL} × ${colL}（${metL}）`,
-        subtitle: `対象: ${table.scopeLabel}（計 ${table.totalFacilities}施設）`,
+        title: `${label}（${metL}）`,
+        subtitle: `対象: ${table.scopeLabel}${table.filterSummary ? ` ｜ 絞込: ${table.filterSummary}` : ''}（実施設 ${table.grandUniqueCount}件${multiSuffix}）`,
         analyticsConfig: config,
         analyticsTable: table,
       };
       setExportPages((prev) => {
         const next = [...prev, item];
-        showToast(`「自由集計（${rowL}×${colL}）」を出力ページに追加しました（計 ${next.length}件）`);
+        showToast(`「${label}」を出力ページに追加しました（計 ${next.length}件）`);
         return next;
       });
     },
@@ -501,11 +504,14 @@ export function App() {
       const rowL = getAxisLabel(table.rowAxis);
       const colL = getAxisLabel(table.colAxis);
       const metL = getMetricLabel(table.metric);
+      const label = table.mode === 'single' ? `${rowL}別集計` : `${rowL}×${colL}`;
+      const multiSuffix =
+        table.isRowMulti || table.isColMulti ? `・延べ${table.grandCellSum.toLocaleString()}` : '';
       const item: ExportPageItem = {
         id: `ca_q_${Date.now()}`,
         kind: 'custom_analytics',
-        title: `${rowL} × ${colL}（${metL}）`,
-        subtitle: `対象: ${table.scopeLabel}（計 ${table.totalFacilities}施設）`,
+        title: `${label}（${metL}）`,
+        subtitle: `対象: ${table.scopeLabel}${table.filterSummary ? ` ｜ 絞込: ${table.filterSummary}` : ''}（実施設 ${table.grandUniqueCount}件${multiSuffix}）`,
         analyticsConfig: config,
         analyticsTable: table,
       };
@@ -529,10 +535,10 @@ export function App() {
       try {
         if (format === 'pdf') {
           await generatePdfReport(filteredFacilities, facilities, wardsGeo, meta, filter, opts);
-          showToast(`自由集計（${rowL}×${colL}）をPDF出力しました`);
+          showToast(`${label}をPDF出力しました`);
         } else {
           await generatePowerPointDeck(filteredFacilities, facilities, wardsGeo, meta, filter, opts);
-          showToast(`自由集計（${rowL}×${colL}）をPowerPoint出力しました`);
+          showToast(`${label}をPowerPoint出力しました`);
         }
       } catch (e) {
         showToast('出力エラー: ' + (e instanceof Error ? e.message : String(e)));

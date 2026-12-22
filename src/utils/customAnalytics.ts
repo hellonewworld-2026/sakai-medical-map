@@ -2,6 +2,7 @@ import type {
   AnalyticsAxisKey,
   AnalyticsMetricKey,
   CustomAnalyticsConfig,
+  CustomAnalyticsFilters,
   CustomAnalyticsTable,
   DatasetMeta,
   Facility,
@@ -9,30 +10,66 @@ import type {
 import { DEPT_GROUPS, TIER_STYLE_MAP, WARD_ORDER } from '../constants/categories';
 import { getLegendKey, HOURS_FILTER_OPTIONS } from './filters';
 
-export const ANALYTICS_AXIS_OPTIONS: { key: AnalyticsAxisKey; label: string; shortLabel: string }[] = [
-  { key: 'ward', label: '行政区（7区）', shortLabel: '行政区' },
-  { key: 'elementary_district', label: '小学校区（92区）', shortLabel: '小学校区' },
-  { key: 'junior_high_district', label: '中学校区（43区）', shortLabel: '中学校区' },
-  { key: 'type', label: '施設種別（病院・有床診・診療所）', shortLabel: '施設種別' },
-  { key: 'tier', label: '救急・機能区分（凡例区分）', shortLabel: '機能区分' },
-  { key: 'dept_group', label: '診療科グループ', shortLabel: '診療科' },
-  { key: 'category_tag', label: '医療機能・体制タグ', shortLabel: '機能タグ' },
-  { key: 'hours_flag', label: '診療時間帯・オンライン診療', shortLabel: '診療時間等' },
-  { key: 'hazard', label: 'ハザード該当（洪水・津波・土砂）', shortLabel: 'ハザード' },
-  { key: 'bed_func', label: '病床機能（病床機能報告）', shortLabel: '病床機能' },
-  { key: 'status', label: '稼働状況（現存・休止）', shortLabel: '稼働状況' },
-  { key: 'none', label: '（単一集計・列分割なし）', shortLabel: '合計のみ' },
+export const ANALYTICS_AXIS_OPTIONS: {
+  key: AnalyticsAxisKey;
+  label: string;
+  shortLabel: string;
+  multiValue: boolean;
+  group: 'area' | 'type' | 'medical' | 'policy';
+}[] = [
+  { key: 'ward', label: '行政区（7区）', shortLabel: '行政区', multiValue: false, group: 'area' },
+  { key: 'elementary_district', label: '小学校区（92区）', shortLabel: '小学校区', multiValue: false, group: 'area' },
+  { key: 'junior_high_district', label: '中学校区（43区）', shortLabel: '中学校区', multiValue: false, group: 'area' },
+  { key: 'type', label: '施設種別（病院・有床診・診療所）', shortLabel: '施設種別', multiValue: false, group: 'type' },
+  { key: 'tier', label: '救急・機能区分（凡例区分）', shortLabel: '機能区分', multiValue: false, group: 'type' },
+  { key: 'status', label: '稼働状況（現存・休止）', shortLabel: '稼働状況', multiValue: false, group: 'type' },
+  { key: 'dept_group', label: '診療科グループ（複数標榜）', shortLabel: '診療科', multiValue: true, group: 'medical' },
+  { key: 'category_tag', label: '医療機能・体制タグ（複数該当）', shortLabel: '機能タグ', multiValue: true, group: 'medical' },
+  { key: 'hours_flag', label: '診療時間帯・オンライン（複数該当）', shortLabel: '診療時間等', multiValue: true, group: 'medical' },
+  { key: 'hazard', label: 'ハザード該当（複数該当）', shortLabel: 'ハザード', multiValue: true, group: 'policy' },
+  { key: 'bed_func', label: '病床機能（複数該当）', shortLabel: '病床機能', multiValue: true, group: 'policy' },
 ];
 
-export const ANALYTICS_METRIC_OPTIONS: { key: AnalyticsMetricKey; label: string; unit: string }[] = [
-  { key: 'count', label: '施設数（件）', unit: '件' },
-  { key: 'total_beds', label: '総病床数（床）', unit: '床' },
-  { key: 'row_pct', label: '行内構成比（%）', unit: '%' },
-  { key: 'col_pct', label: '列内構成比（%）', unit: '%' },
-  { key: 'per_100k_ward', label: '人口10万人対（施設数）', unit: '/10万人' },
+export const ANALYTICS_METRIC_OPTIONS: { key: AnalyticsMetricKey; label: string; shortLabel: string; unit: string }[] = [
+  { key: 'count', label: '施設数・該当件数（件）', shortLabel: '件数', unit: '件' },
+  { key: 'total_beds', label: '総病床数（床）', shortLabel: '病床数', unit: '床' },
+  { key: 'row_pct', label: '行内構成比（%）', shortLabel: '行%', unit: '%' },
+  { key: 'col_pct', label: '列内構成比（%）', shortLabel: '列%', unit: '%' },
+  { key: 'per_100k_ward', label: '人口10万人対（件/10万人）', shortLabel: '10万対', unit: '/10万人' },
 ];
 
-const FEATURE_TAG_BUCKETS: { key: string; label: string; match: (f: Facility) => boolean }[] = [
+export const DEFAULT_CUSTOM_FILTERS: CustomAnalyticsFilters = {
+  wards: [],
+  elementaryDistricts: [],
+  juniorHighDistricts: [],
+  types: [],
+  tiers: [],
+  deptGroups: [],
+  deptMatchMode: 'OR',
+  categoryTags: [],
+  hoursFlags: [],
+  hazards: [],
+  bedFuncs: [],
+};
+
+export const CHART_PALETTE = [
+  '#2563eb', // blue-600
+  '#10b981', // emerald-500
+  '#f59e0b', // amber-500
+  '#8b5cf6', // violet-500
+  '#ec4899', // pink-500
+  '#06b6d4', // cyan-500
+  '#ef4444', // red-500
+  '#14b8a6', // teal-500
+  '#f97316', // orange-500
+  '#6366f1', // indigo-500
+  '#84cc16', // lime-500
+  '#a855f7', // purple-500
+  '#0284c7', // sky-600
+  '#64748b', // slate-500
+];
+
+export const FEATURE_TAG_BUCKETS: { key: string; label: string; match: (f: Facility) => boolean }[] = [
   { key: 'disaster_base', label: '災害拠点病院', match: (f) => f.tags.includes('disaster_base') },
   { key: 'emergency_all', label: '救急告示病院', match: (f) => f.tags.includes('emergency_general') || f.tags.includes('emergency_psych') },
   { key: 'regional_support', label: '地域医療支援・紹介重点', match: (f) => f.tags.includes('regional_support') || f.tags.includes('referral_focused') },
@@ -47,7 +84,7 @@ const FEATURE_TAG_BUCKETS: { key: string; label: string; match: (f: Facility) =>
   { key: 'chiiki_care_ward', label: '地域包括ケア病棟', match: (f) => f.tags.includes('chiiki_care_ward') },
 ];
 
-const HAZARD_BUCKETS: { key: string; label: string; match: (f: Facility) => boolean }[] = [
+export const HAZARD_BUCKETS: { key: string; label: string; match: (f: Facility) => boolean }[] = [
   { key: 'flood', label: '洪水浸水想定', match: (f) => Boolean(f.hazard?.flood) },
   { key: 'tsunami', label: '津波浸水想定', match: (f) => Boolean(f.hazard?.tsunami) },
   { key: 'landslide', label: '土砂災害警戒', match: (f) => Boolean(f.hazard?.landslide) },
@@ -58,7 +95,7 @@ const HAZARD_BUCKETS: { key: string; label: string; match: (f: Facility) => bool
   },
 ];
 
-const BED_FUNC_BUCKETS: { key: string; label: string; match: (f: Facility) => boolean }[] = [
+export const BED_FUNC_BUCKETS: { key: string; label: string; match: (f: Facility) => boolean }[] = [
   { key: 'highly_acute', label: '高度急性期', match: (f) => (f.bed_func?.highly_acute ?? 0) > 0 },
   { key: 'acute', label: '急性期', match: (f) => (f.bed_func?.acute ?? 0) > 0 },
   { key: 'recovery', label: '回復期', match: (f) => (f.bed_func?.recovery ?? 0) > 0 },
@@ -66,7 +103,7 @@ const BED_FUNC_BUCKETS: { key: string; label: string; match: (f: Facility) => bo
   { key: 'no_bfr', label: '病床機能報告なし', match: (f) => !f.bed_func },
 ];
 
-const TIER_ORDER: string[] = [
+export const TIER_ORDER: string[] = [
   'disaster_tertiary',
   'emergency_general',
   'emergency_psych',
@@ -78,7 +115,117 @@ const TIER_ORDER: string[] = [
   'suspended',
 ];
 
-function extractAxisBuckets(f: Facility, axis: AnalyticsAxisKey): { key: string; label: string }[] {
+export interface CustomAnalyticsPreset {
+  id: string;
+  label: string;
+  desc: string;
+  patch: Partial<CustomAnalyticsConfig>;
+}
+
+export const CUSTOM_ANALYTICS_PRESETS: CustomAnalyticsPreset[] = [
+  {
+    id: 'dept_ranking',
+    label: '診療科別の標榜内訳',
+    desc: '1軸・延べ＆保有率',
+    patch: {
+      mode: 'single',
+      rowAxis: 'dept_group',
+      colAxis: 'none',
+      metric: 'count',
+      sortByTotal: true,
+      rowLimit: 0,
+      selectedRowKeys: [],
+      selectedColKeys: [],
+      chartType: 'bar',
+    },
+  },
+  {
+    id: 'ward_x_major_depts',
+    label: '行政区 × 主要診療科',
+    desc: '内科・小児科・整形・皮膚・眼科等',
+    patch: {
+      mode: 'crosstab',
+      rowAxis: 'ward',
+      colAxis: 'dept_group',
+      metric: 'count',
+      sortByTotal: false,
+      rowLimit: 0,
+      selectedRowKeys: [],
+      selectedColKeys: ['naika', 'shonika', 'seikei', 'hifuka', 'ganka', 'jibika', 'seishin'],
+      chartType: 'grouped',
+    },
+  },
+  {
+    id: 'ward_x_type',
+    label: '行政区 × 施設種別',
+    desc: '積み上げ構成比',
+    patch: {
+      mode: 'crosstab',
+      rowAxis: 'ward',
+      colAxis: 'type',
+      metric: 'count',
+      sortByTotal: false,
+      rowLimit: 0,
+      selectedRowKeys: [],
+      selectedColKeys: [],
+      chartType: 'stacked',
+    },
+  },
+  {
+    id: 'school_x_hours',
+    label: '小学校区 × 夜間・休日',
+    desc: '上位15校区の対応状況',
+    patch: {
+      mode: 'crosstab',
+      rowAxis: 'elementary_district',
+      colAxis: 'hours_flag',
+      metric: 'count',
+      sortByTotal: true,
+      rowLimit: 15,
+      selectedRowKeys: [],
+      selectedColKeys: ['night', 'sat_am', 'sat_pm', 'sun_hol', 'online_care'],
+      chartType: 'stacked',
+    },
+  },
+  {
+    id: 'ward_x_tags',
+    label: '行政区 × 医療機能タグ',
+    desc: '在宅・オンライン・透析等',
+    patch: {
+      mode: 'crosstab',
+      rowAxis: 'ward',
+      colAxis: 'category_tag',
+      metric: 'count',
+      sortByTotal: false,
+      rowLimit: 0,
+      selectedRowKeys: [],
+      selectedColKeys: ['emergency_all', 'home_support', 'dialysis', 'online_care', 'after_hours', 'ped_primary_clinic'],
+      chartType: 'grouped',
+    },
+  },
+  {
+    id: 'hazard_x_type',
+    label: 'ハザード × 施設種別',
+    desc: 'BCP・浸水リスク分析',
+    patch: {
+      mode: 'crosstab',
+      rowAxis: 'hazard',
+      colAxis: 'type',
+      metric: 'count',
+      sortByTotal: false,
+      rowLimit: 0,
+      selectedRowKeys: [],
+      selectedColKeys: [],
+      chartType: 'stacked',
+    },
+  },
+];
+
+export function isMultiValueAxis(axis: AnalyticsAxisKey): boolean {
+  return ANALYTICS_AXIS_OPTIONS.find((a) => a.key === axis)?.multiValue ?? false;
+}
+
+export function extractAxisBuckets(f: Facility, axis: AnalyticsAxisKey): { key: string; label: string }[] {
   switch (axis) {
     case 'none':
       return [{ key: 'all', label: '合計' }];
@@ -159,11 +306,166 @@ function getFixedOrder(axis: AnalyticsAxisKey): string[] | null {
 }
 
 export function getAxisLabel(axis: AnalyticsAxisKey): string {
+  if (axis === 'none') return '内訳';
   return ANALYTICS_AXIS_OPTIONS.find((a) => a.key === axis)?.shortLabel || axis;
 }
 
 export function getMetricLabel(metric: AnalyticsMetricKey): string {
   return ANALYTICS_METRIC_OPTIONS.find((m) => m.key === metric)?.label || metric;
+}
+
+export function getMetricShortLabel(metric: AnalyticsMetricKey): string {
+  return ANALYTICS_METRIC_OPTIONS.find((m) => m.key === metric)?.shortLabel || metric;
+}
+
+export function countActiveCustomFilters(filters?: CustomAnalyticsFilters): number {
+  if (!filters) return 0;
+  return (
+    filters.wards.length +
+    filters.elementaryDistricts.length +
+    filters.juniorHighDistricts.length +
+    filters.types.length +
+    filters.tiers.length +
+    filters.deptGroups.length +
+    filters.categoryTags.length +
+    filters.hoursFlags.length +
+    filters.hazards.length +
+    filters.bedFuncs.length
+  );
+}
+
+export function describeCustomFilters(filters?: CustomAnalyticsFilters): string {
+  if (!filters) return '';
+  const parts: string[] = [];
+  if (filters.wards.length > 0) parts.push(`区:${filters.wards.join('・')}`);
+  if (filters.elementaryDistricts.length > 0) {
+    parts.push(
+      `小学校区:${filters.elementaryDistricts.slice(0, 2).join('・')}${filters.elementaryDistricts.length > 2 ? ` 他${filters.elementaryDistricts.length - 2}` : ''}`
+    );
+  }
+  if (filters.juniorHighDistricts.length > 0) {
+    parts.push(
+      `中学校区:${filters.juniorHighDistricts.slice(0, 2).join('・')}${filters.juniorHighDistricts.length > 2 ? ` 他${filters.juniorHighDistricts.length - 2}` : ''}`
+    );
+  }
+  if (filters.types.length > 0) parts.push(`種別:${filters.types.join('・')}`);
+  if (filters.tiers.length > 0) {
+    parts.push(
+      `区分:${filters.tiers.map((k) => (k === 'suspended' ? '休止' : TIER_STYLE_MAP[k as keyof typeof TIER_STYLE_MAP]?.label || k)).slice(0, 2).join('・')}${filters.tiers.length > 2 ? '他' : ''}`
+    );
+  }
+  if (filters.deptGroups.length > 0) {
+    const names = filters.deptGroups.map((k) => DEPT_GROUPS.find((d) => d.key === k)?.shortLabel || k);
+    parts.push(`診療科(${filters.deptMatchMode}):${names.slice(0, 3).join('・')}${names.length > 3 ? ` 他${names.length - 3}` : ''}`);
+  }
+  if (filters.categoryTags.length > 0) {
+    const names = filters.categoryTags.map((k) => FEATURE_TAG_BUCKETS.find((b) => b.key === k)?.label || k);
+    parts.push(`機能:${names.slice(0, 2).join('・')}${names.length > 2 ? ` 他${names.length - 2}` : ''}`);
+  }
+  if (filters.hoursFlags.length > 0) {
+    const names = filters.hoursFlags.map((k) => HOURS_FILTER_OPTIONS.find((h) => h.key === k)?.shortLabel || k);
+    parts.push(`時間:${names.join('・')}`);
+  }
+  if (filters.hazards.length > 0) {
+    const names = filters.hazards.map((k) => HAZARD_BUCKETS.find((h) => h.key === k)?.label || k);
+    parts.push(`ハザード:${names.join('・')}`);
+  }
+  if (filters.bedFuncs.length > 0) {
+    const names = filters.bedFuncs.map((k) => BED_FUNC_BUCKETS.find((b) => b.key === k)?.label || k);
+    parts.push(`病床機能:${names.join('・')}`);
+  }
+  return parts.join(' ／ ');
+}
+
+export function applyCustomFilters(facilities: Facility[], config: CustomAnalyticsConfig): Facility[] {
+  const fl = config.filters || DEFAULT_CUSTOM_FILTERS;
+  return facilities.filter((f) => {
+    // Legacy compatibility
+    if (config.localWard && config.localWard !== 'all' && f.ward !== config.localWard) return false;
+    if (config.localType && config.localType !== 'all' && f.type !== config.localType) return false;
+
+    if (fl.wards.length > 0 && !fl.wards.includes(f.ward)) return false;
+    if (fl.elementaryDistricts.length > 0 && !fl.elementaryDistricts.includes(f.elementary_district || '')) return false;
+    if (fl.juniorHighDistricts.length > 0 && !fl.juniorHighDistricts.includes(f.junior_high_district || '')) return false;
+    if (fl.types.length > 0 && !fl.types.includes(f.type)) return false;
+    if (fl.tiers.length > 0 && !fl.tiers.includes(getLegendKey(f))) return false;
+    if (fl.deptGroups.length > 0) {
+      const dgs = f.dept_groups || [];
+      const ok =
+        fl.deptMatchMode === 'AND'
+          ? fl.deptGroups.every((k) => dgs.includes(k))
+          : fl.deptGroups.some((k) => dgs.includes(k));
+      if (!ok) return false;
+    }
+    if (fl.categoryTags.length > 0) {
+      const ok = fl.categoryTags.some((k) => {
+        const b = FEATURE_TAG_BUCKETS.find((x) => x.key === k);
+        return b ? b.match(f) : false;
+      });
+      if (!ok) return false;
+    }
+    if (fl.hoursFlags.length > 0) {
+      const hFlags = f.hours_flags || [];
+      const tags = f.tags || [];
+      const ok = fl.hoursFlags.some((k) =>
+        k === 'online_care' || k === 'after_hours' ? tags.includes(k) : hFlags.includes(k)
+      );
+      if (!ok) return false;
+    }
+    if (fl.hazards.length > 0) {
+      const ok = fl.hazards.some((k) => {
+        const b = HAZARD_BUCKETS.find((x) => x.key === k);
+        return b ? b.match(f) : false;
+      });
+      if (!ok) return false;
+    }
+    if (fl.bedFuncs.length > 0) {
+      const ok = fl.bedFuncs.some((k) => {
+        const b = BED_FUNC_BUCKETS.find((x) => x.key === k);
+        return b ? b.match(f) : false;
+      });
+      if (!ok) return false;
+    }
+    return true;
+  });
+}
+
+export function getAxisItemsForPicker(
+  axis: AnalyticsAxisKey,
+  facilities: Facility[]
+): { key: string; label: string; count: number }[] {
+  if (axis === 'none') return [];
+  const labelMap = new Map<string, string>();
+  const countMap = new Map<string, Set<string>>();
+
+  for (const f of facilities) {
+    for (const b of extractAxisBuckets(f, axis)) {
+      labelMap.set(b.key, b.label);
+      if (!countMap.has(b.key)) countMap.set(b.key, new Set());
+      countMap.get(b.key)!.add(f.code);
+    }
+  }
+
+  const fixed = getFixedOrder(axis);
+  const items = Array.from(labelMap.entries()).map(([key, label]) => ({
+    key,
+    label,
+    count: countMap.get(key)?.size || 0,
+  }));
+
+  if (fixed) {
+    items.sort((a, b) => {
+      const ia = fixed.indexOf(a.key);
+      const ib = fixed.indexOf(b.key);
+      if (ia === -1 && ib === -1) return b.count - a.count;
+      if (ia === -1) return 1;
+      if (ib === -1) return -1;
+      return ia - ib;
+    });
+  } else {
+    items.sort((a, b) => b.count - a.count || a.label.localeCompare(b.label, 'ja'));
+  }
+  return items;
 }
 
 export function buildCustomAnalyticsTable(
@@ -172,11 +474,11 @@ export function buildCustomAnalyticsTable(
   config: CustomAnalyticsConfig,
   scopeLabel: string
 ): CustomAnalyticsTable {
-  const facilities = baseFacilities.filter((f) => {
-    if (config.localWard && config.localWard !== 'all' && f.ward !== config.localWard) return false;
-    if (config.localType && config.localType !== 'all' && f.type !== config.localType) return false;
-    return true;
-  });
+  const facilities = applyCustomFilters(baseFacilities, config);
+  const effectiveMode = config.mode === 'single' || config.colAxis === 'none' ? 'single' : 'crosstab';
+  const effectiveColAxis: AnalyticsAxisKey = effectiveMode === 'single' ? 'none' : config.colAxis;
+  const isRowMulti = isMultiValueAxis(config.rowAxis);
+  const isColMulti = effectiveMode === 'crosstab' && isMultiValueAxis(effectiveColAxis);
 
   const rowLabels = new Map<string, string>();
   const colLabels = new Map<string, string>();
@@ -189,7 +491,7 @@ export function buildCustomAnalyticsTable(
 
   for (const f of facilities) {
     const rBuckets = extractAxisBuckets(f, config.rowAxis);
-    const cBuckets = extractAxisBuckets(f, config.colAxis);
+    const cBuckets = extractAxisBuckets(f, effectiveColAxis);
     const beds = f.total_beds || 0;
 
     for (const rb of rBuckets) {
@@ -223,9 +525,13 @@ export function buildCustomAnalyticsTable(
     }
   }
 
-  // Sort columns
-  const fixedColOrder = getFixedOrder(config.colAxis);
+  // Filter & sort columns
+  const fixedColOrder = getFixedOrder(effectiveColAxis);
   let colKeys = Array.from(colLabels.keys());
+  if (effectiveMode === 'crosstab' && config.selectedColKeys && config.selectedColKeys.length > 0) {
+    const selSet = new Set(config.selectedColKeys);
+    colKeys = colKeys.filter((k) => selSet.has(k));
+  }
   if (fixedColOrder) {
     colKeys.sort((a, b) => {
       const ia = fixedColOrder.indexOf(a);
@@ -238,13 +544,17 @@ export function buildCustomAnalyticsTable(
   } else {
     colKeys.sort((a, b) => (colFacilitySets.get(b)?.size || 0) - (colFacilitySets.get(a)?.size || 0));
   }
-  if (colKeys.length > 14) {
-    colKeys = colKeys.slice(0, 14);
+  if (effectiveMode === 'crosstab' && (!config.selectedColKeys || config.selectedColKeys.length === 0) && colKeys.length > 12) {
+    colKeys = colKeys.slice(0, 12);
   }
 
-  // Sort rows
+  // Filter & sort rows
   const fixedRowOrder = getFixedOrder(config.rowAxis);
   let rowKeys = Array.from(rowLabels.keys());
+  if (config.selectedRowKeys && config.selectedRowKeys.length > 0) {
+    const selSet = new Set(config.selectedRowKeys);
+    rowKeys = rowKeys.filter((k) => selSet.has(k));
+  }
   if (config.sortByTotal || !fixedRowOrder) {
     rowKeys.sort((a, b) => {
       const va = config.metric === 'total_beds' ? rowBedsMap.get(a) || 0 : rowFacilitySets.get(a)?.size || 0;
@@ -270,95 +580,143 @@ export function buildCustomAnalyticsTable(
   const totalUniqueCount = facilities.length;
   const totalUniqueBeds = facilities.reduce((s, f) => s + (f.total_beds || 0), 0);
 
+  // Compute exact cell sums over displayed rows & cols so arithmetic ALWAYS matches visually!
+  const displayedRowCellSums = new Map<string, number>();
+  const displayedColCellSums = new Map<string, number>();
+  let grandCellSum = 0;
+
+  for (const rk of rowKeys) {
+    const cMap = cellCounts.get(rk) || new Map();
+    const bMap = cellBeds.get(rk) || new Map();
+    let rSum = 0;
+    for (const ck of colKeys) {
+      const baseVal = config.metric === 'total_beds' ? bMap.get(ck) || 0 : cMap.get(ck) || 0;
+      rSum += baseVal;
+      displayedColCellSums.set(ck, (displayedColCellSums.get(ck) || 0) + baseVal);
+    }
+    displayedRowCellSums.set(rk, rSum);
+    grandCellSum += rSum;
+  }
+
   let maxCell = 0;
   const rows = rowKeys.map((rk) => {
     const rawRowCount = rowFacilitySets.get(rk)?.size || 0;
     const rawRowBeds = rowBedsMap.get(rk) || 0;
+    const rowCellSum = displayedRowCellSums.get(rk) || 0;
     const cMap = cellCounts.get(rk) || new Map();
     const bMap = cellBeds.get(rk) || new Map();
 
     const cells: Record<string, number> = {};
-    let rowSumForColPct = 0;
+    const rawCells: Record<string, number> = {};
     for (const ck of colKeys) {
       const cnt = cMap.get(ck) || 0;
       const beds = bMap.get(ck) || 0;
+      const rawVal = config.metric === 'total_beds' ? beds : cnt;
+      rawCells[ck] = rawVal;
+
       let val = cnt;
       if (config.metric === 'total_beds') {
         val = beds;
       } else if (config.metric === 'row_pct') {
-        const denom = rawRowCount || 1;
+        const denom = isColMulti ? rowCellSum || 1 : rawRowCount || 1;
         val = Math.round((cnt / denom) * 1000) / 10;
       } else if (config.metric === 'col_pct') {
-        const denom = colFacilitySets.get(ck)?.size || 1;
+        const denom = isRowMulti ? displayedColCellSums.get(ck) || 1 : colFacilitySets.get(ck)?.size || 1;
         val = Math.round((cnt / denom) * 1000) / 10;
       } else if (config.metric === 'per_100k_ward') {
         const pop =
           config.rowAxis === 'ward'
             ? wardPop[rk]?.total || cityPop
-            : config.colAxis === 'ward'
+            : effectiveColAxis === 'ward'
               ? wardPop[ck]?.total || cityPop
               : cityPop;
         val = pop > 0 ? Math.round((cnt / pop) * 1000000) / 10 : 0;
       }
       cells[ck] = val;
       if (val > maxCell) maxCell = val;
-      rowSumForColPct += cnt;
     }
 
-    let rowTotal = rawRowCount;
-    if (config.metric === 'total_beds') rowTotal = rawRowBeds;
-    else if (config.metric === 'row_pct') rowTotal = 100;
-    else if (config.metric === 'col_pct') rowTotal = totalUniqueCount > 0 ? Math.round((rawRowCount / totalUniqueCount) * 1000) / 10 : 0;
-    else if (config.metric === 'per_100k_ward') {
+    let rowTotal = effectiveMode === 'single' ? (config.metric === 'total_beds' ? rawRowBeds : rawRowCount) : rowCellSum;
+    if (config.metric === 'row_pct') {
+      rowTotal = rowCellSum > 0 ? 100 : 0;
+    } else if (config.metric === 'col_pct') {
+      rowTotal = grandCellSum > 0 ? Math.round((rowCellSum / grandCellSum) * 1000) / 10 : 0;
+    } else if (config.metric === 'per_100k_ward') {
       const pop = config.rowAxis === 'ward' ? wardPop[rk]?.total || cityPop : cityPop;
       rowTotal = pop > 0 ? Math.round((rawRowCount / pop) * 1000000) / 10 : 0;
     }
 
-    void rowSumForColPct;
+    const rowPctOfUnique =
+      config.metric === 'total_beds'
+        ? totalUniqueBeds > 0
+          ? Math.round((rawRowBeds / totalUniqueBeds) * 1000) / 10
+          : 0
+        : totalUniqueCount > 0
+          ? Math.round((rawRowCount / totalUniqueCount) * 1000) / 10
+          : 0;
+    const rowPctOfSum = grandCellSum > 0 ? Math.round((rowCellSum / grandCellSum) * 1000) / 10 : 0;
 
     return {
       key: rk,
       label: rowLabels.get(rk) || rk,
       cells,
+      rawCells,
       rowTotal,
+      rowCellSum,
       rowRawCount: rawRowCount,
       rowBeds: rawRowBeds,
+      rowPctOfUnique,
+      rowPctOfSum,
     };
   });
 
   const cols = colKeys.map((ck) => {
     const rawColCount = colFacilitySets.get(ck)?.size || 0;
     const rawColBeds = colBedsMap.get(ck) || 0;
-    let colTotal = rawColCount;
-    if (config.metric === 'total_beds') colTotal = rawColBeds;
-    else if (config.metric === 'col_pct') colTotal = 100;
-    else if (config.metric === 'row_pct') colTotal = totalUniqueCount > 0 ? Math.round((rawColCount / totalUniqueCount) * 1000) / 10 : 0;
-    else if (config.metric === 'per_100k_ward') {
-      const pop = config.colAxis === 'ward' ? wardPop[ck]?.total || cityPop : cityPop;
+    const colCellSum = displayedColCellSums.get(ck) || 0;
+    let colTotal = colCellSum;
+    if (config.metric === 'col_pct') {
+      colTotal = colCellSum > 0 ? 100 : 0;
+    } else if (config.metric === 'row_pct') {
+      colTotal = grandCellSum > 0 ? Math.round((colCellSum / grandCellSum) * 1000) / 10 : 0;
+    } else if (config.metric === 'per_100k_ward') {
+      const pop = effectiveColAxis === 'ward' ? wardPop[ck]?.total || cityPop : cityPop;
       colTotal = pop > 0 ? Math.round((rawColCount / pop) * 1000000) / 10 : 0;
     }
     return {
       key: ck,
       label: colLabels.get(ck) || ck,
       colTotal,
+      colCellSum,
       colRawCount: rawColCount,
+      colBeds: rawColBeds,
     };
   });
 
-  let grandTotal = totalUniqueCount;
-  if (config.metric === 'total_beds') grandTotal = totalUniqueBeds;
-  else if (config.metric === 'row_pct' || config.metric === 'col_pct') grandTotal = 100;
-  else if (config.metric === 'per_100k_ward') grandTotal = cityPop > 0 ? Math.round((totalUniqueCount / cityPop) * 1000000) / 10 : 0;
+  let grandTotal = grandCellSum;
+  if (config.metric === 'row_pct' || config.metric === 'col_pct') {
+    grandTotal = grandCellSum > 0 ? 100 : 0;
+  } else if (config.metric === 'per_100k_ward') {
+    grandTotal = cityPop > 0 ? Math.round((totalUniqueCount / cityPop) * 1000000) / 10 : 0;
+  }
 
   return {
+    mode: effectiveMode,
     rowAxis: config.rowAxis,
-    colAxis: config.colAxis,
+    colAxis: effectiveColAxis,
     metric: config.metric,
+    chartType: config.chartType,
     scopeLabel,
+    filterSummary: describeCustomFilters(config.filters),
+    isRowMulti,
+    isColMulti,
     totalFacilities: totalUniqueCount,
+    totalBeds: totalUniqueBeds,
     rows,
     cols,
     grandTotal,
+    grandCellSum,
+    grandUniqueCount: totalUniqueCount,
     maxCell: Math.max(1, maxCell),
   };
 }
@@ -367,34 +725,92 @@ export function exportCustomAnalyticsCsv(table: CustomAnalyticsTable): void {
   const rowAxisLabel = getAxisLabel(table.rowAxis);
   const colAxisLabel = getAxisLabel(table.colAxis);
   const metricLabel = getMetricLabel(table.metric);
+  const lines: string[] = [];
 
-  const header = [
-    `${rowAxisLabel}＼${colAxisLabel} (${metricLabel})`,
-    ...table.cols.map((c) => c.label),
-    '行合計',
-  ];
-  const lines = [header.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(',')];
-  for (const r of table.rows) {
-    const vals = [
-      r.label,
-      ...table.cols.map((c) => String(r.cells[c.key] ?? 0)),
-      String(r.rowTotal),
+  if (table.mode === 'single') {
+    const header = [
+      rowAxisLabel,
+      metricLabel,
+      table.isRowMulti ? '実施設保有率(%)' : '構成比(%)',
+      ...(table.isRowMulti ? ['延べ構成比(%)'] : []),
+      '総病床数(床)',
     ];
-    lines.push(vals.map((v) => `"${v.replace(/"/g, '""')}"`).join(','));
+    lines.push(header.map((h) => `"${h}"`).join(','));
+    for (const r of table.rows) {
+      const vals = [
+        r.label,
+        String(r.rowTotal),
+        `${r.rowPctOfUnique}%`,
+        ...(table.isRowMulti ? [`${r.rowPctOfSum}%`] : []),
+        String(r.rowBeds),
+      ];
+      lines.push(vals.map((v) => `"${v.replace(/"/g, '""')}"`).join(','));
+    }
+    if (table.isRowMulti) {
+      lines.push(
+        [`延べ合計（合算）`, String(table.grandCellSum), '—', '100%', '—']
+          .map((v) => `"${v}"`)
+          .join(',')
+      );
+      lines.push(
+        [`実施設数（重複除く）`, String(table.grandUniqueCount), '100%', '—', String(table.totalBeds)]
+          .map((v) => `"${v}"`)
+          .join(',')
+      );
+    } else {
+      lines.push(
+        [`合計`, String(table.grandTotal), '100%', String(table.totalBeds)]
+          .map((v) => `"${v}"`)
+          .join(',')
+      );
+    }
+  } else {
+    const header = [
+      `${rowAxisLabel}＼${colAxisLabel} (${metricLabel})`,
+      ...table.cols.map((c) => c.label),
+      table.isColMulti ? '行延べ計' : '行合計',
+      ...(table.isColMulti ? ['行実施設数(重複除)'] : []),
+    ];
+    lines.push(header.map((h) => `"${String(h).replace(/"/g, '""')}"`).join(','));
+    for (const r of table.rows) {
+      const vals = [
+        r.label,
+        ...table.cols.map((c) => String(r.cells[c.key] ?? 0)),
+        String(r.rowTotal),
+        ...(table.isColMulti ? [String(r.rowRawCount)] : []),
+      ];
+      lines.push(vals.map((v) => `"${v.replace(/"/g, '""')}"`).join(','));
+    }
+    lines.push(
+      [
+        table.isRowMulti ? '列延べ計（合算）' : '列合計',
+        ...table.cols.map((c) => String(c.colTotal)),
+        String(table.grandTotal),
+        ...(table.isColMulti ? [String(table.grandUniqueCount)] : []),
+      ]
+        .map((v) => `"${v}"`)
+        .join(',')
+    );
+    if (table.isRowMulti || table.isColMulti) {
+      lines.push(
+        [
+          '実施設数（重複除く）',
+          ...table.cols.map((c) => String(c.colRawCount)),
+          String(table.grandUniqueCount),
+          ...(table.isColMulti ? [String(table.grandUniqueCount)] : []),
+        ]
+          .map((v) => `"${v}"`)
+          .join(',')
+      );
+    }
   }
-  const totalRow = [
-    '列合計',
-    ...table.cols.map((c) => String(c.colTotal)),
-    String(table.grandTotal),
-  ];
-  lines.push(totalRow.map((v) => `"${v.replace(/"/g, '""')}"`).join(','));
 
   const bom = '\uFEFF';
   const blob = new Blob([bom + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
   const url = URL.createObjectURL(blob);
   const a = document.createElement('a');
   a.href = url;
-  a.download = `sakai_custom_analytics_${table.rowAxis}_x_${table.colAxis}.csv`;
+  a.download = `sakai_custom_analytics_${table.rowAxis}${table.mode === 'crosstab' ? `_x_${table.colAxis}` : ''}.csv`;
   document.body.appendChild(a);
   a.click();
   document.body.removeChild(a);
