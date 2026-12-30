@@ -15,8 +15,8 @@
     "sakai_mentions": 30
   },
   "https://www.pref.osaka.lg.jp/o100030/iryo/qq/kyukyu_3ji_taisei.html": {
-    "sha256": "3c5c0c16ac10874c",
-    "bytes": 24322,
+    "sha256": "f4d2e649fa5a4b7d",
+    "bytes": 24548,
     "sakai_mentions": 4
   },
   "https://www.pref.osaka.lg.jp/documents/105964/b4-03saigaiiryokikan.pdf": {
@@ -58,5 +58,10 @@
     "sha256": "5bbbb9a62245092c",
     "bytes": 934197,
     "sakai_mentions": 30
+  },
+  "https://www.city.sakai.lg.jp/kenko/iryokusuri/iryo/kinkyubyoin/kyubyoshika.html": {
+    "sha256": "b4fd12742cf29386",
+    "bytes": 28764,
+    "sakai_mentions": 26
   }
 }
